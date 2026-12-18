@@ -110,6 +110,7 @@ func _perimeter()->void:
 				_add("edge",Vector3(float(side)*10.12,0.27+float(rib)*0.28,z),Vector3(0.087,0.047,3.87))
 			_add("warm" if z==16.2 else "cold",Vector3(float(side)*10.08,2.83,z),Vector3(0.11,0.139,0.56))
 	_container(Vector3(8.65,0,14.0),1.65,4.70,"olive")
+	_evac_roof_stencil(Vector3(8.65,1.998,14.0))
 	_container(Vector3(8.67,0,1.93),1.60,5.06,"blue")
 	_container(Vector3(-9.33,0,7.0),1.70,5.10,"rust")
 	_container(Vector3(-9.30,0,-3.1),1.68,4.5,"olive")
@@ -121,6 +122,39 @@ func _perimeter()->void:
 		_add("iron",p+Vector3(0,1.3,0),Vector3(0.14,2.60,0.13))
 		_add("iron",p+Vector3(-signf(p.x)*0.23,2.57,0),Vector3(0.58,0.13,0.23))
 		_add("warm",p+Vector3(-signf(p.x)*0.43,2.53,0),Vector3(0.32,0.108,0.27))
+
+func _evac_roof_stencil(c:Vector3)->void:
+	# One old air-rescue marker painted onto the existing olive container.
+	# +X is down and -Z is right in the production D9 overhead view.
+	_add("burnt",c,Vector3(1.62,0.008,4.42))
+	for n in [-1.0,1.0]:
+		_add("sand",c+Vector3(float(n)*0.725,0.007,0),Vector3(0.055,0.006,4.30))
+		_add("sand",c+Vector3(0,0.007,float(n)*2.10),Vector3(1.45,0.006,0.055))
+	# Use existing batches: one rect per contiguous glyph run.
+	# These custom 5x7 emergency stencils remain crisp under the game camera.
+	var letters:=[["11111","10000","10000","11110","10000","10000","11111"],
+		["10001","10001","10001","10001","10001","01010","00100"],
+		["01110","10001","10001","11111","10001","10001","10001"],
+		["01111","10000","10000","10000","10000","10000","01111"]]
+	var glyph_w:=0.165
+	var glyph_h:=0.16
+	for glyph in range(letters.size()):
+		for row in range(7):
+			var bits:String=letters[glyph][row]
+			var first:=-1
+			for col in range(6):
+				if col<5 and bits[col]=="1":
+					if first<0: first=col
+				elif first>=0:
+					var gz:=1.78-(glyph*6.0+(first+col-1)*0.5)*glyph_w
+					var gx:=(row-3.0)*glyph_h
+					_add("cold",c+Vector3(gx,0.007,gz),Vector3(glyph_h+0.001,0.006,(col-first)*glyph_w+0.001))
+					first=-1
+	# Shallow missing-paint bars leave the outline readable at phone scale.
+	for i in range(9):
+		var x:=sin(float(i)*9.7)*0.66
+		var z:=cos(float(i)*6.7)*1.99
+		_add("burnt",c+Vector3(x,0.012,z),Vector3(0.025,0.005,0.055+float(i%3)*0.019))
 
 func _container(base:Vector3,w:float,l:float,color:String)->void:
 	_add(color,base+Vector3(0,0.96,0),Vector3(w,1.92,l))
