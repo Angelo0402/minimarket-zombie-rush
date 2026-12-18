@@ -64,6 +64,36 @@ func market_window(cx:float, door_z:float, side:float)->void:
 	block(Vector3(1.49,-0.38,0.063),Vector3(0.26,0.022,0.010),steel,o)
 	block(Vector3(1.64,-0.44,0.063),Vector3(0.16,0.018,0.010),steel,o)
 
+	if side>0:
+		coffee_notice(o)
+
+func coffee_notice(o:Vector3)->void:
+	# Weathered coffee advertisement adhered to the center pane, outside the combat lane.
+	var p:=o+Vector3(0,0.17,0.106)
+	var ink:=Color("#543c37")
+	var paper:=Color("#f1c985")
+	block(Vector3.ZERO,Vector3(1.18,0.70,0.012),paper,p)
+	block(Vector3(0,0.304,0.009),Vector3(1.13,0.064,0.008),orange,p)
+	block(Vector3(-0.40,-0.08,0.011),Vector3(0.18,0.16,0.008),ink,p)
+	block(Vector3(-0.29,-0.06,0.011),Vector3(0.06,0.10,0.008),ink,p)
+	block(Vector3(-0.289,-0.059,0.017),Vector3(0.026,0.052,0.008),paper,p)
+	block(Vector3(-0.395,-0.184,0.011),Vector3(0.24,0.026,0.008),ink,p)
+	for k in range(3):
+		block(Vector3(-0.45+k*0.051,0.055,0.011),Vector3(0.012,0.057,0.008),ink,p,0.0,false,0.32)
+	var c:=["111","100","100","100","111"]
+	var f:=["111","100","110","100","100"]
+	var e:=["111","100","110","100","111"]
+	var title:=[c,["111","101","101","101","111"],f,f,e,e]
+	for letter in range(title.size()):
+		for row in range(5):
+			for col in range(3):
+				if title[letter][row][col]=="1":
+					block(Vector3(-0.49+(letter*4+col)*0.042,0.239-row*0.031,0.013),Vector3(0.043,0.032,0.008),ink,p)
+	for line in range(3):
+		block(Vector3(0.17,-0.038-line*0.052,0.012),Vector3(0.46-line*0.071,0.019,0.008),ink,p)
+	for n in range(9):
+		block(Vector3(-0.55+n*0.128,-0.317+sin(n*3.3)*0.011,0.011),Vector3(0.041,0.025,0.009),cream,p)
+
 func shop_bay(x:float, z:float)->void:
 	var o:=Vector3(x,1.83,z+0.047)
 	block(Vector3.ZERO,Vector3(1.51,1.09,0.024),glass_dark,o,0.0,true)
