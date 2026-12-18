@@ -53,3 +53,12 @@ Private owner Library links may require the owner's session. They are not public
 - Applied, no gameplay logic touched: `mobile_combat_hud.gd` (HD heart/coin/bullets, money 26pt, weapon 20pt, panel gloss), `night_district_hud.gd` (HD coin/heart/grenade/swap/dash/bolt, score 56pt, combo 34pt, cash 34pt, taller glossy health bar, rounded shadow panels), `combat_feedback_hud.gd` (recap 24pt). All icons load via `ResourceLoader.exists` with code-drawn fallback if missing. No weapon LVL system exists in code, none invented.
 - Evidence real: Godot 4.3 headless `--check-only` parse clean on all 3 HUD scripts (after fixing String+Variant concat). `tools/qa_runner.py` dry-run exit 0. Full `--run`/gameplay screenshot still blocked: local Godot 4.3 vs project 4.8. Galaxy FPS: pendiente en dispositivo.
 - Next for Dot: visual review on device/Godot 4.8 screenshot; confirm icon sizes don't cover thumbs. Next for Muse: Godot 4.8 capture GIF. PRUEBA until Angelo approves.
+
+## Muse round 2026-12-18 02:01 ET — QA Godot 4.8 real (PRUEBA)
+- Angelo OK: "Dale, sigue igual toda la noche". Dot head read: `4a46b35` on `dot/chapter-lighting` (read-only, untouched). Muse branch only.
+- Godot 4.8-stable official downloaded, SHA512 verified OK, `--version` 4.8.stable.official.6b1d9928d.
+- `tools/qa_runner.py` hardened per Dot task: preflight requires Godot 4.8 + clean import before any test, missing script = failure, machine paths redacted in report, `--fixed-fps 60`, crowd benchmark run as scene (`--quit-after 20000`) since its script does not inherit SceneTree.
+- Evidence real: `qa_runner.py --run` exit 0, **11/11 pass** (multitouch x3, camera x4, horde/night/crowd/pause x4). Desktop headless fixed-step only — NOT Galaxy FPS. Crowd desktop numbers in qa_report.json, not device claims.
+- Screenshot real: Xvfb + `tests/photo_hud_capture.gd` 1560x877, minimarket interior, HUD HD visible (bullets/coin). Bug visual Medium: HD heart icon clipped at top-left corner. Evidence kept outside repo (owner chat), no media committed.
+- Galaxy S26 Ultra FPS: **pendiente en dispositivo**. Zero invented. APK not compiled this round.
+- Next for Dot: review runner guards + heart clip; keep chapter-lighting. Next for Muse: fix heart clip on own branch, Night HUD small/wide side-by-side, device FPS with owner consent. PRUEBA until Angelo approves.

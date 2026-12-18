@@ -66,7 +66,7 @@ CHECKS = [
         "scripts": [
             "tests/horde_smoke.gd",
             "tests/night_gameplay_smoke.gd",
-            "tests/crowd_benchmark.gd",
+            "tests/crowd_benchmark.tscn",
             "tests/pause_fps.gd",
         ],
         "manual": [
@@ -89,8 +89,25 @@ def find_godot() -> str | None:
     return None
 
 
+def redact(text: str, root: Path) -> str:
+    return text.replace(str(root), "<repo>").replace(str(Path.home()), "<home>")
+
+def preflight(godot: str, root: Path, timeout: int) -> dict:
+    """Require Godot 4.8 + clean import before any test. Redact paths."""
+    ver = subprocess.run([godot, "--version"], capture_output=True, text=True, timeout=30)
+    version = (ver.stdout or ver.stderr).strip()
+    ok_version = version.startswith("4.8.")
+    imp = {"status": "skipped", "exit_code": None}
+    if ok_version:
+        proc = subprocess.run([godot, "--headless", "--path", str(root), "--editor", "--import", "--quit"],
+                              capture_output=True, text=True, timeout=timeout, cwd=root)
+        imp = {"status": "pass" if proc.returncode == 0 else "fail",
+               "exit_code": proc.returncode,
+               "stderr_tail": redact(proc.stderr[-1000:], root)}
+    return {"godot_version": version, "version_ok": ok_version, "import": imp}
+
 def run_script(godot: str, root: Path, script: str, timeout: int) -> dict:
-    cmd = [godot, "--headless", "--path", str(root), "--script", f"res://{script}"]
+    cmd = [godot, "--headless", "--path", str(root), "--fixed-fps", "60"] + (["--quit-after", "20000", f"res://{script}"] if script.endswith(".tscn") else ["--script", f"res://{script}"])
     started = time.monotonic()
     try:
         proc = subprocess.run(
@@ -98,17 +115,17 @@ def run_script(godot: str, root: Path, script: str, timeout: int) -> dict:
         )
         return {
             "script": script,
-            "command": " ".join(cmd),
+            "command": redact(" ".join(cmd), root),
             "exit_code": proc.returncode,
             "seconds": round(time.monotonic() - started, 2),
-            "stdout_tail": proc.stdout[-2000:],
-            "stderr_tail": proc.stderr[-2000:],
+            "stdout_tail": redact(proc.stdout[-2000:], root),
+            "stderr_tail": redact(proc.stderr[-2000:], root),
             "status": "pass" if proc.returncode == 0 else "fail",
         }
     except subprocess.TimeoutExpired:
         return {
             "script": script,
-            "command": " ".join(cmd),
+            "command": redact(" ".join(cmd), root),
             "exit_code": None,
             "seconds": timeout,
             "stdout_tail": "",
@@ -134,11 +151,20 @@ def main() -> int:
     report = {
         "label": "PRUEBA",
         "mode": "run" if args.run else "dry-run",
-        "godot_bin": godot,
+        "godot_bin": "<redacted>" if godot else None,
         "device_fps": "pendiente en dispositivo",
         "checks": [],
     }
     failed = False
+    if args.run:
+        report["preflight"] = preflight(godot, root, args.timeout)
+        pf = report["preflight"]
+        print(f"preflight: {pf['godot_version']} import={pf['import']['status']}")
+        if not pf["version_ok"] or pf["import"]["status"] != "pass":
+            report["checks"] = []
+            (root / args.out).write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
+            print("ERROR: preflight Godot 4.8/import falló.", file=sys.stderr)
+            return 1
     for check in CHECKS:
         entry = {"id": check["id"], "title": check["title"],
                  "manual": check["manual"], "results": []}
@@ -147,6 +173,7 @@ def main() -> int:
             if not exists:
                 entry["results"].append(
                     {"script": script, "status": "missing"})
+                failed = True
                 continue
             if not args.run:
                 entry["results"].append(
