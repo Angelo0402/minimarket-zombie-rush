@@ -2,12 +2,15 @@ extends VBoxContainer
 
 const Settings=preload("res://menu/control_settings.gd")
 signal back_requested
+signal music_volume_changed(value:float)
 
 var game:Node
 var sensitivity:Label
 var slider:HSlider
 var invert_horizontal:CheckButton
 var invert_vertical:CheckButton
+var music_label:Label
+var music_slider:HSlider
 var save_error:Label
 var back_button:Button
 
@@ -25,6 +28,14 @@ func _ready()->void:
 	slider.value_changed.connect(update_sensitivity)
 	invert_horizontal=add_invert("Invert horizontal look","invert_look_x")
 	invert_vertical=add_invert("Invert vertical look","invert_look_y")
+	music_label=add_label("",24,Color("#fafff1"))
+	music_slider=HSlider.new()
+	music_slider.min_value=0.0
+	music_slider.max_value=1.0
+	music_slider.step=0.05
+	music_slider.custom_minimum_size.y=47
+	add_child(music_slider)
+	music_slider.value_changed.connect(update_music_volume)
 	save_error=add_label("Could not save settings.",20,Color("#ffa5a0"))
 	save_error.hide()
 	back_button=make_button(self,"BACK",24)
@@ -69,6 +80,9 @@ func sync_from_disk()->void:
 	var value:=Settings.read_sensitivity(file)
 	slider.set_value_no_signal(value)
 	sensitivity.text="Camera sensitivity  %.2fx" % value
+	var music_value:=Settings.read_music_volume(file)
+	music_slider.set_value_no_signal(music_value)
+	music_label.text="Music volume  %d%%" % roundi(music_value*100.0)
 	invert_horizontal.set_pressed_no_signal(Settings.read_invert(file,"invert_look_x"))
 	invert_vertical.set_pressed_no_signal(Settings.read_invert(file,"invert_look_y"))
 
@@ -90,3 +104,12 @@ func update_invert(enabled:bool,key:String)->void:
 	save_error.hide()
 	if is_instance_valid(game) and key in game:
 		game.set(key,enabled)
+
+func update_music_volume(value:float)->void:
+	if Settings.save_value("music_volume",value)!=OK:
+		sync_from_disk()
+		save_error.show()
+		return
+	save_error.hide()
+	music_label.text="Music volume  %d%%" % roundi(value*100.0)
+	music_volume_changed.emit(value)

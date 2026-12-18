@@ -1,82 +1,119 @@
 extends Control
 
 const SettingsPanel=preload("res://menu/settings_panel.gd")
-var items: VBoxContainer
+const ControlSettings=preload("res://menu/control_settings.gd")
+var items:Array[Button]=[]
 var settings
+var settings_wrap:PanelContainer
 var settings_button:Button
-var play: Button
+var play:Button
+var multiplayer_button:Button
+var music:AudioStreamPlayer
 
 func _ready()->void:
 	var background:=ColorRect.new()
-	background.color=Color("#181d32")
+	background.color=Color("#050914")
 	add_child(background)
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var backdrop_path:="res://menu/cover.png"
-	if ResourceLoader.exists(backdrop_path):
-		var still:=TextureRect.new()
-		still.texture=load(backdrop_path) as Texture2D
-		still.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-		still.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		add_child(still)
-		still.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var shade:=ColorRect.new()
-	shade.color=Color(0.04,0.06,0.12,0.39)
-	add_child(shade)
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var outer:=MarginContainer.new()
-	add_child(outer)
-	outer.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
-	outer.offset_left=72
-	outer.offset_top=71
-	outer.offset_right=560
-	outer.offset_bottom=-65
-	items=VBoxContainer.new()
-	items.add_theme_constant_override("separation",14)
-	outer.add_child(items)
-	line(items,"MINIMARKET",62,Color("#ffcd72"))
-	line(items,"ZOMBIE RUSH",69,Color("#fafff1"))
-	line(items,"SURVIVE THE STREET",24,Color("#a9eaf0"))
-	play=button(items,"PLAY")
+	var still:=TextureRect.new()
+	still.texture=load("res://menu/zombie_rush_menu.jpg") as Texture2D
+	still.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	still.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	add_child(still)
+	still.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	play=menu_button("PLAY",0.552,0.685)
 	play.pressed.connect(start_run)
-	settings_button=button(items,"SETTINGS")
+	settings_button=menu_button("SETTINGS",0.700,0.825)
 	settings_button.pressed.connect(open_settings)
+	multiplayer_button=menu_button("MULTIPLAYER",0.845,0.965)
+	multiplayer_button.pressed.connect(open_multiplayer)
+	settings_wrap=PanelContainer.new()
+	var panel_style:=StyleBoxFlat.new()
+	panel_style.bg_color=Color(0.02,0.04,0.10,0.94)
+	panel_style.border_color=Color("#22d3ee")
+	panel_style.set_border_width_all(3)
+	panel_style.set_corner_radius_all(22)
+	panel_style.set_content_margin_all(28)
+	settings_wrap.add_theme_stylebox_override("panel",panel_style)
+	add_child(settings_wrap)
+	settings_wrap.anchor_left=0.035
+	settings_wrap.anchor_top=0.06
+	settings_wrap.anchor_right=0.50
+	settings_wrap.anchor_bottom=0.96
 	settings=SettingsPanel.new()
-	outer.add_child(settings)
+	settings_wrap.add_child(settings)
 	settings.back_requested.connect(close_settings)
-	settings.hide()
+	settings.music_volume_changed.connect(set_music_volume)
+	settings_wrap.hide()
+	start_music()
 	play.grab_focus()
 
-func line(parent:Container, value:String, size:int, color:Color)->Label:
-	var label:=Label.new()
-	label.text=value
-	label.add_theme_font_size_override("font_size",size)
-	label.add_theme_color_override("font_color",color)
-	label.add_theme_constant_override("outline_size",9)
-	label.add_theme_color_override("font_outline_color",Color("#161731"))
-	parent.add_child(label)
-	return label
-
-func button(parent:Container,label_text:String)->Button:
+func menu_button(label_text:String, top:float, bottom:float)->Button:
 	var b:=Button.new()
-	b.text=label_text
-	b.custom_minimum_size=Vector2(386,66)
-	b.add_theme_font_size_override("font_size",27)
-	parent.add_child(b)
+	b.text=""
+	b.tooltip_text=label_text
+	b.anchor_left=0.042
+	b.anchor_right=0.330
+	b.anchor_top=top
+	b.anchor_bottom=bottom
+	b.focus_mode=Control.FOCUS_ALL
+	var empty:=StyleBoxEmpty.new()
+	b.add_theme_stylebox_override("normal",empty)
+	var hover:=StyleBoxFlat.new()
+	hover.bg_color=Color(1,1,1,0.10)
+	hover.border_color=Color(1,1,1,0.85)
+	hover.set_border_width_all(3)
+	hover.set_corner_radius_all(18)
+	b.add_theme_stylebox_override("hover",hover)
+	b.add_theme_stylebox_override("focus",hover)
+	var pressed:=hover.duplicate() as StyleBoxFlat
+	pressed.bg_color=Color(1,0.85,0.1,0.24)
+	b.add_theme_stylebox_override("pressed",pressed)
+	add_child(b)
+	items.append(b)
 	return b
 
+func start_music()->void:
+	music=AudioStreamPlayer.new()
+	var stream=load("res://audio/menu_music.wav")
+	if stream is AudioStreamWAV:
+		stream.loop_mode=AudioStreamWAV.LOOP_FORWARD
+		stream.loop_begin=0
+		stream.loop_end=int(stream.get_length()*stream.mix_rate)
+	music.stream=stream
+	music.bus="Master"
+	add_child(music)
+	set_music_volume(ControlSettings.read_music_volume(ControlSettings.read()))
+	music.play()
+
+func set_music_volume(value:float)->void:
+	if is_instance_valid(music):
+		music.volume_db=-60.0 if value<=0.001 else linear_to_db(clampf(value,0.0,1.0))
+
+func set_menu_visible(value:bool)->void:
+	for b in items:
+		b.visible=value
+
 func open_settings()->void:
-	items.hide()
+	set_menu_visible(false)
+	settings_wrap.show()
 	settings.open()
 
 func close_settings()->void:
 	settings.hide()
-	items.show()
+	settings_wrap.hide()
+	set_menu_visible(true)
 	settings_button.grab_focus()
 
 func _unhandled_input(event:InputEvent)->void:
-	if is_instance_valid(settings) and settings.visible and event.is_action_pressed("ui_cancel"):
+	if is_instance_valid(settings_wrap) and settings_wrap.visible and event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		close_settings()
+
+func open_multiplayer()->void:
+	multiplayer_button.disabled=true
+	get_tree().set_meta("coop_from_menu",true)
+	get_tree().change_scene_to_file("res://coop/coop_lobby.tscn")
 
 func start_run()->void:
 	play.disabled=true

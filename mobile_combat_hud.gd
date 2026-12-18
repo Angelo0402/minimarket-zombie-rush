@@ -146,19 +146,18 @@ func _draw() -> void:
 	var hp:Vector2=boxes[0].position
 	var ammo:Vector2=boxes[2].position
 	var critical:=show_polish() and low_health
-	var track:=Rect2(hp+Vector2(50,12),Vector2(282,32))
+	var track:=Rect2(hp+Vector2(0,12),Vector2(332,32))
 	pixel_box(track,Color("#591c37"))
 	var bar:=track.position+Vector2(5,5)
-	var fill:=272.0*clampf(float(hit_points)/100.0,0.0,1.0)
+	var fill:=322.0*clampf(float(hit_points)/100.0,0.0,1.0)
 	if fill>0:
 		draw_rect(Rect2(bar,Vector2(fill,22)),Color("#ff272f") if critical else Color("#ef344c"))
 		draw_rect(Rect2(bar,Vector2(fill,4)),Color("#ff9399"))
 		draw_rect(Rect2(bar+Vector2(0,18),Vector2(fill,4)),Color("#a21b38"))
 		for i in range(1,5):
-			var marker:=float(i)*272.0/5.0
+			var marker:=float(i)*322.0/5.0
 			if marker<fill:
 				draw_rect(Rect2(bar+Vector2(floorf(marker),0),Vector2(2,22)),Color("#761a32"))
-	pixel_heart(hp)
 	var cp:=hp+Vector2(8,66)
 	draw_circle(cp+Vector2(8,0),8,Color("#1d1424"))
 	draw_circle(cp+Vector2(8,0),6,COIN)

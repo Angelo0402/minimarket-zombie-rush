@@ -18,6 +18,12 @@ static func read_invert(file:ConfigFile,key:String)->bool:
 	var value:Variant=file.get_value(CONTROLS,key,false)
 	return bool(value) if value is bool else false
 
+static func read_music_volume(file:ConfigFile)->float:
+	var value:Variant=file.get_value(CONTROLS,"music_volume",0.7)
+	if not (value is float or value is int) or not is_finite(float(value)):
+		return 0.7
+	return clampf(float(value),0.0,1.0)
+
 static func save_value(key:String,value:Variant)->Error:
 	var file:=read()
 	file.set_value(CONTROLS,key,value)

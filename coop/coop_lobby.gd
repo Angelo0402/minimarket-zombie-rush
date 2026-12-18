@@ -31,6 +31,7 @@ var avatars: Array = []
 var map_loading := false
 var map_ready_seen := false
 var drop_mode := "" # "" | "client" | "host" (test driver)
+var from_menu := false
 
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -44,6 +45,10 @@ func _ready() -> void:
 			prep_seconds = float(arg.trim_prefix("--prep-seconds="))
 		elif arg.begins_with("--drop="):
 			drop_mode = arg.trim_prefix("--drop=")
+	if get_tree().has_meta("coop_from_menu") and bool(get_tree().get_meta("coop_from_menu")):
+		from_menu = true
+		role = "host"
+		get_tree().remove_meta("coop_from_menu")
 	session = Session.new(lobby_seconds, prep_seconds)
 	_build_room()
 	if role == "host":
@@ -164,7 +169,7 @@ func _process(delta: float) -> void:
 	if finished or role == "capture":
 		return
 	elapsed += delta
-	if elapsed > 25.0:
+	if elapsed > 25.0 and not from_menu:
 		_finish({"ok": false, "error": "timeout", "phase": session.phase})
 		return
 	if role == "host":
@@ -251,6 +256,16 @@ func _build_room() -> void:
 	status_label = _label(layer, Vector2(40, 24), 44)
 	seats_label = _label(layer, Vector2(40, 90), 30)
 	timer_label = _label(layer, Vector2(40, 470), 34)
+	if from_menu:
+		var back := Button.new()
+		back.text = "BACK"
+		back.position = Vector2(40, 610)
+		back.custom_minimum_size = Vector2(220, 64)
+		back.add_theme_font_size_override("font_size", 28)
+		back.pressed.connect(func() -> void:
+			multiplayer.multiplayer_peer = null
+			get_tree().change_scene_to_file("res://menu/title.tscn"))
+		layer.add_child(back)
 
 func _label(layer: CanvasLayer, pos: Vector2, size: int) -> Label:
 	var l := Label.new()
