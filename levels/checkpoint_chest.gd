@@ -1,5 +1,7 @@
 extends Node3D
 
+const FOCUS_WORLD_PIXEL:=0.007
+const FOCUS_MAX_PROJECTED_WIDTH:=208.0
 const RARITIES:=["Common","Uncommon","Rare","Ultra"]
 const TINTS:={"Common":Color("#b9bdc9"),"Uncommon":Color("#79ee8a"),"Rare":Color("#5eb7ff"),"Ultra":Color("#d281ff")}
 var game
@@ -12,6 +14,10 @@ var lid:Node3D
 var loot:Node3D
 var near_button:Button
 var age:=0.0
+var _focus_measured_text:=""
+var _focus_half_units:=Vector2.ZERO
+var _focus_alpha:=1.0
+var _focus_outline_alpha:=1.0
 
 func _ready()->void:
 	var saved:Dictionary=get_tree().get_meta("run_checkpoint",{})
@@ -32,10 +38,12 @@ func _ready()->void:
 	focus=Label3D.new()
 	focus.position=Vector3(0,1.60,0)
 	focus.font_size=49
-	focus.pixel_size=0.007
+	focus.pixel_size=FOCUS_WORLD_PIXEL
 	focus.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 	focus.modulate=color
 	focus.outline_size=10
+	_focus_alpha=focus.modulate.a
+	_focus_outline_alpha=focus.outline_modulate.a
 	add_child(focus)
 	focus.text=("✦  "+rarity.to_upper()+"  ✦" if rarity=="Ultra" else rarity.to_upper())+" CHEST"
 	near_button=Button.new()
@@ -63,6 +71,45 @@ func _process(dt:float)->void:
 		loot.rotation.y=age*1.75
 		loot.position.y=1.10+sin(age*4.0)*0.15
 	near_button.visible=not claimed and game.player.position.distance_to(position)<2.05 and not game.intro_playing
+	_present_focus()
+
+func _present_focus()->void:
+	# This is a billboard-only safeguard, specific to Night District shoulder.
+	# Interaction, button, loot/reward state and the top-down view are unchanged.
+	var pixels:=FOCUS_WORLD_PIXEL
+	var opacity:=1.0
+	if game.night_district and not game.top_down and is_instance_valid(game.camera):
+		var cam:Camera3D=game.camera
+		var point:=focus.global_position
+		if cam.is_position_behind(point):
+			opacity=0.0
+		else:
+			var center:=cam.unproject_position(point)
+			var right:=cam.global_basis.x.normalized()
+			var per_unit:=center.distance_to(cam.unproject_position(point+right))
+			var screen:=cam.get_viewport().get_visible_rect()
+			if center.is_finite() and is_finite(per_unit) and per_unit>0.0:
+				if _focus_measured_text!=focus.text:
+					_focus_measured_text=focus.text
+					var font:Font=focus.font if focus.font!=null else ThemeDB.fallback_font
+					var lines:=focus.text.split("\n")
+					var longest:=0.0
+					for line:String in lines:
+						longest=maxf(longest,font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,focus.font_size).x)
+					var line_height:=font.get_height(focus.font_size)+maxf(float(focus.line_spacing),0.0)
+					_focus_half_units=Vector2(longest+2.0*focus.outline_size,line_height*lines.size()+2.0*focus.outline_size)*0.5
+				var limit:=minf(FOCUS_MAX_PROJECTED_WIDTH,screen.size.x*0.153)
+				pixels=minf(FOCUS_WORLD_PIXEL,limit/maxf(1.0,2.0*_focus_half_units.x*per_unit))
+				var half:=_focus_half_units*per_unit*pixels
+				var aim_delta:=(center-screen.get_center()).abs()
+				var distance:=(aim_delta-half-Vector2(36,28)).max(Vector2.ZERO).length()
+				var near:=1.0-smoothstep(4.0,8.0,cam.global_position.distance_to(point))
+				opacity=lerpf(1.0,smoothstep(2.0,36.0,distance),near)
+	focus.pixel_size=pixels
+	focus.visible=opacity>0.02
+	if focus.visible:
+		focus.modulate.a=opacity*_focus_alpha
+		focus.outline_modulate.a=opacity*_focus_outline_alpha
 
 func pointer_block(e:InputEvent)->bool:
 	return near_button.visible and (e is InputEventScreenTouch or e is InputEventMouseButton) and near_button.get_global_rect().has_point(e.position)
