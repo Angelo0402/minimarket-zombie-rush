@@ -141,6 +141,7 @@ func build(game:Node3D)->void:
 	if game.wave_mode:
 		board_and_utilities()
 		service_shutter()
+		parking_ticket_bay()
 	front_age(z)
 	front_lived_in(z)
 	var metal_finish:=StandardMaterial3D.new()
@@ -227,3 +228,30 @@ func front_lived_in(door:float)->void:
 		block(board+Vector3(0,0.24-i*0.24,0.029),Vector3(0.24,0.16,0.015),[cream,faded_teal,warm_paper][i],Vector3.ZERO,0.0,false,(i-1)*0.10)
 		for j in range(3):
 			block(board+Vector3(0,0.27-i*0.24-j*0.028,0.04),Vector3(0.16,0.009,0.008),seam)
+
+func parking_ticket_bay()->void:
+	# The abandoned attendant window below PARKING: one fixture, batched into
+	# the existing solid stream. Keep the original main label and path clear.
+	var o:=Vector3(8.95,1.83,9.21)
+	block(Vector3.ZERO,Vector3(1.53,1.07,0.024),charcoal,o)
+	block(Vector3(0,0.41,0.022),Vector3(1.46,0.17,0.017),steel,o)
+	block(Vector3(0,0.40,0.038),Vector3(1.34,0.105,0.015),faded_teal.darkened(0.1),o)
+	for n in range(6):
+		var row:float=-0.40+n*0.113
+		block(Vector3(-0.11,row,0.027),Vector3(1.20,0.100,0.032),[Color("#826c55"), Color("#9a795c"), Color("#716956")][n%3],o)
+		block(Vector3(-0.31,row+0.018,0.046),Vector3(0.68,0.013,0.010),Color("#635345"),o)
+		for x in [-0.62,0.44]:
+			block(Vector3(x,row,0.051),Vector3(0.024,0.025,0.012),charcoal,o)
+	# Ticket refund notice, a dog-eared corner, and a tiny right-side reader.
+	block(Vector3(0.40,-0.083,0.061),Vector3(0.36,0.42,0.017),cream,o,0.0,false,-0.075)
+	block(Vector3(0.40,0.032,0.072),Vector3(0.252,0.065,0.010),orange,o,0.0,false,-0.075)
+	for n in range(3):
+		block(Vector3(0.39,-0.033-n*0.067,0.071),Vector3(0.21,0.014,0.010),steel,o,0.0,false,-0.075)
+	block(Vector3(0.87,-0.39,0.044),Vector3(0.16,0.24,0.026),steel,o)
+	block(Vector3(0.87,-0.36,0.061),Vector3(0.09,0.072,0.014),faded_teal,o)
+	# Worn lower fascia, not a floor decal or new floor geometry.
+	block(Vector3(0,-1.42,-0.26),Vector3(1.71,0.21,0.023),seam,o)
+	for n in range(10):
+		var x:float=-0.75+n*0.164
+		var y:float=-1.40+sin(n*2.14)*0.065
+		block(Vector3(x,y,-0.242),Vector3(0.084,0.028,0.021),Color("#827772") if n%3==0 else charcoal,o)
