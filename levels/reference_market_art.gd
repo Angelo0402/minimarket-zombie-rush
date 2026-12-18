@@ -117,7 +117,7 @@ static func apply(g:Node3D)->void:
 	var b:Dictionary={}
 	var mats:Dictionary={}
 	var paint:Dictionary={
-		"frame":["#273643",0.0],"endcap":["#a0a9cb",0.0],"endcap_face":["#3b4562",0.0],"edge":["#667985",0.0],"dark":["#12243c",0.05],"cyan":["#57efff",1.3],"chill":["#196c88",0.25],"white":["#e6e0cf",0.0],
+		"frame":["#273643",0.0],"endcap":["#a0a9cb",0.0],"endcap_face":["#3b4562",0.0],"edge":["#667985",0.0],"dark":["#12243c",0.05],"cyan":["#57efff",1.3],"cooler_kick_led":["#42d7f3",1.1],"chill":["#196c88",0.25],"white":["#e6e0cf",0.0],
 		"gold":["#e5a735",0.0],"red":["#b84836",0.0],"green":["#6c9f42",0.0],"blue":["#2b84bd",0.0],"plum":["#b55e93",0.0],"label":["#f3e0bb",0.0],
 		"wood":["#7b4034",0.0],"blush":["#cd653e",0.0],"counter":["#c29c75",0.0],"lamp":["#ffc178",0.64],"sky":["#233464",0.42],
 		"city1":["#1c2447",0.15],"city2":["#292f52",0.18],"window":["#e9ab58",0.62],"window2":["#597ac9",0.30],"lead":["#28324a",0.05],"litgreen":["#80eca8",0.48],"cream":["#b99a86",0.0],"rust":["#904735",0.0]}
@@ -152,6 +152,11 @@ static func apply(g:Node3D)->void:
 		var z:=5.2-float(bay)*1.95
 		put(b,"frame",Vector3(-5.12,0.32,z),Vector3(0.13,0.28,1.83))
 		put(b,"frame",Vector3(-5.12,2.49,z),Vector3(0.13,0.19,1.83))
+		# Recessed cyan strip integrated into the cooler kickplate. The
+		# existing frame batch serves as trim; LED is one shadowless batch.
+		put(b,"frame",Vector3(-5.012,0.207,z),Vector3(0.080,0.128,1.75))
+		put(b,"cooler_kick_led",Vector3(-4.966,0.222,z),Vector3(0.020,0.058,1.59))
+
 		for side in [-1,1]:
 			put(b,"edge",Vector3(-5.13,1.40,z+float(side)*0.82),Vector3(0.14,1.95,0.12))
 			put(b,"cyan",Vector3(-5.04,1.41,z+float(side)*0.72),Vector3(0.023,1.84,0.037))

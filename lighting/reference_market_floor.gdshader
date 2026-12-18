@@ -36,6 +36,15 @@ void fragment(){
  float threshold=(1.0-smoothstep(0.0,2.73,x));
  float bay=abs(fract((w.y-5.20)/1.95+0.5)-0.5);
  float panel=.61+.39*(1.0-smoothstep(.25,.50,bay));
+ // The kickplate band is diffused by two rubber runners, picked up
+ // again by the exposed polished tile. Door gaps break the cyan trace.
+ float lens=streak(bay,0.0,.48);
+ float runner=max(1.0-smoothstep(2.10,2.23,abs(w.y-3.55)),
+                  1.0-smoothstep(2.10,2.23,abs(w.y+2.13)));
+ float floor_x=mix(-4.57,-3.73,runner);
+ float kick_streak=streak(w.x,floor_x,mix(.39,.63,runner));
+ float kick_spill=streak(w.x,floor_x+.18,mix(.64,1.02,runner));
+ float kick=along*(.31+.69*lens)*(.53*kick_streak+.38*kick_spill);
  float warm=streak(w.x,3.1,2.0)*(1.0-smoothstep(.6,4.4,abs(w.y+5.9)));
- EMISSION=(vec3(.038,.033,.025)+vec3(.096,.091,.077)*fixture+vec3(.073,.103,.126)*along*threshold*panel+vec3(.11,.07,.031)*warm)*mix(.46,1.0,tile_face);
+ EMISSION=(vec3(.038,.033,.025)+vec3(.096,.091,.077)*fixture+vec3(.073,.103,.126)*along*threshold*panel+vec3(.033,.48,.63)*kick+vec3(.11,.07,.031)*warm)*mix(.46,1.0,tile_face);
 }
