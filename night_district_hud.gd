@@ -35,6 +35,31 @@ var other_arms:Array[String]=[]
 var grenade_count:int
 var dash_fraction:int
 var hidden_by_mode:bool
+# HUD HD (PRUEBA): glossy arcade icons, code-drawn fallback if missing.
+var icons:Dictionary={}
+var panel_style:StyleBoxFlat
+func _load_icons()->void:
+	for n in ["heart","coin","bullet","grenade","dash","swap","bolt","flame"]:
+		var path:String="res://hud_hd/"+String(n)+".png"
+		if ResourceLoader.exists(path):
+			icons[n]=load(path)
+	panel_style=StyleBoxFlat.new()
+	panel_style.bg_color=Color("#101c26d9")
+	panel_style.border_color=Color("#9fd8e8aa")
+	panel_style.set_border_width_all(2)
+	panel_style.set_corner_radius_all(14)
+	panel_style.shadow_color=Color(0,0,0,0.45)
+	panel_style.shadow_size=6
+	panel_style.shadow_offset=Vector2(0,3)
+func draw_icon(n:String,rect:Rect2,tint:Color=Color.WHITE)->bool:
+	if not icons.has(n):
+		return false
+	var tex:Texture2D=icons[n]
+	var ts:=tex.get_size()
+	var k:=minf(rect.size.x/ts.x,rect.size.y/ts.y)
+	var sz:=ts*k
+	draw_texture_rect(tex,Rect2(rect.position+(rect.size-sz)*0.5,sz),false,tint)
+	return true
 
 static func attach(g:Node3D)->Control:
 	var layer:Control=load(HUD_PATH).new()
@@ -43,6 +68,7 @@ static func attach(g:Node3D)->Control:
 	return layer
 
 func configure(g:Node3D)->void:
+	_load_icons()
 	game=g
 	name="NightDistrictHUD"
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -132,9 +158,13 @@ func word(value:String,x:float,y:float,pt:int,tint:Color=INK,align:float=0.0)->v
 	draw_string(font,point,value,HORIZONTAL_ALIGNMENT_LEFT,-1,pt,tint)
 
 func rect_border(r:Rect2,fill:Color=PLATE)->void:
-	draw_rect(r,fill)
-	draw_line(r.position,r.position+Vector2(r.size.x,0),UI_BORDER,2.0)
-	draw_line(r.end-Vector2(r.size.x,0),r.end,Color("#81a1a03c"),1.0)
+	if panel_style:
+		var st:=panel_style.duplicate() as StyleBoxFlat
+		st.bg_color=fill
+		draw_style_box(st,r)
+		draw_line(r.position+Vector2(12,3),r.position+Vector2(r.size.x-12,3),Color(1,1,1,0.28),2.0)
+	else:
+		draw_rect(r,fill)
 
 func poly(at:Vector2,points:Array,tint:Color,factor:float=1.0)->void:
 	var result:=PackedVector2Array()
@@ -185,24 +215,27 @@ func _draw()->void:
 			safe=maxf(safe,float(screen_safe.position.x)*size.x/float(DisplayServer.window_get_size().x)+18.0)
 	var left:=safe
 	var top:=29.0
-	coin(Vector2(left,top+1))
-	word(digits(cash),left+31,top+22,30,MONEY_COLOR)
-	heart(Vector2(left-3,top+42))
-	var health_bar:=Rect2(left+31,top+44,188,15)
+	if not draw_icon("coin",Rect2(left-4,top-6,36,36)):
+		coin(Vector2(left,top+1))
+	word(digits(cash),left+38,top+24,34,MONEY_COLOR)
+	if not draw_icon("heart",Rect2(left-6,top+36,40,38)):
+		heart(Vector2(left-3,top+42))
+	var health_bar:=Rect2(left+38,top+44,188,20)
 	draw_rect(health_bar.grow(2.0),SHADOW)
 	draw_rect(health_bar,Color("#1e3528"))
 	if hp>0:
 		draw_rect(Rect2(health_bar.position, Vector2(health_bar.size.x*float(clampi(hp,0,100))/100.0,health_bar.size.y)),HEALTH_COLOR)
-		draw_line(health_bar.position+Vector2(0,14),health_bar.position+Vector2(health_bar.size.x*hp/100.0,14),HEALTH_SHADE,3.0)
-	word(str(hp),left+223,top+59,20,INK)
+		draw_line(health_bar.position+Vector2(0,17),health_bar.position+Vector2(health_bar.size.x*hp/100.0,17),HEALTH_SHADE,4.0)
+		draw_rect(Rect2(health_bar.position,Vector2(health_bar.size.x*float(clampi(hp,0,100))/100.0,6)),Color(1,1,1,0.35))
+	word(str(hp),left+232,top+62,22,INK)
 	var center:=size.x*0.5
-	word(digits(score),center,top+27,48,INK,0.5)
-	word("%dx"%streak if streak>0 else "0x",center,top+59,29,COMBO_COLOR if streak>0 else TEXT_DIM,0.5)
+	word(digits(score),center,top+30,56,INK,0.5)
+	word("%dx"%streak if streak>0 else "0x",center,top+66,34,COMBO_COLOR if streak>0 else TEXT_DIM,0.5)
 	if streak>0:
-		var progress:=Rect2(center-37,top+65,74,3)
+		var progress:=Rect2(center-45,top+72,90,5)
 		draw_rect(progress,SHADOW)
 		draw_rect(Rect2(progress.position,Vector2(progress.size.x*streak_band/17.0,progress.size.y)),COMBO_COLOR)
-	word("WAVE  %d   /   %02d LEFT"%[wave_number,live_count],center,top+91,16,TEXT_DIM,0.5)
+	word("WAVE  %d   /   %02d LEFT"%[wave_number,live_count],center,top+96,18,TEXT_DIM,0.5)
 	# Gear panel lives clear of the default left thumb rest at x122.
 	var gear:=Rect2(maxf(216,left),size.y-126,169,94)
 	rect_border(gear)
@@ -218,26 +251,32 @@ func _draw()->void:
 		var p:=r.get_center()
 		rect_border(Rect2(p-Vector2(38,21),Vector2(76,42)))
 		var tint:=INK if grenade_count>0 else TEXT_DIM
-		gren(p-Vector2(27,12),tint)
-		word(str(grenade_count),p.x+23,p.y+8,24,tint,0.5)
+		if not draw_icon("grenade",Rect2(p-Vector2(34,19),Vector2(38,38)),tint):
+			gren(p-Vector2(27,12),tint)
+		word(str(grenade_count),p.x+24,p.y+9,26,tint,0.5)
 	if game.switch_button.visible:
 		var p:=action_bounds(game.switch_button).get_center()
 		rect_border(Rect2(p-Vector2(31,21),Vector2(62,42)))
-		draw_line(p+Vector2(-13,-4),p+Vector2(11,-4),INK,3,true)
-		draw_line(p+Vector2(13,5),p+Vector2(-11,5),INK,3,true)
-		poly(p,[Vector2(8,-10),Vector2(15,-4),Vector2(8,1)],INK)
-		poly(p,[Vector2(-8,0),Vector2(-15,5),Vector2(-8,11)],INK)
+		if draw_icon("swap",Rect2(p-Vector2(19,19),Vector2(38,38))):
+			pass
+		else:
+			draw_line(p+Vector2(-13,-4),p+Vector2(11,-4),INK,3,true)
+			draw_line(p+Vector2(13,5),p+Vector2(-11,5),INK,3,true)
+			poly(p,[Vector2(8,-10),Vector2(15,-4),Vector2(8,1)],INK)
+			poly(p,[Vector2(-8,0),Vector2(-15,5),Vector2(-8,11)],INK)
 	var dash:=action_bounds(game.player_dash.button).get_center()
 	rect_border(Rect2(dash-Vector2(34,21),Vector2(68,42)))
 	var dash_tint:=INK if dash_fraction==12 else TEXT_DIM
-	poly(dash,[Vector2(-17,-7),Vector2(-11,-7),Vector2(-4,0),Vector2(-11,7),Vector2(-17,7),Vector2(-10,0)],dash_tint)
-	poly(dash,[Vector2(-5,-7),Vector2(1,-7),Vector2(8,0),Vector2(1,7),Vector2(-5,7),Vector2(2,0)],dash_tint)
+	if not draw_icon("dash",Rect2(dash-Vector2(22,20),Vector2(44,36)),dash_tint):
+		poly(dash,[Vector2(-17,-7),Vector2(-11,-7),Vector2(-4,0),Vector2(-11,7),Vector2(-17,7),Vector2(-10,0)],dash_tint)
+		poly(dash,[Vector2(-5,-7),Vector2(1,-7),Vector2(8,0),Vector2(1,7),Vector2(-5,7),Vector2(2,0)],dash_tint)
 	draw_rect(Rect2(dash+Vector2(-22,12),Vector2(44,3)),SHADOW)
 	if dash_fraction>0:
 		draw_rect(Rect2(dash+Vector2(-22,12),Vector2(44*dash_fraction/12.0,3)),dash_tint)
 	var arc:=action_bounds(arc_button).get_center()
 	rect_border(Rect2(arc-Vector2(51,27),Vector2(102,54)),Color("#13252dd9"))
 	var arc_tint:=ARC_COLOR if arc_charge>0 else TEXT_DIM
-	bolt(arc-Vector2(39,15),arc_tint,0.86)
+	if not draw_icon("bolt",Rect2(arc-Vector2(46,20),Vector2(34,40)),arc_tint):
+		bolt(arc-Vector2(39,15),arc_tint,0.86)
 	word("ARC",arc.x-9,arc.y-2,15,arc_tint)
 	word("%d/%d"%[arc_charge,arc_limit],arc.x+37,arc.y+16,21,arc_tint,1.0)

@@ -47,3 +47,9 @@ Private owner Library links may require the owner's session. They are not public
 - APK: not compiled this round (no Godot 4.8 toolchain verified in VM). No APK/keystore/secret committed.
 - Bugs by severity (unchanged): High — night→day across exterior zones (Dot, `dot/chapter-lighting`); High — no sustained 60 FPS certification / no v49 signed APK; Medium — camera clipping / inverted look / move+fire on old builds, recheck via runner, not labeled v49 bugs without reproduction; Low — GitHub API connector 401 (SSH works).
 - Next for Dot: review this baseline in PR; keep chapter-lighting separate. Next for Muse: obtain Godot 4.8, run `tools/qa_runner.py --run`, then device FPS round on Galaxy with owner consent. PRUEBA until Angelo approves.
+
+## Muse round 2026-12-17 night ET — HUD HD (PRUEBA)
+- Angelo order: HUD in HD, generate assets and apply. Generated glossy arcade icon sheet (Minigore feel), chroma-extracted 8 icons 256px: `hud_hd/{heart,coin,bullet,grenade,dash,swap,bolt,flame}.png` (+ .import).
+- Applied, no gameplay logic touched: `mobile_combat_hud.gd` (HD heart/coin/bullets, money 26pt, weapon 20pt, panel gloss), `night_district_hud.gd` (HD coin/heart/grenade/swap/dash/bolt, score 56pt, combo 34pt, cash 34pt, taller glossy health bar, rounded shadow panels), `combat_feedback_hud.gd` (recap 24pt). All icons load via `ResourceLoader.exists` with code-drawn fallback if missing. No weapon LVL system exists in code, none invented.
+- Evidence real: Godot 4.3 headless `--check-only` parse clean on all 3 HUD scripts (after fixing String+Variant concat). `tools/qa_runner.py` dry-run exit 0. Full `--run`/gameplay screenshot still blocked: local Godot 4.3 vs project 4.8. Galaxy FPS: pendiente en dispositivo.
+- Next for Dot: visual review on device/Godot 4.8 screenshot; confirm icon sizes don't cover thumbs. Next for Muse: Godot 4.8 capture GIF. PRUEBA until Angelo approves.

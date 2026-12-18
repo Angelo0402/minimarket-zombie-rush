@@ -24,8 +24,25 @@ var next_wave_seconds:=0
 var rifle_pickup_notice:=false
 var polish_visible:=false
 var polish_paused:=false
+# HUD HD (PRUEBA): glossy arcade icons, code-drawn fallback if missing.
+var icons:Dictionary={}
+func _load_icons()->void:
+	for n in ["heart","coin","bullet","grenade","dash","swap","bolt","flame"]:
+		var path:String="res://hud_hd/"+String(n)+".png"
+		if ResourceLoader.exists(path):
+			icons[n]=load(path)
+func draw_icon(n:String,rect:Rect2,tint:Color=Color.WHITE)->bool:
+	if not icons.has(n):
+		return false
+	var tex:Texture2D=icons[n]
+	var ts:=tex.get_size()
+	var k:=minf(rect.size.x/ts.x,rect.size.y/ts.y)
+	var sz:=ts*k
+	draw_texture_rect(tex,Rect2(rect.position+(rect.size-sz)*0.5,sz),false,tint)
+	return true
 
 func _ready() -> void:
+	_load_icons()
 	process_mode=Node.PROCESS_MODE_ALWAYS
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
 	resized.connect(queue_redraw)
@@ -102,6 +119,7 @@ func pixel_box(r:Rect2,fill:Color)->void:
 	hull.append(hull[0])
 	draw_polyline(hull,Color("#081427"),5,false)
 	draw_polyline(hull,Color("#aebdce"),2,false)
+	draw_line(p+Vector2(8,3),Vector2(q.x-8,p.y+3),Color(1,1,1,0.35),2.0)
 
 func pixel_heart(pos:Vector2)->void:
 	const ROWS:Array[String]=["..OO..OO..",".ORROORRO.","ORhRRRRRRO","ORRRRRRRRO",".ODRRRRDO.","..ODRRDO..","...ODDO...","....OO...."]
@@ -158,14 +176,15 @@ func _draw() -> void:
 			var marker:=float(i)*272.0/5.0
 			if marker<fill:
 				draw_rect(Rect2(bar+Vector2(floorf(marker),0),Vector2(2,22)),Color("#761a32"))
-	pixel_heart(hp)
+	if not draw_icon("heart",Rect2(hp-Vector2(4,6),Vector2(56,52))):
+		pixel_heart(hp)
 	var cp:=hp+Vector2(8,66)
-	draw_circle(cp+Vector2(8,0),8,Color("#1d1424"))
-	draw_circle(cp+Vector2(8,0),6,COIN)
-	draw_arc(cp+Vector2(8,0),4,0,TAU,12,Color("#a36c33"),1,false)
-	outlined(font,cp+Vector2(23,7),str(maxi(0,coins)),21,COIN)
+	if not draw_icon("coin",Rect2(cp-Vector2(2,15),Vector2(30,30))):
+		draw_circle(cp+Vector2(8,0),8,Color("#1d1424"))
+		draw_circle(cp+Vector2(8,0),6,COIN)
+	outlined(font,cp+Vector2(32,9),str(maxi(0,coins)),26,COIN)
 	if critical:
-		outlined(font,hp+Vector2(99,73),"LOW HEALTH",18,CRITICAL)
+		outlined(font,hp+Vector2(120,75),"LOW HEALTH",20,CRITICAL)
 
 	var nth:=str(maxi(1,wave))
 	digits(nth,Vector2(floorf(size.x*0.5-digit_width(nth.length(),8)*0.5),22),8,INK)
@@ -179,13 +198,14 @@ func _draw() -> void:
 	var ammo_tint:=AMBER if not warning.is_empty() else INK if rounds>0 else CRITICAL
 	pixel_box(Rect2(ammo,Vector2(188,44)),Color("#141b31ed"))
 	for i in 3:
-		ammo_pixel(ammo+Vector2(15+i*15,9))
+		if not draw_icon("bullet",Rect2(ammo+Vector2(10+i*16,4),Vector2(16,36))):
+			ammo_pixel(ammo+Vector2(15+i*15,9))
 	var rem:=str(maxi(0,rounds))
 	digits(rem,ammo+Vector2(176-digit_width(rem.length(),5),10),5,ammo_tint)
 	var status:="LOW FUEL" if warning=="LOW AMMO" and weapon=="FLAMETHROWER" else warning
 	var s:=weapon if status.is_empty() else weapon+" / "+status
-	var width:=font.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x
-	outlined(font,Vector2(ammo.x+188-width,80),s,17,ammo_tint if not status.is_empty() else grade)
+	var width:=font.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,20).x
+	outlined(font,Vector2(ammo.x+188-width,82),s,20,ammo_tint if not status.is_empty() else grade)
 	if width<=240.0:
 		# Keep the compact drawing of the equipped weapon and rarity under ammo.
 		draw_set_transform(Vector2(ammo.x+181-width-35,68),0.0,Vector2.ONE*0.55)
