@@ -2,6 +2,7 @@ extends Control
 
 const SettingsPanel=preload("res://menu/settings_panel.gd")
 const ControlSettings=preload("res://menu/control_settings.gd")
+const Feedback=preload("res://coop/feedback_button.gd")
 var items:Array[Button]=[]
 var settings
 var settings_wrap:PanelContainer
@@ -9,6 +10,7 @@ var settings_button:Button
 var play:Button
 var multiplayer_button:Button
 var music:AudioStreamPlayer
+var feedback:CanvasLayer
 
 func _ready()->void:
 	var background:=ColorRect.new()
@@ -45,6 +47,17 @@ func _ready()->void:
 	settings.back_requested.connect(close_settings)
 	settings.music_volume_changed.connect(set_music_volume)
 	settings_wrap.hide()
+	feedback=Feedback.new()
+	feedback.scope="main_menu"
+	feedback.phase="menu"
+	add_child(feedback)
+	var feedback_style:=StyleBoxFlat.new()
+	feedback_style.bg_color=Color(0.02,0.04,0.10,0.88)
+	feedback_style.border_color=Color("#22d3ee")
+	feedback_style.set_border_width_all(2)
+	feedback_style.set_corner_radius_all(14)
+	feedback.button.add_theme_stylebox_override("normal",feedback_style)
+	feedback.button.add_theme_color_override("font_color",Color.WHITE)
 	start_music()
 	play.grab_focus()
 
@@ -113,7 +126,11 @@ func _unhandled_input(event:InputEvent)->void:
 func open_multiplayer()->void:
 	multiplayer_button.disabled=true
 	get_tree().set_meta("coop_from_menu",true)
-	get_tree().change_scene_to_file("res://coop/coop_lobby.tscn")
+	var err:=get_tree().change_scene_to_file("res://coop/coop_lobby.tscn")
+	if err!=OK:
+		get_tree().remove_meta("coop_from_menu")
+		multiplayer_button.disabled=false
+		push_error("Multiplayer lobby failed to open: %d" % err)
 
 func start_run()->void:
 	play.disabled=true

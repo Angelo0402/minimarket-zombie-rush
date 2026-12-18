@@ -400,3 +400,9 @@ Pinned Dot 02e55d5 and Muse d102f9c. Dot owns HUD and visual hierarchy; Muse sys
 - Branch `muse/menu-music-apk-prueba` from integration `59a1ec4` (merge `566fe04`). Angelo menu image is title screen; transparent functional PLAY / SETTINGS / MULTIPLAYER overlays. Multiplayer opens existing co-op lobby host PRUEBA with BACK; cross-network matchmaking still not deployed.
 - Original procedural 32s menu music loop (`audio/make_menu_music.py`, no samples), Settings music volume persisted. D1 HUD heart icon removed; red bar only.
 - Capture QA `tests/menu_music_capture.gd`: music/buttons/settings/volume PASS, real gameplay frames, grenades 2. APK side-by-side `.prueba`, versionCode 929, 31.49 MB, MD5 `981ec862ea67e8c09772186820e8c7c0`, ZIP OK, debug sign v2/v3 verified. Phone verdict pending. No main/Dot merge, no publish.
+
+### Multiplayer crash + main-menu Feedback fix PRUEBA (Muse, Dec 18)
+- Angelo phone crash on MULTIPLAYER: APK had no INTERNET permission and co-op `_finish()` quit the whole game on lobby/server failure, looking like a crash. Fix: `permissions/internet` + `access_network_state` in export preset; from-menu lobby failures keep lobby + BACK on screen, never quit; scene-change error re-enables button.
+- Feedback button now visible top-right on main menu (scope `main_menu`), reusing local save + clipboard + clean GitHub issue form, no token, no text in URL. Panel widened so Review on GitHub is not clipped.
+- Capture QA `tests/multiplayer_feedback_capture.gd` PASS (feedback panel, music, multiplayer lobby open); `tests/menu_music_capture.gd` PASS (Play/Settings/volume/gameplay).
+- APK PRUEBA side-by-side `.prueba`, versionCode 930, 31.49 MB, MD5 `2c1b7e2190dd6f0062e44218100c79e2`, ZIP OK, debug sign v2/v3 verified, INTERNET permission verified in manifest. Phone verdict pending. No main/Dot merge, no publish, no push.

@@ -29,8 +29,8 @@ func _ready() -> void:
 	panel = PanelContainer.new()
 	panel.name = "FeedbackPanel"
 	panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	panel.position = Vector2(-470, 72)
-	panel.size = Vector2(450, 150)
+	panel.position = Vector2(-540, 72)
+	panel.size = Vector2(520, 150)
 	panel.visible = false
 	add_child(panel)
 	var v := VBoxContainer.new()
@@ -50,12 +50,12 @@ func _ready() -> void:
 	var save := Button.new()
 	save.name = "FeedbackSave"
 	save.text = "Save note"
-	save.custom_minimum_size = Vector2(170, 52)
+	save.custom_minimum_size = Vector2(150, 52)
 	save.pressed.connect(_save)
 	row.add_child(save)
 	var cancel := Button.new()
 	cancel.text = "Cancel"
-	cancel.custom_minimum_size = Vector2(130, 52)
+	cancel.custom_minimum_size = Vector2(110, 52)
 	cancel.pressed.connect(func() -> void: panel.visible = false; edit.release_focus())
 	row.add_child(cancel)
 	var review := Button.new()

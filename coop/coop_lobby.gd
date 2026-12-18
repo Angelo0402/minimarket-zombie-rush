@@ -202,6 +202,17 @@ func _process(delta: float) -> void:
 func _finish(result: Dictionary) -> void:
 	if finished:
 		return
+	# From the phone menu a lobby/network failure must never look like a crash:
+	# keep the lobby + BACK on screen instead of quitting the whole game.
+	if from_menu:
+		finished = true
+		if status_label != null:
+			if bool(result.get("ok", false)):
+				status_label.text = "CO-OP LOBBY (PRUEBA)"
+			else:
+				status_label.text = "MULTIPLAYER UNAVAILABLE - TAP BACK"
+		print("COOP MENU RESULT ", JSON.stringify(result))
+		return
 	finished = true
 	result["clean_exit"] = true
 	print("COOP RESULT ", JSON.stringify(result))
