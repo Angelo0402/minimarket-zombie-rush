@@ -258,7 +258,13 @@ func _draw()->void:
 	word(digits(cash),left+31,top+22,32,MONEY_COLOR)
 	for j in 5:
 		heart(Vector2(left+float(j)*35.0,top+43),clampf((float(hp)-float(j)*20.0)/20.0,0.0,1.0))
-	word("%d HP"%hp,left+184,top+61,19,INK)
+	if hp>0 and hp<=25:
+		var low_hp:=Rect2(left+180,top+39,105,30)
+		draw_rect(low_hp,Color("#20151fee"))
+		draw_rect(low_hp,Color("#ffbc65"),false,2.0)
+		word("LOW · %d HP"%hp,low_hp.get_center().x,top+60,16,Color("#ffe5b1"),0.5)
+	else:
+		word("%d HP"%hp,left+184,top+61,19,INK)
 	var power_y:=top+142
 	# Follow the existing START button, never modify its layout or input hitbox.
 	if is_instance_valid(game.pause_panel) and is_instance_valid(game.pause_panel.start_button):
