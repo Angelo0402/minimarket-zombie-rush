@@ -4,7 +4,20 @@ extends Node3D
 ## so Loaded means the map is really playable, not a phase guess.
 signal map_ready
 
+const PaidDoor := preload("res://coop/paid_door.gd")
+# Squad spawn: one shared staging marker, 4 collision-safe offsets,
+# same spot for everyone (Dot staging rule). No duplicates on retry.
+const SPAWN_CENTER := Vector3(0, 0, 3.2)
+const SPAWN_OFFSETS: Array[Vector3] = [
+	Vector3(-0.9, 0, 0), Vector3(-0.3, 0, 0.35),
+	Vector3(0.3, 0, 0.35), Vector3(0.9, 0, 0)]
+
 var ready_emitted := false
+var paid_door: Node3D
+var spawn_markers: Array[MeshInstance3D] = []
+
+static func spawn_position(seat_index: int) -> Vector3:
+	return SPAWN_CENTER + SPAWN_OFFSETS[clampi(seat_index, 0, 3)]
 
 func _ready() -> void:
 	var cam := Camera3D.new()
@@ -34,6 +47,29 @@ func _ready() -> void:
 	neon.light_color = Color(0.3, 0.8, 1.0)
 	neon.omni_range = 9.0
 	add_child(neon)
+	# Squad spawn markers (4 seats, shared staging).
+	for i in 4:
+		var m := MeshInstance3D.new()
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = 0.32
+		cyl.bottom_radius = 0.32
+		cyl.height = 0.04
+		m.mesh = cyl
+		var mm := StandardMaterial3D.new()
+		mm.albedo_color = Color(0.2, 0.9, 0.6)
+		mm.emission_enabled = true
+		mm.emission = Color(0.2, 0.9, 0.6)
+		mm.emission_energy_multiplier = 0.7
+		m.material_override = mm
+		m.position = spawn_position(i) + Vector3(0, 0.02, 0)
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(m)
+		spawn_markers.append(m)
+	# One paid progression gate in the back wall line. Host logic in
+	# paid_door.gd; rounds never auto-open it.
+	paid_door = PaidDoor.new()
+	paid_door.position = Vector3(0, 0, -5.7)
+	add_child(paid_door)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	ready_emitted = true

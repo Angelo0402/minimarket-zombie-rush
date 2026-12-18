@@ -303,13 +303,12 @@ func _capture() -> void:
 	feedback.scope = "coop_prep"
 	feedback.phase = session.phase
 	feedback._toggle()
-	feedback.edit.text = "playtest agentes: lobby claro, Ready visible"
+	feedback.edit.text = "agent playtest: lobby clear, Ready visible"
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_save_frame("3_feedback.png")
 	var note: Dictionary = feedback.save_note(feedback.edit.text)
-	print("FEEDBACK NOTE ", JSON.stringify(note))
-	print("FEEDBACK URL ", feedback.github_issue_url(note))
+	print("FEEDBACK SAVED local=", note.get("saved_local"), " url_clean=", not feedback.github_issue_url().contains("?"))
 	_finish({"ok": true, "role": "capture", "phase": session.phase, "seats": session.seats})
 
 func _save_frame(name: String) -> void:

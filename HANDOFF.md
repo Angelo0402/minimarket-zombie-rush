@@ -125,3 +125,11 @@ Private owner Library links may require the owner's session. They are not public
 - Sonidos CC0 verificados fuente: Kenney RPG Audio cashin_coins.ogg/cashin_coin.ogg (kenney.nl/assets/rpg-audio, licencia en audio/), Freesound #707525 hammer_nails.wav CC0 recortado. Creditos en audio/THIRD_PARTY_AUDIO.txt.
 - Evidencia Godot 4.8: tests/window_barricade_smoke.gd PASS 8/8 (entry fuera, tear, crossing bloquea, lease unico, +$10 una vez, no doble, otro peer cobra lo suyo, llena no paga). Capture Xvfb 55 frames GIF/screenshot PRUEBA fuera repo: boards=3 wallet=10 nails=4 cash=1. QA runner 11/11. Local, no Internet/FPS Galaxy.
 - Pendiente Angelo/Dot: integrar a perimetro nocturno real + spawn queue, hold vs toque, anti-farm cap pago/ronda, reparar mientras zombie rompe fuera. No merge/APK/main.
+
+## Muse round 2026-12-18 08:52 ET — puerta pagada + squad spawn + feedback privacy (PRUEBA)
+- Angelo: "Continuemos". Seis agentes. Dot leido c251745 (perimetro nocturno, tabla $10 verificada, Mystery Box nativa, aviso feedback URL). Sin pisar Dot: logica co-op aislada, cero main.gd.
+- Nuevo `coop/paid_door.gd`: host autoritativo, precio host tunable (fixture $500, Angelo ajusta jugando), wallets empiezan $0, earn idempotente por key (last-hit/repair), buy solo debita payer, replay mismo request_id no cobra doble, insuficiente/fuera de rango/ya abierta rechaza sin cambio, ronda NUNCA auto-abre. Snapshot puertas+wallets pa late-join. Visual: gate rojo, Label3D ingles "DOOR $500" -> "OPEN", slide, cachin CC0 Kenney al comprar.
+- `coop/coop_map.gd`: squad spawn 4 markers offsets sin colision desde staging compartido + puerta en pared trasera.
+- Feedback fix (Dot review): UI ingles, save solo local, boton separado "Review on GitHub" abre form LIMPIO sin texto/telemetria en URL, nota al clipboard pa pegar tras review, sin print de URL/nota en log. Sin token, sin auto-open.
+- Evidencia Godot 4.8: tests/paid_door_smoke.gd PASS 11/11, capture Xvfb 54 frames GIF/screenshot PRUEBA fuera repo (markers=4, buy ok balance 100), QA runner 11/11. Local, no Internet/FPS Galaxy.
+- Pendiente: RPC real con get_remote_sender_id + rango server-side + fase compra (prep vs in_match, Angelo decide), precio final, avatares en spawn (Dot arte), integrar economia ventana->wallet unica. No merge/APK/main.
