@@ -6,9 +6,11 @@ const TEXT_DIM:=Color("#a8b7b4")
 const SHADOW:=Color("#0c141adb")
 const PLATE:=Color("#111a20ae")
 const MONEY_COLOR:=Color("#f3d263")
-const HEALTH_COLOR:=Color("#70d688")
-const HEART_FILL:=Color("#ff686d")
-const HEART_TRACK:=Color("#53232e")
+const HP_FILL:=Color("#ff555e")
+const HP_TRACK:=Color("#45252f")
+const HP_DAMAGE_TIME:=0.28
+# The runtime reset/heal cap is 100; no separate armor is exposed here.
+const NIGHT_MAX_HP:=100
 const XP_COLOR:=Color("#f3c875")
 const POWER_COLOR:=Color("#a5ffee")
 const COMBO_COLOR:=Color("#ff6968")
@@ -31,6 +33,9 @@ var streak_band:int
 var arc_charge:int
 var arc_limit:int
 var hp:int
+var _hp_seen:=false
+var _damage_start:int
+var _damage_left:=0.0
 var speed_left_seconds:int
 var speed_fraction:int
 var rapid_active:bool
@@ -93,7 +98,7 @@ func _arc_press()->void:
 func pointer_blocks(at:Vector2)->bool:
 	return is_instance_valid(arc_button) and arc_button.is_visible_in_tree() and arc_button.get_global_rect().has_point(at)
 
-func _process(_dt:float)->void:
+func _process(dt:float)->void:
 	if not is_instance_valid(game):
 		return
 	var mode:Variant=game.get("night_combat")
@@ -103,7 +108,16 @@ func _process(_dt:float)->void:
 	streak_band=clampi(ceili(float(mode.combo_left)*5.0),0,17) if is_instance_valid(mode) else 0
 	arc_charge=int(mode.charge) if is_instance_valid(mode) else 0
 	arc_limit=int(mode.max_charge) if is_instance_valid(mode) else 0
-	hp=game.health
+	var previous_tail:=_damage_left
+	_damage_left=maxf(0.0,_damage_left-dt)
+	var live_hp:int=game.health
+	if _hp_seen and live_hp<hp and not hidden_by_mode and not game.changing_map and not game.intro_playing:
+		_damage_start=hp
+		_damage_left=HP_DAMAGE_TIME
+	elif live_hp>hp or game.changing_map or game.intro_playing:
+		_damage_left=0.0
+	hp=live_hp
+	_hp_seen=true
 	speed_left_seconds=ceili(game.speed_boost_left)
 	speed_fraction=clampi(ceili(game.speed_boost_left*24.0/game.SPEED_BOOST_SECONDS),0,24)
 	rapid_active=game.upgrades.has("rapid")
@@ -128,7 +142,7 @@ func _process(_dt:float)->void:
 	arc_button.visible=not hidden_by_mode
 	arc_button.disabled=arc_charge<=0 or hp<=0
 	var snapshot:Array=[score,streak,streak_band,arc_charge,arc_limit,hp,cash,ammo_count,live_count,wave_number,grenade_count,dash_fraction,speed_left_seconds,speed_fraction,rapid_active,xp_status,weapon,other_arms,hidden_by_mode,game.switch_button.visible]
-	if snapshot!=appearance:
+	if snapshot!=appearance or previous_tail!=_damage_left:
 		appearance=snapshot
 		queue_redraw()
 
@@ -180,25 +194,19 @@ func gun(at:Vector2,key:String,scale_value:float=1.0,tint:Color=INK)->void:
 	poly(at+Vector2(2,3),GUN_POLYGONS[family],SHADOW,scale_value)
 	poly(at,GUN_POLYGONS[family],tint,scale_value)
 
-func heart(at:Vector2, fill:float)->void:
-	var points:=[Vector2(0,3),Vector2(4,0),Vector2(10,0),Vector2(14,4),Vector2(18,0),Vector2(24,0),Vector2(28,4),Vector2(28,11),Vector2(14,24),Vector2(0,11)]
-	poly(at+Vector2(1,3),points,SHADOW)
-	poly(at,points,HEART_TRACK)
-	if fill<=0.0:
-		return
-	var clip_x:=28.0*clampf(fill,0.0,1.0)
-	var clipped:Array[Vector2]=[]
-	for i in points.size():
-		var a:Vector2=points[i]
-		var b:Vector2=points[(i+1)%points.size()]
-		if a.x<clip_x:
-			clipped.append(a)
-		if (a.x<clip_x)!=(b.x<clip_x):
-			clipped.append(a.lerp(b,(clip_x-a.x)/(b.x-a.x)))
-	if clipped.size()>=3:
-		poly(at,clipped,HEART_FILL)
-	if fill>=0.29:
-		draw_line(at+Vector2(3,6),at+Vector2(8,3),Color("#ffd4d3"),1.5)
+func health_bar(at:Vector2)->void:
+	var bounds:=Rect2(at,Vector2(168,23))
+	draw_rect(Rect2(bounds.position+Vector2(1,3),bounds.size),SHADOW)
+	draw_rect(bounds,HP_TRACK)
+	var amount:=clampf(float(hp)/NIGHT_MAX_HP,0.0,1.0)*bounds.size.x
+	if amount>0.0:
+		draw_rect(Rect2(bounds.position,Vector2(amount,bounds.size.y)),HP_FILL)
+	if _damage_left>0.0:
+		var old_width:=clampf(float(_damage_start)/NIGHT_MAX_HP,0.0,1.0)*bounds.size.x
+		var accent:=_damage_left/HP_DAMAGE_TIME
+		if old_width>amount:
+			draw_rect(Rect2(bounds.position+Vector2(amount,0),Vector2((old_width-amount)*accent,bounds.size.y)),Color(1.0,0.78,0.65,accent*0.8))
+	draw_rect(bounds,UI_BORDER,false,1.0)
 
 func coin(at:Vector2)->void:
 	var points:=[Vector2(5,0),Vector2(15,0),Vector2(20,5),Vector2(20,15),Vector2(15,20),Vector2(5,20),Vector2(0,15),Vector2(0,5)]
@@ -234,8 +242,7 @@ func _draw()->void:
 	var top:=29.0
 	coin(Vector2(left,top+1))
 	word(digits(cash),left+31,top+22,32,MONEY_COLOR)
-	for j in 5:
-		heart(Vector2(left+float(j)*35.0,top+43),clampf((float(hp)-float(j)*20.0)/20.0,0.0,1.0))
+	health_bar(Vector2(left,top+43))
 	if hp>0 and hp<=25:
 		var low_hp:=Rect2(left+180,top+39,105,30)
 		draw_rect(low_hp,Color("#20151fee"))
