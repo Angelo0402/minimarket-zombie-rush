@@ -1,0 +1,163 @@
+extends RefCounted
+## Isolated co-op session rules (PRUEBA, Angelo/Dot 2026-12-18).
+## Host-authoritative seat/Ready/timer logic. No transport, no services:
+## the lobby node feeds validated RPC intents in here. Solo untouched.
+## Rules: 2-4 seats, 4 unique characters (no duplicates), 5 presets each,
+## wardrobe before Ready (locked while Ready), all-connected Ready starts
+## early at min 2, lobby 60s expiry starts with everyone present (min 2,
+## never alone), then loading, then 60s map prep only after ALL loaded.
+
+const MAX_SEATS := 4
+const MIN_PLAYERS := 2
+const PRESETS_PER_CHARACTER := 5
+const LOBBY_SECONDS := 60.0
+const PREP_SECONDS := 60.0
+# IDs only over the wire; art/presets are Dot's track. Same skeleton/stats.
+const CHARACTERS: Array[String] = ["hero_a", "hero_b", "hero_c", "hero_d"]
+
+var lobby_seconds := LOBBY_SECONDS
+var prep_seconds := PREP_SECONDS
+var phase := "lobby" # lobby -> loading -> prep -> in_match
+var lobby_left := LOBBY_SECONDS
+var prep_left := PREP_SECONDS
+var seats: Array = [] # {peer:int, character:String, preset:int, ready:bool, loaded:bool}
+var start_reason := "" # "all_ready" | "lobby_timeout"
+
+func _init(p_lobby_seconds := LOBBY_SECONDS, p_prep_seconds := PREP_SECONDS) -> void:
+	lobby_seconds = p_lobby_seconds
+	prep_seconds = p_prep_seconds
+	lobby_left = lobby_seconds
+	prep_left = prep_seconds
+
+static func valid_character(character: String) -> bool:
+	return CHARACTERS.has(character)
+
+static func valid_preset(preset: int) -> bool:
+	return preset >= 0 and preset < PRESETS_PER_CHARACTER
+
+func seat_of(peer: int) -> Dictionary:
+	for s in seats:
+		if int(s["peer"]) == peer:
+			return s
+	return {}
+
+func present_count() -> int:
+	return seats.size()
+
+func ready_count() -> int:
+	var n := 0
+	for s in seats:
+		if bool(s["ready"]):
+			n += 1
+	return n
+
+## Host validates every claim. Returns "" on success, else a reason code.
+func join(peer: int, character: String, preset: int) -> String:
+	if phase != "lobby":
+		return "session_started"
+	if not valid_character(character):
+		return "bad_character"
+	if not valid_preset(preset):
+		return "bad_preset"
+	if not seat_of(peer).is_empty():
+		return "already_seated"
+	if seats.size() >= MAX_SEATS:
+		return "room_full"
+	for s in seats:
+		if String(s["character"]) == character:
+			return "character_taken"
+	seats.append({"peer": peer, "character": character, "preset": preset, "ready": false, "loaded": false})
+	return ""
+
+func leave(peer: int) -> void:
+	for i in seats.size():
+		if int(seats[i]["peer"]) == peer:
+			seats.remove_at(i)
+			return
+
+## Wardrobe is before Ready: a Ready seat's look is locked for loading.
+func set_look(peer: int, character: String, preset: int) -> String:
+	if phase != "lobby":
+		return "session_started"
+	var s := seat_of(peer)
+	if s.is_empty():
+		return "not_seated"
+	if bool(s["ready"]):
+		return "locked_ready"
+	if not valid_character(character):
+		return "bad_character"
+	if not valid_preset(preset):
+		return "bad_preset"
+	for other in seats:
+		if int(other["peer"]) != peer and String(other["character"]) == character:
+			return "character_taken"
+	s["character"] = character
+	s["preset"] = preset
+	return ""
+
+func set_ready(peer: int, ready: bool) -> String:
+	if phase != "lobby":
+		return "session_started"
+	var s := seat_of(peer)
+	if s.is_empty():
+		return "not_seated"
+	s["ready"] = ready
+	_maybe_start_early()
+	return ""
+
+func _maybe_start_early() -> void:
+	if phase == "lobby" and seats.size() >= MIN_PLAYERS and ready_count() == seats.size():
+		_start_loading("all_ready")
+
+func _start_loading(reason: String) -> void:
+	phase = "loading"
+	start_reason = reason
+	for s in seats:
+		s["loaded"] = false
+
+func mark_loaded(peer: int) -> String:
+	if phase != "loading":
+		return "not_loading"
+	var s := seat_of(peer)
+	if s.is_empty():
+		return "not_seated"
+	s["loaded"] = true
+	for other in seats:
+		if not bool(other["loaded"]):
+			return ""
+	phase = "prep"
+	prep_left = prep_seconds
+	return ""
+
+## Host ticks timers. Lobby clock and prep clock are separate by design.
+func tick(delta: float) -> void:
+	if phase == "lobby":
+		lobby_left = maxf(0.0, lobby_left - delta)
+		if lobby_left <= 0.0:
+			if seats.size() >= MIN_PLAYERS:
+				_start_loading("lobby_timeout")
+			else:
+				# Never launch alone. Undefined by Angelo: reset the lobby
+				# clock and keep waiting (noted in HANDOFF).
+				lobby_left = lobby_seconds
+	elif phase == "prep":
+		prep_left = maxf(0.0, prep_left - delta)
+		if prep_left <= 0.0:
+			phase = "in_match"
+
+## Match snapshot: character/preset IDs carry into the map and across zones.
+func snapshot() -> Dictionary:
+	return {
+		"phase": phase,
+		"start_reason": start_reason,
+		"lobby_left": lobby_left,
+		"prep_left": prep_left,
+		"seats": seats.duplicate(true),
+	}
+
+func apply_snapshot(data: Dictionary) -> void:
+	phase = String(data.get("phase", "lobby"))
+	start_reason = String(data.get("start_reason", ""))
+	lobby_left = float(data.get("lobby_left", lobby_seconds))
+	prep_left = float(data.get("prep_left", prep_seconds))
+	seats = (data.get("seats", []) as Array).duplicate(true)
