@@ -193,10 +193,33 @@ func run()->void:
 	outro._process(0.0)
 	tests["final_recap"]=outro.recap_active and outro.recap_eliminations==72 and final.night_combat.kills==72 and outro.recap_waves==3 and outro.recap_coins==final.money and final.money>=91 and final.banner.text=="RUN COMPLETE" and final.banner.visible and not final.has_next_district() and not is_instance_valid(final.gate)
 	print("FEEDBACK D9 banner=",final.banner.text," recap=",[outro.recap_waves,outro.recap_eliminations,outro.recap_coins]," has_next=",final.has_next_district())
+	var elapsed_ttl:float=outro.recap_until-final.tick
+	var original_score:int=final.night_combat.score
+	var fx:Node=final.arcade_feedback
+	fx._process(0.0)
+	var score:Label=fx.score_label
+	# Explicit pixel bounds for the existing earned-score pop when it is most
+	# likely to get near the final recap in the same deterministic clear.
+	var pop:=score.get_global_transform()*Rect2(Vector2.ZERO,score.size)
+	var card:Rect2=outro.get_global_transform()*outro.recap_rect()
+	tests["final_card_keeps_real_title_and_earned_score"]=outro.night_final_title=="RUN COMPLETE" and score.visible and fx.score_gain==original_score and score.text=="+%d SCORE"%original_score and card.end.y<=184.001 and not card.intersects(pop)
+	print("FEEDBACK FINAL native logical card=",card," +SCORE=",pop," delta_until_title=",final.banner_left," delta_until_stats=",elapsed_ttl)
+	tests["original_3s_banner_and_5s_recap"]=is_equal_approx(float(final.banner_left),3.0) and is_equal_approx(elapsed_ttl,5.0)
 	await render("night_run_complete_recap")
-	final.tick=outro.recap_until+0.01
+	var start_tick:float=final.tick
+	for i in range(165):
+		final._process(1.0/60.0)
 	outro._process(0.0)
-	tests["final_recap_expires_without_phantom_gate"]=not outro.recap_active and final.wave_cleared and not final.has_next_district()
+	tests["title_and_stats_both_live_at_2_75"]=outro.night_final_title=="RUN COMPLETE" and outro.recap_active and final.banner.visible
+	for i in range(25):
+		final._process(1.0/60.0)
+	outro._process(0.0)
+	tests["title_ends_first_stats_remain"]=not final.banner.visible and outro.night_final_title.is_empty() and outro.recap_active and is_equal_approx(float(final.tick)-start_tick,190.0/60.0)
+	await render("night_recap_after_title_expires")
+	for i in range(113):
+		final._process(1.0/60.0)
+	outro._process(0.0)
+	tests["final_recap_expires_without_phantom_gate"]=not outro.recap_active and final.wave_cleared and not final.has_next_district() and final.night_combat.score==original_score and is_equal_approx(float(final.tick)-start_tick,303.0/60.0)
 	tests["requested_screenshots"]=captures_ok
 	print("COMBAT FEEDBACK ",tests)
 	quit(1 if tests.values().has(false) else 0)

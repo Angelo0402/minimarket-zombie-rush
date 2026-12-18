@@ -2,6 +2,9 @@ extends Control
 
 const HIT_TTL:=0.60
 const RECAP_TTL:=5.0
+# The Night final card sits between the wave line and the +SCORE safe region.
+const NIGHT_FINAL_TOP:=130.0
+const NIGHT_FINAL_BOTTOM:=184.0
 const CORAL:=Color("#ff9b98")
 const MINT:=Color("#a3ebc9")
 const GOLD:=Color("#ffe19b")
@@ -15,6 +18,8 @@ var recap_eliminations:=0
 var recap_waves:=0
 var recap_coins:=0
 var recap_active:=false
+var night_final_recap:=false
+var night_final_title:=""
 
 func _ready()->void:
 	process_mode=Node.PROCESS_MODE_ALWAYS
@@ -81,13 +86,26 @@ func _process(_dt:float)->void:
 	var at:=cue_position(next)
 	var recap:bool=allowed and game.wave_cleared and game.tick<recap_until
 	var coins:int=game.money if recap else 0
-	if next.is_equal_approx(direction) and at==cue_at and recap==recap_active and coins==recap_coins:
+	var finale:bool=recap and game.night_district and not game.has_next_district()
+	var title:String=""
+	if finale and game.banner.visible and game.banner_left>0.0:
+		title=game.banner.text
+	if next.is_equal_approx(direction) and at==cue_at and recap==recap_active and coins==recap_coins and finale==night_final_recap and title==night_final_title:
 		return
 	direction=next
 	cue_at=at
 	recap_active=recap
 	recap_coins=coins
+	night_final_recap=finale
+	night_final_title=title
 	queue_redraw()
+
+func recap_rect()->Rect2:
+	var x:=size.x*0.5-220.0
+	if night_final_recap:
+		var top:=NIGHT_FINAL_TOP if not night_final_title.is_empty() else 150.0
+		return Rect2(x,top,440,NIGHT_FINAL_BOTTOM-top)
+	return Rect2(x,144.0,440,46)
 
 func _draw()->void:
 	if cue_at.is_finite():
@@ -98,13 +116,26 @@ func _draw()->void:
 		draw_polyline(outline,Color("#351f29f5"),5.0,true)
 		draw_colored_polygon(points,CORAL)
 	if recap_active:
-		var origin:=Vector2(size.x*0.5-220.0,144.0)
-		var slab:=Rect2(origin,Vector2(440,46))
-		draw_rect(slab,Color("#0b1628ee"))
-		draw_rect(Rect2(origin,Vector2(440,2)),MINT)
-		draw_rect(Rect2(origin+Vector2(125,8),Vector2(1,22)),Color("#344d66"))
-		draw_rect(Rect2(origin+Vector2(289,8),Vector2(1,22)),Color("#344d66"))
+		var slab:=recap_rect()
+		var origin:=slab.position
 		var font:=get_theme_default_font()
-		draw_string(font,origin+Vector2(11,32),"%d WAVES" % recap_waves,HORIZONTAL_ALIGNMENT_LEFT,-1,24,MINT)
-		draw_string(font,origin+Vector2(139,32),"%d DEFEATED" % recap_eliminations,HORIZONTAL_ALIGNMENT_LEFT,-1,24,Color("#f7fbff"))
-		draw_string(font,origin+Vector2(304,32),"%d COINS" % recap_coins,HORIZONTAL_ALIGNMENT_LEFT,-1,24,GOLD)
+		# Night-D9 title is redrawn above the stats in the same opaque card,
+		# but only for the original banner's lifetime. The source Label stays
+		# unmodified under this card; no change to either scheduler.
+		draw_rect(slab,Color("#0b1628") if night_final_recap else Color("#0b1628ee"))
+		draw_rect(Rect2(origin,Vector2(440,2)),MINT)
+		var stats_top:=150.0 if night_final_recap else origin.y
+		var stats_origin:=Vector2(origin.x,stats_top)
+		draw_rect(Rect2(stats_origin+Vector2(125,8),Vector2(1,22)),Color("#344d66"))
+		draw_rect(Rect2(stats_origin+Vector2(289,8),Vector2(1,22)),Color("#344d66"))
+		var stats_baseline:=27.0 if night_final_recap else 32.0
+		draw_string(font,stats_origin+Vector2(11,stats_baseline),"%d WAVES" % recap_waves,HORIZONTAL_ALIGNMENT_LEFT,-1,24,MINT)
+		draw_string(font,stats_origin+Vector2(139,stats_baseline),"%d DEFEATED" % recap_eliminations,HORIZONTAL_ALIGNMENT_LEFT,-1,24,Color("#f7fbff"))
+		draw_string(font,stats_origin+Vector2(304,stats_baseline),"%d COINS" % recap_coins,HORIZONTAL_ALIGNMENT_LEFT,-1,24,GOLD)
+		if night_final_recap and not night_final_title.is_empty():
+			var title_pt:=26
+			var span:=font.get_string_size(night_final_title,HORIZONTAL_ALIGNMENT_LEFT,-1,title_pt).x
+			if span>414.0:
+				title_pt=maxi(16,floori(float(title_pt)*414.0/span))
+				span=font.get_string_size(night_final_title,HORIZONTAL_ALIGNMENT_LEFT,-1,title_pt).x
+			draw_string(font,Vector2(size.x*0.5-span*0.5,153.0),night_final_title,HORIZONTAL_ALIGNMENT_LEFT,-1,title_pt,Color("#f7fbff"))
