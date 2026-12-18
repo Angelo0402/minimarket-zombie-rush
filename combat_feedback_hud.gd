@@ -15,6 +15,9 @@ var recap_eliminations:=0
 var recap_waves:=0
 var recap_coins:=0
 var recap_active:=false
+const POPUP_TTL:=0.95
+const POPUP_MAX:=14
+var popups:Array=[]
 
 func _ready()->void:
 	process_mode=Node.PROCESS_MODE_ALWAYS
@@ -24,6 +27,18 @@ func _ready()->void:
 func show_hit(world_source:Vector3)->void:
 	source=world_source
 	cue_until=game.tick+HIT_TTL
+
+func show_kill_popup(world_pos:Vector3,value:int)->void:
+	# Minigore feel: big floating +$ at the kill spot, rises and fades.
+	if not is_instance_valid(game):
+		return
+	popups.append({"pos":world_pos+Vector3.UP*1.6,"value":value,"born":game.tick,"drift":randf_range(-14.0,14.0)})
+	while popups.size()>POPUP_MAX:
+		popups.pop_front()
+	queue_redraw()
+
+func popup_alpha(age:float)->float:
+	return clampf(1.0-age/POPUP_TTL,0.0,1.0)
 
 func show_clear(defeats:int,waves:int)->void:
 	recap_eliminations=defeats
@@ -81,6 +96,9 @@ func _process(_dt:float)->void:
 	var at:=cue_position(next)
 	var recap:bool=allowed and game.wave_cleared and game.tick<recap_until
 	var coins:int=game.money if recap else 0
+	if not popups.is_empty():
+		popups=popups.filter(func(p): return game.tick-float(p["born"])<POPUP_TTL)
+		queue_redraw()
 	if next.is_equal_approx(direction) and at==cue_at and recap==recap_active and coins==recap_coins:
 		return
 	direction=next
@@ -97,6 +115,20 @@ func _draw()->void:
 		outline.append(points[0])
 		draw_polyline(outline,Color("#351f29f5"),5.0,true)
 		draw_colored_polygon(points,CORAL)
+	if is_instance_valid(game) and is_instance_valid(game.camera):
+		var font2:=get_theme_default_font()
+		for p in popups:
+			var age:float=game.tick-float(p["born"])
+			var alpha:=popup_alpha(age)
+			if alpha<=0.0 or game.camera.is_position_behind(p["pos"]):
+				continue
+			var at2:Vector2=game.camera.unproject_position(p["pos"])+Vector2(float(p["drift"])*age,-64.0*age)
+			var label:="+$%d" % int(p["value"])
+			var big:int=int(p["value"])>=25
+			var pts:=40 if big else 30
+			var col:=Color(1.0,0.85,0.25,alpha) if big else Color(0.55,1.0,0.45,alpha)
+			draw_string(font2,at2+Vector2(2,2),label,HORIZONTAL_ALIGNMENT_CENTER,120,pts,Color(0.05,0.08,0.05,alpha*0.9))
+			draw_string(font2,at2,label,HORIZONTAL_ALIGNMENT_CENTER,120,pts,col)
 	if recap_active:
 		var origin:=Vector2(size.x*0.5-220.0,144.0)
 		var slab:=Rect2(origin,Vector2(440,46))

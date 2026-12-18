@@ -2072,6 +2072,8 @@ func hit_wave_enemy(actor: Node3D, where: Vector3, damage: int, travel:=Vector3.
 		if elite:
 			actor.get_node("EliteBadge").hide()
 	enemies_downed+=1
+	if is_instance_valid(combat_feedback_hud):
+		combat_feedback_hud.show_kill_popup(actor.position,value)
 	var drops_ammo:bool=enemies_downed%3==0 or (actor.get_meta("kind")=="brute" and not elite)
 	var fall:=create_tween().bind_node(actor).set_parallel()
 	fall.tween_property(actor,"rotation:x",-PI*0.49,0.47).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)

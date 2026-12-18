@@ -82,3 +82,9 @@ Private owner Library links may require the owner's session. They are not public
 - Evidence real: `qa_runner.py --run` exit 0, **11/11 pass**, Godot 4.8 preflight import pass. Desktop headless fixed-step only; crowd numbers are headless CPU, never handset. Galaxy S26 Ultra FPS: **pendiente en dispositivo**. Zero invented. APK not compiled. No APK/keystore/secret committed.
 - Bugs by severity: Medium fixed this round — Night HUD low health unreadable as warning (visual, PRUEBA pending Angelo/Dot review); High unchanged — night→day across exterior zones (Dot), no sustained 60 FPS certification / no v49 signed APK.
 - Next for Dot: review low-health treatment vs your vector glyphs; barricade pilot stays isolated pending Angelo. Next for Muse: feel/density round or device FPS with owner consent. PRUEBA until Angelo approves.
+
+## Muse round 2026-12-18 04:20 ET — kill popup feel Minigore (PRUEBA)
+- Angelo: "Continuen". Dot head read `5bff0da` (low-health warning + alarm pause, read-only).
+- Feel: floating +$ kill popups at kill spot (`combat_feedback_hud.show_kill_popup`, hook in main kill path). Green +$10 normal, gold bigger +$25/+$100 brute/elite, rise+fade 0.95s, cap 14, behind-camera culled. No gameplay values changed.
+- Evidence real: `tests/kill_popup_capture.gd` exit 0 (capped/fades/active=3), screenshot Night District popups visible over horde. QA runner `--run` Godot 4.8: 11/11 PASS. Galaxy FPS pendiente en dispositivo.
+- Next Dot: review popup size vs score popup clearance. Next Muse: densidad tienda/calle o device FPS con consentimiento.
