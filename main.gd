@@ -812,7 +812,7 @@ func build_ui() -> void:
 	banner.hide()
 	ui.add_child(banner)
 	alarm_label=Label.new()
-	alarm_label.position=Vector2(36,111)
+	alarm_label.position=Vector2(36,174)
 	alarm_label.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	alarm_label.add_theme_font_size_override("font_size",22)
 	alarm_label.add_theme_constant_override("outline_size",8)
@@ -941,6 +941,9 @@ func refresh() -> void:
 	if wave_mode:
 		alarm_label.visible=alarm_left>0.0 and not day_chapter_active
 		if alarm_label.visible:
+			# START uses an independent HUD layer; keep our outlined cue below it.
+			if is_instance_valid(pause_panel) and is_instance_valid(pause_panel.start_button):
+				alarm_label.position.y=pause_panel.start_button.get_global_rect().end.y+14.0-alarm_label.get_parent().get_global_rect().position.y
 			alarm_label.text="ALARM  •  %d s  •  %d distracted" % [ceili(alarm_left),distracted_count]
 	if is_instance_valid(hint):
 		if chapter_transfer_active:
