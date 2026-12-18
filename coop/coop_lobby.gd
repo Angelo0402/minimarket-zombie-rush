@@ -7,6 +7,8 @@ extends Node3D
 ##      godot --path . res://coop/coop_lobby.tscn -- --role=client --out=/tmp/client.json
 ##      godot --path . res://coop/coop_lobby.tscn -- --role=capture --out=/tmp/frames
 const Session := preload("res://coop/coop_session.gd")
+const Feedback := preload("res://coop/feedback_button.gd")
+var feedback: CanvasLayer
 const PORT := 24567
 const COLORS := [Color(0.95, 0.45, 0.35), Color(0.35, 0.75, 0.95), Color(0.55, 0.9, 0.45), Color(0.95, 0.8, 0.3)]
 
@@ -243,6 +245,9 @@ func _build_room() -> void:
 		avatars.append(body)
 	var layer := CanvasLayer.new()
 	add_child(layer)
+	feedback = Feedback.new()
+	feedback.scope = "coop_lobby"
+	add_child(feedback)
 	status_label = _label(layer, Vector2(40, 24), 44)
 	seats_label = _label(layer, Vector2(40, 90), 30)
 	timer_label = _label(layer, Vector2(40, 470), 34)
@@ -295,6 +300,16 @@ func _capture() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_save_frame("2_prep.png")
+	feedback.scope = "coop_prep"
+	feedback.phase = session.phase
+	feedback._toggle()
+	feedback.edit.text = "playtest agentes: lobby claro, Ready visible"
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_save_frame("3_feedback.png")
+	var note: Dictionary = feedback.save_note(feedback.edit.text)
+	print("FEEDBACK NOTE ", JSON.stringify(note))
+	print("FEEDBACK URL ", feedback.github_issue_url(note))
 	_finish({"ok": true, "role": "capture", "phase": session.phase, "seats": session.seats})
 
 func _save_frame(name: String) -> void:
