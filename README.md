@@ -1,8 +1,8 @@
 # Minimarket: Zombie Rush / Night District
 
-**v0.51 · Godot 4.8 · Android arm64 · PRUEBA, no FINAL.** A playable mobile zombie shooter: explore interconnected districts, enter the minimarket for a rifle, survive waves and buy upgrades. Night District is part of the campaign, not a separate sample. Switch between an over-the-shoulder camera and a tilted top-down twin-stick view while playing. Mercer Square and Night District hold their nighttime lighting. Mercer Square’s marked travel gate leads to the optional Sunline Coast daylight chapter; return by the same gate to resume the night encounter. Sunline is an exploration route, not a full daylight horde campaign.
+**v0.52 · Godot 4.8 · Android arm64 · PRUEBA, no FINAL.** A playable mobile zombie shooter: explore interconnected districts, enter the minimarket for a rifle, survive waves and buy upgrades. Night District is part of the campaign, not a separate sample. Switch between an over-the-shoulder camera and a tilted top-down twin-stick view while playing. Mercer Square and Night District hold their nighttime lighting. Mercer Square’s marked travel gate leads to the optional Sunline Coast daylight chapter; return by the same gate to resume the night encounter. Sunline is an exploration route, not a full daylight horde campaign.
 
-Night District adds varied horde approach lanes and a run-scoped weapon mastery display; mastery is tracking, not a damage buff. The native desktop gameplay proof and the unmeasured Android target are separate in [HANDOFF.md](HANDOFF.md).
+The District 1 minimarket wall now keeps zombie visuals on their correct side without closing its doorway. Night District retains varied horde approach lanes and a run-scoped weapon mastery display; mastery is tracking, not a damage buff. The native desktop gameplay proof and the unmeasured Android target are separate in [HANDOFF.md](HANDOFF.md).
 
 ## Run the game
 1. Open **Godot 4.8 stable (standard, GDScript)**. Import the folder containing `project.godot`; let the project finish importing its assets.
@@ -12,7 +12,7 @@ Night District adds varied horde approach lanes and a run-scoped weapon mastery 
 
 ## Build a test APK
 - Install the matching **Godot 4.8 Android export templates**, JDK 17 and Android SDK/platform tools/build tools that match the editor. In Godot Editor Settings → Export → Android, set the Java and Android SDK paths and configure a **local** debug keystore. Never commit signing keys, passwords or `export_credentials.cfg`.
-- In Project → Export, choose the existing **Android** preset. It uses arm64-v8a, Mobile renderer and landscape. This bootstrap aligns export metadata to versionCode 51/versionName 0.51; that is **not** a claim a v51 APK was previously built. The app ID is intentionally unchanged for compatible updates.
+- In Project → Export, choose the existing **Android** preset. It uses arm64-v8a, Mobile renderer and landscape. This bootstrap aligns export metadata to versionCode 52/versionName 0.52; that is **not** a claim a v52 APK was previously built. The app ID is intentionally unchanged for compatible updates.
 - From the project root (create the output folder first):
   ```sh
   mkdir -p exports

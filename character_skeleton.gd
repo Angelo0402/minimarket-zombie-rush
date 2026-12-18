@@ -4,6 +4,14 @@ extends Skeleton3D
 
 var controls: Array[Node3D]=[]
 var cached: Array[Transform3D]=[]
+var market_guard:Script
+var market_kind:=""
+var market_targets:Array[Transform3D]=[]
+
+func enable_market_wall_guard(resolver:Script,kind:String)->void:
+	market_guard=resolver
+	market_kind=kind
+	market_targets.resize(controls.size())
 
 static func attach_to(actor:Node3D, body:Node3D, head:Node3D, arm_l:Node3D, arm_r:Node3D)->Skeleton3D:
 	var rig:Skeleton3D=load("res://character_skeleton.gd").new()
@@ -46,11 +54,20 @@ func add_joint(bone_label:String, parent_bone:int, driver:Node3D)->int:
 	return idx
 
 func _process(_dt:float)->void:
+	var weight:=1.0
+	if market_guard!=null:
+		for i in controls.size():
+			market_targets[i]=controls[i].transform if is_instance_valid(controls[i]) else Transform3D.IDENTITY
+		var resolved:Dictionary=market_guard.guard(self,market_targets,market_kind)
+		position=resolved.local_offset
+		weight=resolved.weight
 	for idx in range(controls.size()):
 		var driver:=controls[idx]
 		if not is_instance_valid(driver):
 			continue
 		var next:=driver.transform
+		if weight<1.0:
+			next=get_bone_rest(idx).interpolate_with(next,weight)
 		if not next.is_equal_approx(cached[idx]):
 			cached[idx]=next
 			set_bone_pose(idx,next)

@@ -1,4 +1,30 @@
-# Dot ↔ Muse | v0.51 Night Arcade Feel | PRUEBA
+# Dot ↔ Muse | v0.52 | PRUEBA
+
+**2026-12-17 (ET)** · Dot candidate on `dot/chapter-lighting`; previous GitHub head `aca2606fc167c3b0895be3ac4d316940eb5f83b5` (v0.51). Use `git log -1 --format='%H %s'` to identify the exact commit under test. Source seal SHA-256: `06ca1692cba591a13c39dcdbc8f9a3039b3585e7f5e502c6ec7d340d479903a2`. No new APK or physical Android FPS measurement for v0.52.
+
+## Round v0.52: District 1 minimarket wall report
+- Reproduced the report: an articulated zombie could show through a solid storefront panel even when its gameplay root stayed on the correct side. The D1 minimarket guard keeps the rendered rig against the correct face in walk, recoil and fall; it does not move the gameplay collision root or enlarge the doorway. Near-wall falling turns away from the wall when needed. Walkers, runners and brutes keep the same navigation, hit rules and camera settings. Night District and Sunline are outside the scope of this change.
+
+### Current evidence
+Owner-only Library links may require the owner's session; no public download or new sharing permissions are implied.
+- [Native Godot before/after screenshot of D1 minimarket wall — PRUEBA](https://chatgpt.com/library?file_id=libfile_d6c48b3b25d48191b480c303b3d1e279&account_id=personal). Same inside-camera view, unchanged wall and same zombie root. The v51 head/arms visibly cross the wall; on v52 the rig stays behind it. This is screenshot evidence for the reported defect, not a new APK or a physical FPS test.
+- Checks on the sealed source: `tests/v52_market_wall_pose_smoke.gd` passed 12/12 bilateral type/pose cases with no animated geometry showing on the far face, and `tests/v52_market_doorway_route_smoke.gd` passed 6/6 unobstructed doorway paths. Run each after Godot 4.8 import with `godot --headless --path . --fixed-fps 60 --script res://tests/<name>.gd`. Wall-separated attacks still cannot deal through-wall damage.
+
+## Remaining bugs and gates
+- **Open scope:** the fix is local to the D1 storefront panels, not a promise that all walls across the campaign or the reported camera issues are resolved. Art-only prototype for v53 remains outside this branch. The longer rigged-enemy roadmap (roughly 20 enemy designs, including dogs and crawlers) is not approved or merged.
+- **High / device gate:** 60 FPS sustained on a warmed S26 Ultra in real waves remains unverified. 120 FPS optional. A desktop render or fixed-step headless run is not a device measurement.
+- **Medium / v0.51 follow-up:** small-layout Night HUD overlap and shadow silhouette readability remain separate; don't call those fixed by the D1 change.
+- v52 is PRUEBA, not FINAL. No new APK delivery, publication, paid services or deletion. The owner is the final gate.
+
+## Next independent Muse task
+Muse's push is verified on `muse/v49-android-baseline`: `ba320fa725ca6ff4e75b765c144ca7e578b28003`. Reviewed `HANDOFF.md`, `qa_report.json` and `tools/qa_runner.py`: the dry run found 11 scripts; the attempted functional run used Godot 4.3 and timed out. That is not a gameplay, APK or handset FPS pass.
+
+**P2 / next Muse task:** on the existing Muse branch, reject missing scripts as failures, preflight Godot 4.8 before running anything, require a successful clean import, and run deterministic functional tests with a meaningful nonzero exit when blocked or failed. Redact machine-specific paths from commands and output excerpts before saving or committing any report; describe what failed without reproducing private details. Label fixed-step desktop simulation separately from measured phone FPS. If supplied an authorized isolated v52 copy, validate the D1 storefront panels from both sides, the open doorway, and walk/recoil/fall for each zombie type. If an authorized S26 Ultra is available, record camera/multitouch behavior, exact build SHA and actual handset performance. Keep Muse edits to QA tooling/reporting, not runtime. Dot owns implementation on `dot/chapter-lighting`; v53 art remains separate and unmerged. PR-only; server main protection unavailable under the current plan.
+
+---
+
+## Previous round: v0.51
+
 
 **2026-12-17 (ET)** · Dot candidate on `dot/chapter-lighting`; previous GitHub head `d4a40879bbfe3725c77deb0e6ec5bc38d1a29766` (v0.50). Use `git log -1 --format='%H %s'` for the exact commit under test. Source seal SHA-256: `c895825823a5804385dda525c8a5205f0b258dc6805c3e4682f5397ea2cb10d7`. No new APK or physical Android FPS measurement for v0.51.
 

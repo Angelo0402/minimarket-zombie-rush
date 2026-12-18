@@ -165,6 +165,7 @@ var shoot_mouse:=false
 var switch_button: Button
 const PISTOL_CAPACITY := 12
 const RIFLE_CAPACITY := 9
+const MARKET_WALL_POSE=preload("res://levels/market_wall_pose.gd")
 const DOOR_Z := 9.03
 const DOOR_HALF_WIDTH := 1.40
 var ammo := PISTOL_CAPACITY
@@ -760,6 +761,8 @@ func character(actor: Node3D, zombie: bool, kind: String="walker") -> void:
 		box(leg,Vector3(0,-0.51,0.033 if zombie else -0.033),Vector3(0.27,0.18,0.35),dark)
 	var rig:Skeleton3D=preload("res://character_skeleton.gd").attach_to(actor,body,head,arms[0],arms[1])
 	preload("res://levels/reference_character_art.gd").apply(self,rig,zombie,kind)
+	if zombie and district==1:
+		rig.enable_market_wall_guard(MARKET_WALL_POSE,kind)
 
 func collapse_limbs(fallen: Node3D, fall: Tween) -> void:
 	var body:Node3D=fallen.get_node("Body")
@@ -2200,7 +2203,10 @@ func hit_wave_enemy(actor: Node3D, where: Vector3, damage: int, travel:=Vector3.
 	enemies_downed+=1
 	var drops_ammo:bool=enemies_downed%3==0 or (actor.get_meta("kind")=="brute" and not elite)
 	var fall:=create_tween().bind_node(actor).set_parallel()
-	fall.tween_property(actor,"rotation:x",-PI*0.49,0.47).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	if district==1 and MARKET_WALL_POSE.needs_fall_redirect(actor):
+		fall.tween_property(actor,"quaternion",MARKET_WALL_POSE.fall_rotation(actor),0.47).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	else:
+		fall.tween_property(actor,"rotation:x",-PI*0.49,0.47).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	fall.tween_property(actor,"position:y",0.26*actor.scale.y,0.47)
 	collapse_limbs(actor,fall)
 	fall.chain().tween_callback(blood_pool.bind(actor.position))
