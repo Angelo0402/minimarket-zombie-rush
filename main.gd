@@ -1780,6 +1780,9 @@ var horde_delay:=0.0
 var horde_spawned:=0
 
 func start_wave() -> void:
+	# Angelo 2026-12-18: every round starts with 2 grenades (top-up;
+	# bought extras above 2 survive). Co-op host logic: coop/grenades.gd.
+	grenades=maxi(grenades,2)
 	if is_instance_valid(night_combat):
 		night_combat.start_horde(self)
 		return

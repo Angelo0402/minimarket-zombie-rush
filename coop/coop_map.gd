@@ -5,6 +5,7 @@ extends Node3D
 signal map_ready
 
 const PaidDoor := preload("res://coop/paid_door.gd")
+const Grenades := preload("res://coop/grenades.gd")
 # Squad spawn: one shared staging marker, 4 collision-safe offsets,
 # same spot for everyone (Dot staging rule). No duplicates on retry.
 const SPAWN_CENTER := Vector3(0, 0, 3.2)
@@ -14,6 +15,7 @@ const SPAWN_OFFSETS: Array[Vector3] = [
 
 var ready_emitted := false
 var paid_door: Node3D
+var grenades: Node3D
 var spawn_markers: Array[MeshInstance3D] = []
 
 static func spawn_position(seat_index: int) -> Vector3:
@@ -70,6 +72,9 @@ func _ready() -> void:
 	paid_door = PaidDoor.new()
 	paid_door.position = Vector3(0, 0, -5.7)
 	add_child(paid_door)
+	grenades = Grenades.new()
+	grenades.position = Vector3(-3.4, 0, -3.4)
+	add_child(grenades)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	ready_emitted = true
