@@ -1,0 +1,4 @@
+hero_hit_grunt.wav — MrFossy, Voice_AdultMale_PainGrunts_13.wav, https://freesound.org/people/MrFossy/sounds/547192/ ; CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/ . Mono conversion, band-pass and gain.
+hero_low_health_breath.wav — AbuNijmeh, Heavy_Breathing.wav, https://freesound.org/people/AbuNijmeh/sounds/319103/ ; CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/ . Trimmed, mono conversion, filtered, gain and fades.
+car_security_alarm.wav — Jlew, CarAlarm.wav, https://freesound.org/people/Jlew/sounds/53840/ ; Creative Commons Attribution 3.0 Unported https://creativecommons.org/licenses/by/3.0/ . Keep attribution in game distribution. Seven-second excerpt; mono conversion, filtered, gain and fades. Actual multi-tone field recording; source is hot/clipped, output gain reduced.
+All files rendered from Freesound's openly playable HQ previews; not represented as original uncompressed source.

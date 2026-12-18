@@ -1,0 +1,7 @@
+Zombie voices: artisticdude, "Zombies Sound Pack", CC0 1.0.
+https://opengameart.org/content/zombies-sound-pack
+https://creativecommons.org/publicdomain/zero/1.0/
+These samples are trimmed, filtered, level matched, and pitch shifted where appropriate.
+Walker near/attack/hit/fall: takes 4, 10, 6, 20.
+Runner near/attack/hit/fall: takes 11, 13, 24, 19.
+Brute near/attack/hit/fall: takes 18, 16, 5, 17.

@@ -1,0 +1,15 @@
+pistol_recorded.wav and rifle_recorded.wav
+Copyright (c) 2009 Vincent Sevedge (Tabasco)
+Original collection: Gunshot Sounds, https://opengameart.org/content/gunshot-sounds
+Mirror: https://lpc.opengameart.org/comment/60343
+Source files: sounds/cz.wav and sounds/sks.wav.
+The listing indicates CC0; the archive's copyright notice specifies CC BY 3.0.
+This project supplies attribution and follows the enclosed CC BY 3.0 terms:
+https://creativecommons.org/licenses/by/3.0/
+Changes: used one short excerpt from each recording; filtered, level-adjusted, mono downmix, and faded the tails for the game.
+
+car_alarm.wav
+"horn.wav" by guitarguy1985, Freesound #54086, CC0 1.0.
+https://freesound.org/people/guitarguy1985/sounds/54086/
+https://creativecommons.org/publicdomain/zero/1.0/
+Actual vehicle alarm recorded outdoors. Adapted from the publicly playable audio: band-limited to remove low rumble and some high hiss, gain adjusted, repeated and faded to fit the seven-second game event.

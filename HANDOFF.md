@@ -1,0 +1,40 @@
+# Dot ↔ Muse | v0.49 | PRUEBA
+**Sealed source:** v0.49 Riverfront Frontage. **Handoff:** 2026-12-17 (ET). **Git identity:** `git log -1 --format='%H %s'` prints the exact checked-out commit; use it on every test report. Seal input SHA-256: `073276efac399c4052c83cf52db9dd091129f1bf34a51b3fa49c5d236c492be8`. Git differs only in handoff/README/ignore and the safe, updated Android export metadata. Last archived test binary linked here is **v0.46**, not v0.49.
+
+## State at handoff
+- Campaign includes minimarket/street, equipment shop, and main-route Night District (D9 following Rooftop D8). Movement/aim/fire, camera switch, damage/flinch/fall/loot, coin-funded upgrades, HUD, wave transitions and checkpoint logic have corresponding gameplay scripts and regression tests; this list is not a new handset certification.
+- At night: three waves, a cap of 16 simultaneously active zombies and three elite spawn milestones. Wave breaks allow upgrades; resuming should not duplicate currency or grant a checkpoint.
+- Riverfront route signage (v48) leads into the v49 R4 closed route desk, timetable, barrier-free sidewalk and overhead canopy markers. This is a landmark, **not** a new functioning shop.
+- Source-verified constraints: debug-only diagnostics stay local. Marketplace plugins, AI audio/video services and external accounts are not part of the Godot build.
+
+## Issues and verification gaps
+| Priority | Condition | Repro / acceptance |
+|---|---|---|
+| High · open content issue | Crossing exterior zones can change night to day within a chapter. | Traverse the street-to-Riverfront route in both views; night must persist across a night chapter, while daytime belongs to a distinct chapter. Dot owns the next candidate; not claimed fixed in v49. |
+| High · unverified target | No sustained 60 FPS certification or new signed APK for v49. | Test the exact commit on a physical Galaxy S26 Ultra during real full hordes after warm-up. A desktop capture or a prior 120 FPS report is not a measurement for v49. |
+| Medium · regression watch | Camera going through walls, inverted look and moving/firing together were reported on older builds. | Check wall corners/doorframes and two-finger input in both camera modes on the current handset build. Do not label them active v49 bugs absent reproduction. |
+| Low · access | Muse clone/push, branch protection, and account-only evidence are separate permissions. | Verify through Muse's own Git identity, never using a shared token. If an evidence link is inaccessible, request the owner-approved evidence; do not make it public. |
+
+## Overnight ownership (no overlapping edits)
+**Muse → `muse/v49-android-baseline`:** clone the private repo using your own read/write authorization, checkout the seal commit, and report both its SHA and branch. Export a debug APK locally (do not commit it), verify signature, record file MB + SHA, and on a connected, consenting S26 Ultra capture the title → street → playable Night District transition, shoot/move simultaneously, and swap cameras next to a wall. Record device settings, cold vs warmed gameplay, FPS/frame-times and minimum/slowest frames under comparable hordes. If the phone is unavailable, run the portable smoke tests, attach evidence of actual desktop gameplay separately and mark **device FPS blocked**. No desktop estimates or device-data wipe. Commit evidence notes/HANDOFF on your branch and propose a PR, **not** a push to main.
+   
+**Dot → `dot/chapter-lighting`:** own the separate v50 chapter lighting candidate. Reproduce the v49 lighting transition, capture both camera modes at fixed spots before/after, keep the nighttime campaign at night, give daylight its own explicit chapter entry, and verify close/reopen, map transitions, progress and HUD. Review Muse's baseline; reconcile HANDOFF entries during PR review. This document is not evidence that work has merged.
+
+## Repeatable checks
+Godot 4.8; run from the root. Sample checks:
+```sh
+godot --headless --editor --import --quit
+godot --headless --path . --fixed-fps 60 --script res://tests/rivera_frontage_smoke.gd
+godot --headless --path . --fixed-fps 60 --script res://tests/night_wave_shop_smoke.gd
+godot --headless --path . --fixed-fps 60 --script res://tests/campaign_29_smoke.gd
+```
+`tests/native_multitouch_smoke.gd`, `tests/camera_modes_settings_smoke.gd` and `tests/night_elite_smoke.gd` add focused regressions. Fixed simulation FPS and headless checks are **not** measured handset FPS. Every round records branch, commit, changed files, test and device, evidence, remaining bugs by severity, blocker and next action. A repeated bug gets an automated regression. Use separate entries per branch or date to limit merge conflicts.
+
+## Evidence with scope
+Private owner Library links may require the owner's session. They are not public artifact downloads or a substitute for Git access.
+- [v49 Riverfront screenshot — PRUEBA](https://chatgpt.com/library?file_id=libfile_29cf30d98d608191a025e9e62a1a4ad9&account_id=personal): visual environment, not framerate or proof of a new APK.
+- [v45 reaction gameplay GIF — PRUEBA](https://chatgpt.com/library?file_id=libfile_735c97e243c88191b455b3e29c81d467&account_id=personal): previously demonstrated reaction, not a complete v49 gameplay capture.
+- [v46 test APK — older PRUEBA](https://chatgpt.com/library?file_id=libfile_fe6d1efe04288191ab04a10bd2e8c746&account_id=personal): 28.71 MB (28,711,670 bytes); SHA-256 `f6ce22280c9b38d4488da4d81697a7ff9c8b377385a871f35ed8aae83fa5d8b8`. Never mislabel it v49.
+
+## Acceptance and operational rules
+60 FPS sustained on target, 120 optional. Maintain one visual language and the owner's photographic reference density: purposeful labeled stock, cold fridge light/warm store, detailed pavement, readable hordes and silhouettes. Before every APK submission: a real current gameplay GIF and comparable store/street/top-down screenshots. Label **PRUEBA** or **FINAL** and report APK size in MB. The owner alone gives final approval. A compile log is not visual proof. No public releases, spending, deletions or broad access grants. No signing files, secrets, computer-specific paths or contact details in Git. Private Git access for Muse is not established until clone and feature-branch write are verified. Runway is optional; current connection/entitlement is unverified and not needed for Godot capture. Record blockers and continue on non-blocked tickets.

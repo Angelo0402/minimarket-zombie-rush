@@ -1,0 +1,110 @@
+extends Control
+
+const HIT_TTL:=0.60
+const RECAP_TTL:=5.0
+const CORAL:=Color("#ff9b98")
+const MINT:=Color("#a3ebc9")
+const GOLD:=Color("#ffe19b")
+var game
+var source:=Vector3.INF
+var cue_until:=-1.0
+var direction:=Vector2.ZERO
+var cue_at:=Vector2.INF
+var recap_until:=-1.0
+var recap_eliminations:=0
+var recap_waves:=0
+var recap_coins:=0
+var recap_active:=false
+
+func _ready()->void:
+	process_mode=Node.PROCESS_MODE_ALWAYS
+	mouse_filter=Control.MOUSE_FILTER_IGNORE
+	resized.connect(queue_redraw)
+
+func show_hit(world_source:Vector3)->void:
+	source=world_source
+	cue_until=game.tick+HIT_TTL
+
+func show_clear(defeats:int,waves:int)->void:
+	recap_eliminations=defeats
+	recap_waves=waves
+	recap_until=game.tick+RECAP_TTL
+
+func gameplay_visible()->bool:
+	return is_instance_valid(game) and is_visible_in_tree() and not get_tree().paused and not game.changing_map and not game.intro_playing and not game.resetting_run and game.health>0
+
+func direction_for(world_source:Vector3)->Vector2:
+	if not is_instance_valid(game) or not is_instance_valid(game.player) or not is_instance_valid(game.camera) or not world_source.is_finite():
+		return Vector2.ZERO
+	var camera:Camera3D=game.camera
+	var from:Vector3=game.player.global_position
+	var offset:=world_source-from
+	offset.y=0.0
+	if offset.length_squared()<0.0001:
+		return Vector2.ZERO
+	var body:=from+Vector3.UP
+	var attack:=body+offset
+	if not camera.is_position_behind(attack) and not camera.is_position_behind(body):
+		var pixel:=camera.unproject_position(attack)-camera.unproject_position(body)
+		if pixel.length_squared()>0.0001:
+			return pixel.normalized()
+	# Perspective sources behind the lens must not inherit flipped projection coordinates.
+	var right:=camera.global_basis.x
+	var toward:=-camera.global_basis.z
+	right.y=0.0
+	toward.y=0.0
+	return Vector2(offset.dot(right.normalized()),-offset.dot(toward.normalized())).normalized()
+
+func clear_of_pads(at:Vector2)->bool:
+	if game.touch_id>=0 and at.distance_to(game.touch_start)<103.0:
+		return false
+	if game.top_down and game.look_id>=0 and at.distance_to(game.top_controls.anchor)<103.0:
+		return false
+	if at.distance_to(game.fire_button_center())<111.0:
+		return false
+	return true
+
+func cue_position(where:Vector2)->Vector2:
+	if where.is_zero_approx():
+		return Vector2.INF
+	var center:=size*0.5
+	var ray:=Vector2(where.x*156.0,where.y*120.0)
+	for multiplier in [1.0,1.24,0.84]:
+		var at:Vector2=center+ray*float(multiplier)
+		if clear_of_pads(at):
+			return at
+	return Vector2.INF
+
+func _process(_dt:float)->void:
+	var allowed:=gameplay_visible()
+	var next:=direction_for(source) if allowed and game.tick<cue_until else Vector2.ZERO
+	var at:=cue_position(next)
+	var recap:bool=allowed and game.wave_cleared and game.tick<recap_until
+	var coins:int=game.money if recap else 0
+	if next.is_equal_approx(direction) and at==cue_at and recap==recap_active and coins==recap_coins:
+		return
+	direction=next
+	cue_at=at
+	recap_active=recap
+	recap_coins=coins
+	queue_redraw()
+
+func _draw()->void:
+	if cue_at.is_finite():
+		var edge:=Vector2(-direction.y,direction.x)
+		var points:=PackedVector2Array([cue_at+direction*13.0,cue_at-direction*9.0+edge*12.0,cue_at-direction*4.0,cue_at-direction*9.0-edge*12.0])
+		var outline:=PackedVector2Array(points)
+		outline.append(points[0])
+		draw_polyline(outline,Color("#351f29f5"),5.0,true)
+		draw_colored_polygon(points,CORAL)
+	if recap_active:
+		var origin:=Vector2(size.x*0.5-220.0,144.0)
+		var slab:=Rect2(origin,Vector2(440,38))
+		draw_rect(slab,Color("#0b1628ee"))
+		draw_rect(Rect2(origin,Vector2(440,2)),MINT)
+		draw_rect(Rect2(origin+Vector2(125,8),Vector2(1,22)),Color("#344d66"))
+		draw_rect(Rect2(origin+Vector2(289,8),Vector2(1,22)),Color("#344d66"))
+		var font:=get_theme_default_font()
+		draw_string(font,origin+Vector2(11,26),"%d WAVES" % recap_waves,HORIZONTAL_ALIGNMENT_LEFT,-1,20,MINT)
+		draw_string(font,origin+Vector2(139,26),"%d DEFEATED" % recap_eliminations,HORIZONTAL_ALIGNMENT_LEFT,-1,20,Color("#f7fbff"))
+		draw_string(font,origin+Vector2(304,26),"%d COINS" % recap_coins,HORIZONTAL_ALIGNMENT_LEFT,-1,20,GOLD)
