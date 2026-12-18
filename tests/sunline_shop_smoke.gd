@@ -1,5 +1,5 @@
 extends SceneTree
-## Connected D1 exterior route; native touch reaches both areas without teleporting.
+## Connected D1 exterior route, including explicit chapter travel by on-screen prompt.
 ## Wave enemies are removed for the reference pictures, then the real pursuit limit is checked separately.
 var g
 var checks:Dictionary={}
@@ -72,6 +72,19 @@ func motif_words()->Array[String]:
 	for n in g.find_children("*","Label3D",true,false):
 		if n is Label3D: words.append(n.text)
 	return words
+func travel_by_touch(day:bool)->bool:
+	await tick(2)
+	if not g.chapter_button.is_visible_in_tree():
+		return false
+	var p:Vector2=g.chapter_button.get_global_rect().get_center()
+	touch(11,p,true)
+	touch(11,p,false)
+	for i in range(36):
+		if g.day_chapter_active==day and not g.chapter_transfer_active:
+			return true
+		g._process(STEP)
+	return false
+
 func snap(name:String)->void:
 	if DisplayServer.get_name()=="headless" or output_dir.is_empty(): return
 	await process_frame
@@ -124,10 +137,20 @@ func run()->void:
 	g.wave_delay=-1.0
 	checks["original_native_link_to_mercer"]=await route([Vector2(0,25.25),Vector2(10.65,28.7),Vector2(10.65,38.0),Vector2(10.65,48.65),Vector2(3.7,51.60),Vector2(3.7,60.0)])
 	checks["new_facade_blocks_flank"]=not await steer(Vector2(5.0,66.0)) and g.player.position.z<62.6
-	checks["opening_connects_to_station"]=await route([Vector2(3.7,60.0),Vector2(0,60.0),Vector2(0,65.8),Vector2(0,69.2)])
+	checks["reach_night_travel_prompt"]=await route([Vector2(3.7,60.0),Vector2(0,60.0)])
+	var night:Environment=g.get_world_3d().environment
+	checks["travel_prompt_opens_day"]=await travel_by_touch(true)
+	if not checks.travel_prompt_opens_day:
+		finish()
+		return
+	checks["opening_connects_to_station"]=await route([Vector2(0,69.2)])
 	await tick(3)
-	checks["station_zone_engaged"]=g.get_meta("day_exterior_zone",0)==1 and g.get_node("DayExteriorLight").zone==1
-	var station:Node3D=g.get_node("DayGasStation")
+	checks["station_zone_engaged"]=g.get_meta("day_exterior_zone",0)==1 and g.get_node_or_null("DayExteriorLight")!=null
+	var station:Node3D=g.get_node_or_null("DayGasStation")
+	checks["station_present"]=is_instance_valid(station)
+	if not checks.station_present:
+		finish()
+		return
 	var shop:Node3D=station.get_node("SunlineShopInterior")
 	var roof:Node3D=station.get_node("SunlineShopRoof")
 	var fixtures:Node3D=shop.get_node("SunlineFluorescents")
@@ -158,12 +181,12 @@ func run()->void:
 	await tick(2)
 	checks["shoulder_restores_roof"]=not g.top_down and roof.visible and fixtures.visible and g.pistol_ammo==ammo
 	checks["shoulder_native_shop_exit"]=await route([Vector2(11.3,86.8),Vector2(11.3,80.45),Vector2(11.3,77.7),Vector2(0,77.7)])
-	checks["original_station_lighting_retained"]=g.get_node("DayExteriorLight").zone==1 and roof.visible
+	checks["original_station_lighting_retained"]=g.get_meta("day_exterior_zone",0)==1 and roof.visible
 	touch(7,camera_action,true)
 	touch(7,camera_action,false)
 	checks["native_station_to_city"]=await route([Vector2(0,99.0),Vector2(0,108.7),Vector2(0,116.0)])
 	await tick(3)
-	checks["city_zone_engaged"]=g.get_meta("day_exterior_zone",0)==2 and g.get_node("DayExteriorLight").zone==2
+	checks["city_zone_engaged"]=g.get_meta("day_exterior_zone",0)==2
 	touch(7,camera_action,true)
 	touch(7,camera_action,false)
 	g.yaw=PI
@@ -171,9 +194,11 @@ func run()->void:
 	await snap("02_arcadia_intersection")
 	checks["city_can_walk_farther"]=await route([Vector2(0,124.0),Vector2(0,132.0)])
 	checks["lane_is_not_new_campaign"]=g.district==1 and g.wave==1 and not g.changing_map and g.pistol_ammo==12
-	checks["two_way_return_restores_night"]=await route([Vector2(0,116.0),Vector2(0,108.7),Vector2(0,99.0),Vector2(0,76.0),Vector2(0,65.8),Vector2(0,60.0)]) and g.get_meta("day_exterior_zone",0)==0
+	checks["two_way_return_reaches_day_prompt"]=await route([Vector2(0,116.0),Vector2(0,108.7),Vector2(0,99.0),Vector2(0,76.0),Vector2(0,66.0)])
+	checks["return_requires_prompt"]=g.day_chapter_active
+	checks["return_prompt_opens_night"]=await travel_by_touch(false)
 	await tick(4)
-	checks["original_night_lighting_actually_restored"]=g.get_node("DayExteriorLight").zone==0
+	checks["original_night_lighting_actually_restored"]=not g.day_chapter_active and g.get_node_or_null("DayExteriorLight")==null and g.get_world_3d().environment==night
 	g.spawn_wave_actor("walker",Vector3(0,0,60.6),90)
 	var walker:Node3D=g.wave_actors.back()
 	for i in range(40):
