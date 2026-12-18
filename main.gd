@@ -2737,7 +2737,8 @@ func refresh_night_ammo_labels()->void:
 		# a new overlap. Convert billboard axes to viewport pixels in both views.
 		var half_w:=center.distance_to(camera.unproject_position(at+right*half_world.x))+3.0
 		var half_h:=center.distance_to(camera.unproject_position(at+up*half_world.y))+3.0
-		var half:=Vector2(half_w,half_h)
+		# Give stacked overhead hints breathing room in dense fights without changing pickup positions.
+		var half:=Vector2(half_w,half_h)+(Vector2(0.0,4.0)*(viewport_rect.size.y/540.0) if top_down else Vector2.ZERO)
 		var rect:=Rect2(center-half,half*2.0)
 		candidates.append({"label":label,"rect":rect,"distance":camera.global_position.distance_squared_to(at)})
 	# The nearest crate wins a visual clash. A hidden label only counts once
