@@ -2232,6 +2232,11 @@ func hit_wave_enemy(actor: Node3D, where: Vector3, damage: int, travel:=Vector3.
 			if has_next_district() and is_instance_valid(gate):
 				gate_message.text=Campaign.name_at(district+1).to_upper()+"  >"
 				gate_message.modulate=Color("#86ffb4")
+				if district==8:
+					# Hang just below the rooftop lintel when open. At the
+					# shoulder approach the recap now clears the gate name.
+					gate_message.position=exit_position()+Vector3(0,2.29,0.68)
+					gate_message.pixel_size=0.0075
 				create_tween().bind_node(gate).tween_property(gate,"position:y",1.72,0.55).set_trans(Tween.TRANS_CUBIC)
 	refresh()
 
