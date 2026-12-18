@@ -20,6 +20,9 @@ var recap_coins:=0
 var recap_active:=false
 var night_final_recap:=false
 var night_final_title:=""
+const POPUP_TTL:=0.95
+const POPUP_MAX:=14
+var popups:Array=[]
 
 func _ready()->void:
 	process_mode=Node.PROCESS_MODE_ALWAYS
@@ -29,6 +32,29 @@ func _ready()->void:
 func show_hit(world_source:Vector3)->void:
 	source=world_source
 	cue_until=game.tick+HIT_TTL
+
+func popup_label(kind:String,value:int)->String:
+	# Honest cue (Dot v0.72): score lands on kill, cash only on coin pickup.
+	return "+$%d" % value if kind=="cash" else "+%d" % value
+
+func show_kill_popup(world_pos:Vector3,score_points:int)->void:
+	# Minigore feel: floating score at kill spot, rises and fades. No $ here.
+	_add_popup(world_pos,"score",score_points)
+
+func show_cash_popup(world_pos:Vector3,value:int)->void:
+	# Cash cue only when a coin is actually collected.
+	_add_popup(world_pos,"cash",value)
+
+func _add_popup(world_pos:Vector3,kind:String,value:int)->void:
+	if not is_instance_valid(game) or value<=0:
+		return
+	popups.append({"pos":world_pos+Vector3.UP*1.6,"kind":kind,"value":value,"label":popup_label(kind,value),"born":game.tick,"drift":randf_range(-14.0,14.0)})
+	while popups.size()>POPUP_MAX:
+		popups.pop_front()
+	queue_redraw()
+
+func popup_alpha(age:float)->float:
+	return clampf(1.0-age/POPUP_TTL,0.0,1.0)
 
 func show_clear(defeats:int,waves:int)->void:
 	recap_eliminations=defeats
@@ -84,6 +110,9 @@ func _process(_dt:float)->void:
 	var at:=cue_position(next)
 	var recap:bool=allowed and game.wave_cleared and game.tick<recap_until
 	var coins:int=game.money if recap else 0
+	if not popups.is_empty():
+		popups=popups.filter(func(p): return game.tick-float(p["born"])<POPUP_TTL)
+		queue_redraw()
 	var finale:bool=recap and game.night_district and not game.has_next_district()
 	var title:String=""
 	if finale and game.banner.visible and game.banner_left>0.0:
@@ -113,6 +142,21 @@ func _draw()->void:
 		outline.append(points[0])
 		draw_polyline(outline,Color("#351f29f5"),5.0,true)
 		draw_colored_polygon(points,CORAL)
+	if is_instance_valid(game) and is_instance_valid(game.camera):
+		var font2:=get_theme_default_font()
+		for p in popups:
+			var age:float=game.tick-float(p["born"])
+			var alpha:=popup_alpha(age)
+			if alpha<=0.0 or game.camera.is_position_behind(p["pos"]):
+				continue
+			var at2:Vector2=game.camera.unproject_position(p["pos"])+Vector2(float(p["drift"])*age,-64.0*age)
+			var label:String=str(p.get("label",popup_label(str(p.get("kind","score")),int(p["value"]))))
+			var cash:bool=str(p.get("kind","score"))=="cash"
+			var big:bool=int(p["value"])>=(25 if cash else 250)
+			var pts:=40 if big else 30
+			var col:=(Color(1.0,0.85,0.25,alpha) if big else Color(0.55,1.0,0.45,alpha)) if cash else (Color(0.64,0.92,0.79,alpha) if big else Color(0.92,1.0,0.96,alpha))
+			draw_string(font2,at2+Vector2(2,2),label,HORIZONTAL_ALIGNMENT_CENTER,120,pts,Color(0.05,0.08,0.05,alpha*0.9))
+			draw_string(font2,at2,label,HORIZONTAL_ALIGNMENT_CENTER,120,pts,col)
 	if recap_active:
 		var slab:=recap_rect()
 		var origin:=slab.position

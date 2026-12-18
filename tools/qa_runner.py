@@ -1,0 +1,204 @@
+#!/usr/bin/env python3
+"""QA runner for Minimarket: Zombie Rush (PRUEBA).
+
+Repeatable, gameplay-untouching checks:
+  1. move + fire at the same time (two fingers / multitouch)
+  2. camera switch mid-run + wall corners / doorframes
+  3. dense Night District wave + FPS record
+
+It reuses the existing tests/ smoke scripts. Default is a dry run
+(discovery only). Pass --run to actually invoke Godot headless.
+Device FPS is never invented: without a measured Galaxy run the
+report says "pendiente en dispositivo".
+
+Usage (from repo root):
+    python3 tools/qa_runner.py                 # dry run, writes report
+    GODOT_BIN=/path/to/godot python3 tools/qa_runner.py --run
+    python3 tools/qa_runner.py --run --timeout 120
+
+Exit code: 0 = all executed checks passed (or dry run),
+           1 = an executed check failed / timed out,
+           2 = --run requested but no Godot binary found.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+# Existing smoke tests in the repo (v0.49 manifest), grouped by check.
+CHECKS = [
+    {
+        "id": "move_fire_two_fingers",
+        "title": "Mover y disparar a la vez (dos dedos)",
+        "scripts": [
+            "tests/native_multitouch_smoke.gd",
+            "tests/mobile_controls_smoke.gd",
+            "tests/v43_dual_input_qa.gd",
+        ],
+        "manual": [
+            "Galaxy: pulgar izquierdo mueve, derecho apunta/dispara, 60 s sin soltar.",
+            "Verificar: no se cancela el disparo al mover, no hay look invertido.",
+        ],
+    },
+    {
+        "id": "camera_switch_corners",
+        "title": "Cambio de cámara en partida + esquinas/marcos",
+        "scripts": [
+            "tests/quick_camera_smoke.gd",
+            "tests/camera_modes_settings_smoke.gd",
+            "tests/camera_cutaway_smoke.gd",
+            "tests/night_camera_switch_smoke.gd",
+        ],
+        "manual": [
+            "Galaxy: cambiar cámara pegado a pared, esquina y marco de puerta.",
+            "Verificar: sin clipping a través de pared, sin salto de mira.",
+        ],
+    },
+    {
+        "id": "night_dense_wave_fps",
+        "title": "Oleada densa Night District + FPS",
+        "scripts": [
+            "tests/horde_smoke.gd",
+            "tests/night_gameplay_smoke.gd",
+            "tests/crowd_benchmark.tscn",
+            "tests/pause_fps.gd",
+        ],
+        "manual": [
+            "Galaxy S26 Ultra: 5-10 min de juego antes de medir, contador visible,",
+            "sin grabar durante la medición. Anotar versión, cámara, ajustes,",
+            "FPS sostenidos y caídas. Meta 60 sostenidos; 120 es extra.",
+        ],
+    },
+]
+
+
+def find_godot() -> str | None:
+    env = os.environ.get("GODOT_BIN")
+    if env and Path(env).is_file():
+        return env
+    for name in ("godot", "godot4", "Godot"):
+        found = shutil.which(name)
+        if found:
+            return found
+    return None
+
+
+def redact(text: str, root: Path) -> str:
+    # Fresh-profile runs set HOME elsewhere, so also scrub any /home/<user>
+    # prefix (e.g. an absolute GODOT_BIN) or the report leaks machine paths.
+    text = text.replace(str(root), "<repo>").replace(str(Path.home()), "<home>")
+    return re.sub(r"/home/[^/\s\"']+", "<home>", text)
+
+def preflight(godot: str, root: Path, timeout: int) -> dict:
+    """Require Godot 4.8 + clean import before any test. Redact paths."""
+    ver = subprocess.run([godot, "--version"], capture_output=True, text=True, timeout=30)
+    version = (ver.stdout or ver.stderr).strip()
+    ok_version = version.startswith("4.8.")
+    imp = {"status": "skipped", "exit_code": None}
+    if ok_version:
+        proc = subprocess.run([godot, "--headless", "--path", str(root), "--editor", "--import", "--quit"],
+                              capture_output=True, text=True, timeout=timeout, cwd=root)
+        imp = {"status": "pass" if proc.returncode == 0 else "fail",
+               "exit_code": proc.returncode,
+               "stderr_tail": redact(proc.stderr[-1000:], root)}
+    return {"godot_version": version, "version_ok": ok_version, "import": imp}
+
+def run_script(godot: str, root: Path, script: str, timeout: int) -> dict:
+    cmd = [godot, "--headless", "--path", str(root), "--fixed-fps", "60"] + (["--quit-after", "20000", f"res://{script}"] if script.endswith(".tscn") else ["--script", f"res://{script}"])
+    started = time.monotonic()
+    try:
+        proc = subprocess.run(
+            cmd, capture_output=True, text=True, timeout=timeout, cwd=root
+        )
+        return {
+            "script": script,
+            "command": redact(" ".join(cmd), root),
+            "exit_code": proc.returncode,
+            "seconds": round(time.monotonic() - started, 2),
+            "stdout_tail": redact(proc.stdout[-2000:], root),
+            "stderr_tail": redact(proc.stderr[-2000:], root),
+            "status": "pass" if proc.returncode == 0 else "fail",
+        }
+    except subprocess.TimeoutExpired:
+        return {
+            "script": script,
+            "command": redact(" ".join(cmd), root),
+            "exit_code": None,
+            "seconds": timeout,
+            "stdout_tail": "",
+            "stderr_tail": f"timeout after {timeout}s",
+            "status": "timeout",
+        }
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--run", action="store_true", help="invoke Godot headless")
+    ap.add_argument("--root", default=".", help="repo root (default: cwd)")
+    ap.add_argument("--timeout", type=int, default=120)
+    ap.add_argument("--out", default="qa_report.json")
+    args = ap.parse_args()
+
+    root = Path(args.root).resolve()
+    godot = find_godot() if args.run else None
+    if args.run and not godot:
+        print("ERROR: --run sin binario Godot (define GODOT_BIN).", file=sys.stderr)
+        return 2
+
+    report = {
+        "label": "PRUEBA",
+        "mode": "run" if args.run else "dry-run",
+        "godot_bin": "<redacted>" if godot else None,
+        "device_fps": "pendiente en dispositivo",
+        "checks": [],
+    }
+    failed = False
+    if args.run:
+        report["preflight"] = preflight(godot, root, args.timeout)
+        pf = report["preflight"]
+        print(f"preflight: {pf['godot_version']} import={pf['import']['status']}")
+        if not pf["version_ok"] or pf["import"]["status"] != "pass":
+            report["checks"] = []
+            (root / args.out).write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
+            print("ERROR: preflight Godot 4.8/import falló.", file=sys.stderr)
+            return 1
+    for check in CHECKS:
+        entry = {"id": check["id"], "title": check["title"],
+                 "manual": check["manual"], "results": []}
+        for script in check["scripts"]:
+            exists = (root / script).is_file()
+            if not exists:
+                entry["results"].append(
+                    {"script": script, "status": "missing"})
+                failed = True
+                continue
+            if not args.run:
+                entry["results"].append(
+                    {"script": script, "status": "discovered (dry-run)"})
+                continue
+            result = run_script(godot, root, script, args.timeout)
+            entry["results"].append(result)
+            if result["status"] != "pass":
+                failed = True
+        report["checks"].append(entry)
+
+    out = root / args.out
+    out.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
+    for check in report["checks"]:
+        print(f"[{check['id']}] {check['title']}")
+        for r in check["results"]:
+            print(f"  {r['status']:>20}  {r['script']}")
+    print(f"device_fps: {report['device_fps']}")
+    print(f"report: {out}")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

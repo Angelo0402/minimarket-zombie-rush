@@ -31,6 +31,10 @@ const BoilerTunnels=preload("res://levels/boiler_tunnels.gd")
 const Campaign=preload("res://levels/campaign_catalog.gd")
 const Opening=preload("res://menu/opening.gd")
 const CheckpointChest=preload("res://levels/checkpoint_chest.gd")
+const WallWeapon=preload("res://levels/wall_weapon.gd")
+var wall_weapon:Node3D
+var flinch_tween:Tween
+var flinch_count:=0
 var opening:Node3D
 var intro_playing:=false
 var chest:Node3D
@@ -278,10 +282,59 @@ func hurt_player(amount: int, attacker:=Vector3.INF) -> void:
 	health=maxi(0,health-amount)
 	if health<before and night_district:
 		arcade_frame_jolt=maxf(arcade_frame_jolt,0.19)
-	if health>0:
-		if health<before and attacker.is_finite() and is_instance_valid(combat_feedback_hud):
+	if health>0 and health<before:
+		flinch(attacker,amount)
+		if attacker.is_finite() and is_instance_valid(combat_feedback_hud):
 			combat_feedback_hud.show_hit(attacker)
 		hero_react("grunt",2)
+
+# Angelo: hit reaction, body recoils away from attacker, never absorbs silently.
+func flinch(attacker:Vector3,amount:int)->void:
+	if not is_instance_valid(player):
+		return
+	flinch_count+=1
+	var body:Node3D=player.get_node_or_null("Body")
+	if body==null:
+		return
+	var away:=Vector3.BACK
+	if attacker.is_finite():
+		away=player.global_position-attacker
+		away.y=0.0
+		if away.length_squared()>0.001:
+			away=away.normalized()
+	# local: forward is -Z of player yaw
+	var local:=away.rotated(Vector3.UP,-player.rotation.y)
+	var strength:=clampf(0.35+float(amount)*0.02,0.4,0.85)
+	if is_instance_valid(flinch_tween):
+		flinch_tween.kill()
+	# immediate snap so first rendered frame already recoils
+	body.rotation=Vector3(-local.z*0.38*strength,0,local.x*0.30*strength)
+	body.position=Vector3(local.x*0.11,0.04,local.z*0.11)*strength
+	var head:Node3D=body.get_node_or_null("Head")
+	var arm_l:Node3D=body.get_node_or_null("ArmL")
+	var arm_r:Node3D=body.get_node_or_null("ArmR")
+	if head: head.rotation=Vector3.ZERO
+	flinch_tween=create_tween().bind_node(body).set_parallel()
+	# lean back away from hit + twist, arms throw up, head snaps
+	flinch_tween.tween_property(body,"rotation:x",-local.z*0.55*strength,0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	flinch_tween.tween_property(body,"rotation:z",local.x*0.45*strength,0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	flinch_tween.tween_property(body,"position",Vector3(local.x*0.16,0.05,local.z*0.16)*strength,0.09)
+	if head:
+		flinch_tween.tween_property(head,"rotation:x",-local.z*0.5*strength,0.09)
+		flinch_tween.tween_property(head,"rotation:z",local.x*0.4*strength,0.09)
+	if arm_l:
+		flinch_tween.tween_property(arm_l,"rotation:x",-0.9*strength,0.09)
+	if arm_r:
+		flinch_tween.tween_property(arm_r,"rotation:x",-0.7*strength,0.09)
+	flinch_tween.chain().set_parallel()
+	flinch_tween.tween_property(body,"rotation",Vector3.ZERO,0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	flinch_tween.tween_property(body,"position",Vector3.ZERO,0.32)
+	if head:
+		flinch_tween.tween_property(head,"rotation",Vector3.ZERO,0.32)
+	if arm_l:
+		flinch_tween.tween_property(arm_l,"rotation:x",0.0,0.32)
+	if arm_r:
+		flinch_tween.tween_property(arm_r,"rotation:x",0.0,0.32)
 
 func update_hero_breath() -> void:
 	if health>0 and health<=25:
@@ -430,6 +483,10 @@ func _ready() -> void:
 	equip(false)
 	if district==1:
 		place_rifle()
+		wall_weapon=WallWeapon.new()
+		wall_weapon.game=self
+		wall_weapon.position=Vector3(3.9,0,9.58)
+		add_child(wall_weapon)
 	camera=Camera3D.new()
 	camera.fov=65
 	camera.current=true
@@ -505,6 +562,10 @@ func begin_intro()->void:
 	add_child(opening)
 	opening.begin(self)
 
+func _attach_wall_button(b:Button)->void:
+	if is_instance_valid(ui) and is_instance_valid(b) and b.get_parent()==null:
+		ui.add_child(b)
+
 func setup_checkpoint()->void:
 	if resetting_run or is_instance_valid(chest):
 		return
@@ -516,6 +577,11 @@ func setup_checkpoint()->void:
 	chest.game=self
 	chest.position=Vector3(-2.3,0,15.1)
 	add_child(chest)
+	if district==1 and not is_instance_valid(wall_weapon):
+		wall_weapon=WallWeapon.new()
+		wall_weapon.game=self
+		wall_weapon.position=Vector3(3.9,0,9.58)
+		add_child(wall_weapon)
 
 func save_checkpoint(claimed:bool)->void:
 	var existing:Dictionary=get_tree().get_meta("run_checkpoint",{}).duplicate()
@@ -1046,7 +1112,7 @@ func _input(e: InputEvent) -> void:
 			if e.canceled:
 				cancel_arsenal_fire()
 		return
-	if intro_playing or resetting_run or (is_instance_valid(chest) and chest.pointer_block(e) and e.pressed):
+	if intro_playing or resetting_run or (is_instance_valid(chest) and chest.pointer_block(e) and e.pressed) or (is_instance_valid(wall_weapon) and wall_weapon.pointer_block(e) and e.pressed):
 		return
 	if night_district and is_instance_valid(night_hud) and (e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed and night_hud.pointer_blocks(e.position):
 		return
@@ -1057,6 +1123,9 @@ func _input(e: InputEvent) -> void:
 		return
 	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode==KEY_G:
 		throw_grenade()
+		return
+	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode==KEY_E and is_instance_valid(wall_weapon) and wall_weapon.in_range():
+		wall_weapon.interact()
 		return
 	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode==KEY_E and is_instance_valid(chest):
 		chest.interact()
@@ -1283,6 +1352,8 @@ func _process(dt: float) -> void:
 		coin.rotation.y+=2.9*dt
 		coin.position.y=0.38+sin(tick*4.0)*0.09
 		if coin.position.distance_to(player.position)<1.15:
+			if is_instance_valid(combat_feedback_hud):
+				combat_feedback_hud.show_cash_popup(coin.position,10)
 			coin.queue_free()
 			coin=null
 			coin_sound.play()
@@ -1344,7 +1415,7 @@ func place_rifle() -> void:
 	box(rifle_drop,Vector3(0,0.02,0),Vector3(1.16,0.045,1.10),mat(Color("#efb74f"),0.55,0.65))
 	make_weapon(rifle_drop,Vector3(0,0.78,0),true)
 	var sign:=Label3D.new()
-	sign.text="RIFLE"
+	sign.text="" # no letters on objects
 	sign.position=Vector3(0,1.22,0)
 	sign.font_size=58
 	sign.pixel_size=0.006
@@ -1741,7 +1812,7 @@ func announce(message: String, duration:=2.0) -> void:
 
 const WALKER_HP:=3
 const WALKER_DAMAGE:=12
-const HORDE_CAP:=5
+const HORDE_CAP:=5 # campaign; director cap 12-18 coop endless
 const HORDE_PACKET_DELAY:=2.0
 const REINFORCEMENTS := [
 	[["walker","walker"],["walker","walker","runner"],["walker","runner","walker","brute","walker"]],
@@ -1756,8 +1827,12 @@ const REINFORCEMENTS := [
 var wave_queue:Array[String]=[]
 var horde_delay:=0.0
 var horde_spawned:=0
+var horde_seen_waits:=0
 
 func start_wave() -> void:
+	# Angelo 2026-12-18: every round starts with 2 grenades (top-up;
+	# bought extras above 2 survive). Co-op host logic: coop/grenades.gd.
+	grenades=maxi(grenades,2)
 	if is_instance_valid(night_combat):
 		night_combat.start_horde(self)
 		return
@@ -1782,7 +1857,7 @@ func start_wave() -> void:
 	wave_delay=-1.0
 	groan_cd=0.42
 	var suffix: String=CAMPAIGN_WAVE_CUES.get(district,["","  •  RUNNERS","  •  BRUTE"])[wave-1]
-	announce("WAVE %d / %d%s" % [wave,WAVES.size(),suffix])
+	announce("ROUND %d%s" % [wave,suffix])
 
 func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false)->void:
 	var actor:=Node3D.new()
@@ -1809,6 +1884,10 @@ func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false)->void
 	wave_actors.append(actor)
 	horde_spawned+=1
 
+func spawn_unseen(where:Vector3)->bool:
+	# Director rule: never pop in view. Behind camera or far lateral.
+	if not is_instance_valid(camera): return true
+	return camera.is_position_behind(where+Vector3.UP) or where.distance_to(player.position)>14.0
 func horde_site_clear(where:Vector3)->bool:
 	if where.distance_to(player.position)<4.0:
 		return false
@@ -1852,6 +1931,16 @@ func update_horde(dt:float)->void:
 	if not where.is_finite():
 		horde_delay=0.35
 		return
+	if not spawn_unseen(where):
+		var alt:=horde_spawn_site()
+		if alt.is_finite() and spawn_unseen(alt):
+			where=alt
+		else:
+			horde_seen_waits+=1
+			if horde_seen_waits<3:
+				horde_delay=0.35
+				return
+	horde_seen_waits=0
 	wave_queue.pop_front()
 	spawn_wave_actor(kind,where,horde_spawned%3)
 	if directed and not interior.is_finite() and banner_left<=0.0:
@@ -2020,6 +2109,8 @@ func process_wave(dt: float) -> void:
 			money+=value
 			if is_instance_valid(arcade_feedback):
 				arcade_feedback.show_coin(value)
+			elif is_instance_valid(combat_feedback_hud):
+				combat_feedback_hud.show_cash_popup(token.position,value)
 			token.queue_free()
 			drops.remove_at(j)
 			coin_sound.play()
@@ -2078,6 +2169,8 @@ func hit_wave_enemy(actor: Node3D, where: Vector3, damage: int, travel:=Vector3.
 		night_combat.record_kill(value)
 		if is_instance_valid(arcade_feedback):
 			arcade_feedback.show_kill(actor.global_position,int(night_combat.score)-score_before)
+		elif is_instance_valid(combat_feedback_hud):
+			combat_feedback_hud.show_kill_popup(actor.position,int(night_combat.score)-score_before)
 		if elite:
 			actor.get_node("EliteBadge").hide()
 	enemies_downed+=1
@@ -2110,13 +2203,13 @@ func hit_wave_enemy(actor: Node3D, where: Vector3, damage: int, travel:=Vector3.
 			if is_instance_valid(combat_feedback_hud):
 				combat_feedback_hud.show_clear(enemies_downed,WAVES.size())
 			if has_next_district() and is_instance_valid(gate):
-				gate_message.text=Campaign.name_at(district+1).to_upper()+"  >"
+				gate_message.text="EXIT  >"
 				gate_message.modulate=Color("#86ffb4")
 				if district==8:
 					# Hang just below the rooftop lintel when open. At the
 					# shoulder approach the recap now clears the gate name.
 					gate_message.position=exit_position()+Vector3(0,2.29,0.68)
-					gate_message.pixel_size=0.0075
+					gate_message.pixel_size=0.0045
 				create_tween().bind_node(gate).tween_property(gate,"position:y",1.72,0.55).set_trans(Tween.TRANS_CUBIC)
 	refresh()
 
@@ -2144,10 +2237,10 @@ func build_exit() -> void:
 	for i in range(6):
 		box(gate,Vector3(0,0.4+0.33*float(i),0),Vector3(0.13,0.26,1.94),metal)
 	gate_message=Label3D.new()
-	gate_message.text="EXIT  •  3 WAVES"
+	gate_message.text="LOCKED  •  CLEAR WAVES"
 	gate_message.position=Vector3(EXIT_X+0.68,3.02,EXIT_Z)
-	gate_message.font_size=44
-	gate_message.pixel_size=0.009
+	gate_message.font_size=38
+	gate_message.pixel_size=0.0045
 	gate_message.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 	gate_message.modulate=Color("#ffde91")
 	add_child(gate_message)
@@ -2170,9 +2263,9 @@ func build_local_gate()->void:
 		box(gate,Vector3(0,0.26+0.35*float(i),0),Vector3(2.08,0.20,0.105),frame)
 	gate_message=Label3D.new()
 	gate_message.position=p+Vector3(0,3.04,0.19)
-	gate_message.text="GATE LOCKED  •  CLEAR WAVES"
-	gate_message.font_size=42
-	gate_message.pixel_size=0.009
+	gate_message.text="LOCKED  •  CLEAR WAVES"
+	gate_message.font_size=38
+	gate_message.pixel_size=0.0045
 	gate_message.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 	gate_message.modulate=Color("#ffde91")
 	add_child(gate_message)
@@ -2248,7 +2341,7 @@ func build_service_lot() -> void:
 	sign.position=Vector3(0,3.40,8.50)
 	sign.font_size=64
 	sign.pixel_size=0.012
-	sign.text="SERVICE YARD"
+	sign.text=""
 	sign.modulate=Color("#ffc484")
 	add_child(sign)
 
@@ -2343,7 +2436,7 @@ func block_sign(words:String, where:Vector3, tint:Color, pixel_scale:float=0.008
 	plaque.text=words
 	plaque.position=where
 	plaque.font_size=48
-	plaque.pixel_size=pixel_scale
+	plaque.pixel_size=minf(pixel_scale,0.0055)
 	plaque.modulate=tint
 	add_child(plaque)
 
@@ -2394,7 +2487,7 @@ func place_car(at: Vector3, tint: Color, reverse: bool) -> void:
 			bulb.hide()
 			flashes.append(bulb)
 	var badge:=Label3D.new()
-	badge.text="ALARM"
+	badge.text=""
 	badge.font_size=40
 	badge.pixel_size=0.010
 	badge.position=Vector3(0,1.68,0)
@@ -2552,6 +2645,7 @@ func build_special_models(actor: Node3D) -> void:
 			box(mount,Vector3(0,-0.21,0.05),Vector3(0.23,0.25,0.31),tank_blue)
 
 func spawn_ammo_drop(loc:Vector3) -> void:
+	if ammo_drops.size()>=3: return # director: max 3 special drops
 	var crate:=Node3D.new()
 	add_child(crate)
 	crate.position=loc+Vector3.UP*0.45
@@ -2563,7 +2657,7 @@ func spawn_ammo_drop(loc:Vector3) -> void:
 		box(crate,Vector3(float(x),0.0,0.19),Vector3(0.06,0.27,0.03),mint)
 	var label:=Label3D.new()
 	label.name="AmmoDropLabel"
-	label.text="MAX AMMO"
+	label.text="" # Angelo: no letters on objects, mint crate = ammo
 	label.position=Vector3(0,0.48,0)
 	label.font_size=51
 	label.pixel_size=0.0065
@@ -2707,7 +2801,7 @@ func spawn_speed_pickup(at:Vector3)->void:
 	box(speed_pickup,Vector3(0,0.15,0),Vector3(0.49,0.18,0.48),surface)
 	box(speed_pickup,Vector3(0,0.32,0),Vector3(0.20,0.39,0.26),surface)
 	var plaque:=Label3D.new()
-	plaque.text="SPEED BOOST"
+	plaque.text=""
 	plaque.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 	plaque.modulate=Color("#a5ffee")
 	plaque.font_size=34

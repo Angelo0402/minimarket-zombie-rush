@@ -143,7 +143,7 @@ func equip_elite(g:Node3D,actor:Node3D)->void:
 	actor.scale=Vector3.ONE*ELITE_SCALE
 	var badge:=Label3D.new()
 	badge.name="EliteBadge"
-	badge.text="ELITE"
+	badge.text="" # Angelo: elite = size/color, no letters
 	badge.position=Vector3(0,2.08,0)
 	badge.font_size=44
 	badge.pixel_size=0.0075

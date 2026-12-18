@@ -13,3 +13,12 @@ car_alarm.wav
 https://freesound.org/people/guitarguy1985/sounds/54086/
 https://creativecommons.org/publicdomain/zero/1.0/
 Actual vehicle alarm recorded outdoors. Adapted from the publicly playable audio: band-limited to remove low rumble and some high hiss, gain adjusted, repeated and faded to fit the seven-second game event.
+
+cashin_coins.ogg / cashin_coin.ogg
+Kenney RPG Audio, CC0. https://kenney.nl/assets/rpg-audio
+License copy: audio/LICENSE_kenney_rpg-audio.txt
+
+hammer_nails.wav
+"Hammering a nail into a plank" by LiezelDippenaar, Freesound #707525, CC0.
+https://freesound.org/people/LiezelDippenaar/sounds/707525/
+Trimmed public preview 0.98-2.95s, mono 22050Hz, faded tail.
