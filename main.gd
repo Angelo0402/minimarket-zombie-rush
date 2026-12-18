@@ -31,6 +31,13 @@ const WallWeapon=preload("res://levels/wall_weapon.gd")
 var wall_weapon:Node3D
 var flinch_tween:Tween
 var flinch_count:=0
+var knife_button: Button
+var knife_cd:=0.0
+var knife_count:=0
+var knife_hits:=0
+var knife_mesh:Node3D
+const KNIFE_RANGE:=1.9
+const KNIFE_DAMAGE:=2
 var opening:Node3D
 var intro_playing:=false
 var chest:Node3D
@@ -932,6 +939,16 @@ func build_ui() -> void:
 	throw_button.offset_top=-250
 	throw_button.offset_bottom=-193
 	throw_button.pressed.connect(throw_grenade)
+	knife_button=Button.new()
+	knife_button.text="KNIFE"
+	knife_button.add_theme_font_size_override("font_size",20)
+	ui.add_child(knife_button)
+	knife_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	knife_button.offset_left=-379
+	knife_button.offset_right=-212
+	knife_button.offset_top=-318
+	knife_button.offset_bottom=-261
+	knife_button.pressed.connect(knife_swing)
 	player_dash.build(ui)
 	refresh()
 
@@ -1076,6 +1093,11 @@ func _input(e: InputEvent) -> void:
 		return
 	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode==KEY_G:
 		throw_grenade()
+		return
+	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode==KEY_V:
+		knife_swing()
+		return
+	if (e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed and is_instance_valid(knife_button) and knife_button.get_global_rect().has_point(e.position):
 		return
 	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode==KEY_E and is_instance_valid(wall_weapon) and wall_weapon.in_range():
 		wall_weapon.interact()
@@ -1280,6 +1302,7 @@ func _process(dt: float) -> void:
 		night_combat.tick(dt)
 	update_hero_breath()
 	fire_cd=maxf(0,fire_cd-dt)
+	knife_cd=maxf(0,knife_cd-dt)
 	attack_cd=maxf(0,attack_cd-dt)
 	if night_district and is_instance_valid(upgrade_kiosk) and upgrade_kiosk.opened:
 		# No movement, shooting, or aim through the modal. Existing effects
@@ -1577,6 +1600,49 @@ func constrain_move(old: Vector3, target: Vector3) -> Vector3:
 	if minimarket_slice!=null:
 		return minimarket_slice.constrain(old,out)
 	return out
+
+# Starting knife (CoD Zombies Mobile loop, third person): swing arc,
+# blade visible, arm sweep. Host rules mirror coop/knife.gd.
+func knife_swing()->void:
+	if knife_cd>0.0 or intro_playing or changing_map or resetting_run or get_tree().paused or health<=0 or not is_instance_valid(player):
+		return
+	knife_cd=0.55
+	knife_count+=1
+	var forward:=Basis(Vector3.UP,yaw)*Vector3.FORWARD
+	# blade mesh, no letters
+	if not is_instance_valid(knife_mesh):
+		knife_mesh=Node3D.new()
+		player.add_child(knife_mesh)
+		box(knife_mesh,Vector3(0,0,-0.22),Vector3(0.035,0.09,0.42),mat(Color("#d7dee8"),0.25,0.25,0.85))
+		box(knife_mesh,Vector3(0,0,0.08),Vector3(0.05,0.05,0.18),mat(Color("#2a2118"),0.8))
+	knife_mesh.position=Vector3(0.43,1.03,-0.45)
+	knife_mesh.rotation=Vector3(0,-1.15,0)
+	knife_mesh.visible=true
+	var body:Node3D=player.get_node_or_null("Body")
+	var arm_r:Node3D=body.get_node_or_null("ArmR") if body else null
+	var tw:=create_tween().set_parallel()
+	tw.tween_property(knife_mesh,"rotation:y",0.85,0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if arm_r:
+		tw.tween_property(arm_r,"rotation:y",-1.5,0.16)
+		tw.tween_property(arm_r,"rotation:x",-0.9,0.16)
+	tw.chain().set_parallel()
+	tw.tween_property(knife_mesh,"rotation:y",0.0,0.22)
+	if arm_r:
+		tw.tween_property(arm_r,"rotation",Vector3.ZERO,0.22)
+	tw.chain().tween_callback(func(): if is_instance_valid(knife_mesh): knife_mesh.visible=false)
+	# nearest zombie in arc
+	var best:Node3D=null
+	var best_d:=KNIFE_RANGE
+	for actor in wave_actors:
+		if not is_instance_valid(actor): continue
+		var to:=actor.position-player.position; to.y=0.0
+		var d:=to.length()
+		if d<=best_d and d>0.01 and forward.dot(to.normalized())>=0.35:
+			best=actor; best_d=d
+	if best:
+		knife_hits+=1
+		hit_wave_enemy(best,best.position+Vector3.UP*1.0,KNIFE_DAMAGE,forward)
+	refresh()
 
 func throw_grenade()->void:
 	if grenades<=0 or intro_playing or changing_map or resetting_run or get_tree().paused or not is_instance_valid(fx):

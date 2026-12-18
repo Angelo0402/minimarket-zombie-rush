@@ -157,3 +157,9 @@ Private owner Library links may require the owner's session. They are not public
 - Six agents: wall SMG lowest risk; mystery box duplicates Dot native, knife/perks/armor/traps next in that order. Authority: generic host transaction later, private balances.
 - Proof Godot 4.8: tests/wall_weapon_smoke.gd PASS (buy once, no-money, repeat no charge, out of range, no-letters chest/ammo/wall, flinch lean+recover hp100->88), QA runner 11/11 PASS, capture PASS 66 frames real gameplay GIF.
 - Blockers: Galaxy FPS pending, co-op RPC/wallet unify, refill price, knife bonus/economy scale decisions Angelo. No merge/APK/main/Dot.
+
+## Muse 2026-12-18 knife + flinch PRUEBA
+- Starting knife: KNIFE button / V, range 1.9, arc dot>=0.35, damage 2, cooldown 0.55, blade+arm sweep, no letters on objects. Co-op authority coop/knife.gd: player+match+request replay-safe, downed/cooldown/range/arc validated.
+- Flinch already in d102f9c verified in real gameplay capture with knife.
+- Proof Godot 4.8: knife smoke 7/7, capture knife=1 hits=1 zombie hp 3->1 player 100->88 flinch>=1, QA runner 11/11. GIF gameplay real delivered to Angelo, not in repo.
+- Pending: knife sound CC0, RPC wiring, Galaxy FPS. No merge/APK/main/Dot.
