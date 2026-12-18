@@ -141,7 +141,7 @@ func _sync_visual() -> void:
 		return
 	var d: Dictionary = doors.get("gate_a", {"price": DEFAULT_PRICE, "open": false})
 	var open := bool(d["open"])
-	label.text = "OPEN" if open else "DOOR  $%d" % int(d["price"])
+	label.text = "" # Angelo: no letters on doors, color = state
 	label.modulate = Color(0.4, 1, 0.5) if open else Color(1, 0.85, 0.3)
 	if is_inside_tree():
 		var t := create_tween().bind_node(self)

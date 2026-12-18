@@ -37,7 +37,7 @@ func _ready()->void:
 	focus.modulate=color
 	focus.outline_size=10
 	add_child(focus)
-	focus.text=("✦  "+rarity.to_upper()+"  ✦" if rarity=="Ultra" else rarity.to_upper())+" CHEST"
+	focus.text="" # Angelo: no big letters on objects, rarity = color
 	near_button=Button.new()
 	near_button.text="OPEN CHEST"
 	near_button.add_theme_font_size_override("font_size",23)

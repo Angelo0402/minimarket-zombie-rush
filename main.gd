@@ -1371,7 +1371,7 @@ func place_rifle() -> void:
 	box(rifle_drop,Vector3(0,0.02,0),Vector3(1.16,0.045,1.10),mat(Color("#efb74f"),0.55,0.65))
 	make_weapon(rifle_drop,Vector3(0,0.78,0),true)
 	var sign:=Label3D.new()
-	sign.text="RIFLE"
+	sign.text="" # no letters on objects
 	sign.position=Vector3(0,1.22,0)
 	sign.font_size=58
 	sign.pixel_size=0.006
@@ -1763,7 +1763,7 @@ func announce(message: String, duration:=2.0) -> void:
 
 const WALKER_HP:=3
 const WALKER_DAMAGE:=12
-const HORDE_CAP:=5
+const HORDE_CAP:=5 # campaign; director cap 12-18 coop endless
 const HORDE_PACKET_DELAY:=2.0
 const REINFORCEMENTS := [
 	[["walker","walker"],["walker","walker","runner"],["walker","runner","walker","brute","walker"]],
@@ -1778,6 +1778,7 @@ const REINFORCEMENTS := [
 var wave_queue:Array[String]=[]
 var horde_delay:=0.0
 var horde_spawned:=0
+var horde_seen_waits:=0
 
 func start_wave() -> void:
 	# Angelo 2026-12-18: every round starts with 2 grenades (top-up;
@@ -1807,7 +1808,7 @@ func start_wave() -> void:
 	wave_delay=-1.0
 	groan_cd=0.42
 	var suffix: String=CAMPAIGN_WAVE_CUES.get(district,["","  •  RUNNERS","  •  BRUTE"])[wave-1]
-	announce("WAVE %d / %d%s" % [wave,WAVES.size(),suffix])
+	announce("ROUND %d%s" % [wave,suffix])
 
 func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false)->void:
 	var actor:=Node3D.new()
@@ -1834,6 +1835,10 @@ func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false)->void
 	wave_actors.append(actor)
 	horde_spawned+=1
 
+func spawn_unseen(where:Vector3)->bool:
+	# Director rule: never pop in view. Behind camera or far lateral.
+	if not is_instance_valid(camera): return true
+	return camera.is_position_behind(where+Vector3.UP) or where.distance_to(player.position)>14.0
 func horde_site_clear(where:Vector3)->bool:
 	if where.distance_to(player.position)<4.0:
 		return false
@@ -1877,6 +1882,16 @@ func update_horde(dt:float)->void:
 	if not where.is_finite():
 		horde_delay=0.35
 		return
+	if not spawn_unseen(where):
+		var alt:=horde_spawn_site()
+		if alt.is_finite() and spawn_unseen(alt):
+			where=alt
+		else:
+			horde_seen_waits+=1
+			if horde_seen_waits<3:
+				horde_delay=0.35
+				return
+	horde_seen_waits=0
 	wave_queue.pop_front()
 	spawn_wave_actor(kind,where,horde_spawned%3)
 	if directed and not interior.is_finite() and banner_left<=0.0:
@@ -2109,7 +2124,7 @@ func hit_wave_enemy(actor: Node3D, where: Vector3, damage: int, travel:=Vector3.
 			if is_instance_valid(combat_feedback_hud):
 				combat_feedback_hud.show_clear(enemies_downed,WAVES.size())
 			if has_next_district() and is_instance_valid(gate):
-				gate_message.text=Campaign.name_at(district+1).to_upper()+"  >"
+				gate_message.text=""
 				gate_message.modulate=Color("#86ffb4")
 				create_tween().bind_node(gate).tween_property(gate,"position:y",1.72,0.55).set_trans(Tween.TRANS_CUBIC)
 	refresh()
@@ -2138,7 +2153,7 @@ func build_exit() -> void:
 	for i in range(6):
 		box(gate,Vector3(0,0.4+0.33*float(i),0),Vector3(0.13,0.26,1.94),metal)
 	gate_message=Label3D.new()
-	gate_message.text="EXIT  •  3 WAVES"
+	gate_message.text=""
 	gate_message.position=Vector3(EXIT_X+0.68,3.02,EXIT_Z)
 	gate_message.font_size=44
 	gate_message.pixel_size=0.009
@@ -2164,7 +2179,7 @@ func build_local_gate()->void:
 		box(gate,Vector3(0,0.26+0.35*float(i),0),Vector3(2.08,0.20,0.105),frame)
 	gate_message=Label3D.new()
 	gate_message.position=p+Vector3(0,3.04,0.19)
-	gate_message.text="GATE LOCKED  •  CLEAR WAVES"
+	gate_message.text=""
 	gate_message.font_size=42
 	gate_message.pixel_size=0.009
 	gate_message.billboard=BaseMaterial3D.BILLBOARD_ENABLED
@@ -2536,6 +2551,7 @@ func build_special_models(actor: Node3D) -> void:
 			box(mount,Vector3(0,-0.21,0.05),Vector3(0.23,0.25,0.31),tank_blue)
 
 func spawn_ammo_drop(loc:Vector3) -> void:
+	if ammo_drops.size()>=3: return # director: max 3 special drops
 	var crate:=Node3D.new()
 	add_child(crate)
 	crate.position=loc+Vector3.UP*0.45
@@ -2690,7 +2706,7 @@ func spawn_speed_pickup(at:Vector3)->void:
 	box(speed_pickup,Vector3(0,0.15,0),Vector3(0.49,0.18,0.48),surface)
 	box(speed_pickup,Vector3(0,0.32,0),Vector3(0.20,0.39,0.26),surface)
 	var plaque:=Label3D.new()
-	plaque.text="SPEED BOOST"
+	plaque.text=""
 	plaque.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 	plaque.modulate=Color("#a5ffee")
 	plaque.font_size=34

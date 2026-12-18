@@ -141,3 +141,10 @@ Private owner Library links may require the owner's session. They are not public
 - Gameplay real integrado: `main.gd start_wave()` top-up granadas a 2 cada ronda (tambien night). GIF real titulo->play distrito1: GRENADE 2 -> throw 1 -> wave2 refill 2, zombie/minimarket reales. Capture script se colgo tras frame 58 en Xvfb lento; frames reales verificados visualmente, no fixture.
 - Evidencia Godot 4.8: grenades_smoke 12/12, authority_smoke 9/9, QA runner pass (11/11 suite). Local, no Internet/FPS Galaxy.
 - Pendiente: RPC real autoridad (get_remote_sender_id) uniendo ventana/puerta/granadas a wallet unica, precio/cap granada Angelo jugando, estudio CoD Mobile en curso pa ritmo/movimiento/ataque. No merge/APK/main/Dot.
+
+## Muse round 2026-12-18 09:05 ET — director de rondas + sin letras objetos (PRUEBA)
+- Angelo: regla oro no parar, CoD Zombies Mobile tercera persona, gameplay real solo. Seis agentes. Vio 360: quitar letras grandes tipo UNCOMMON CHEST y signs nombres puertas.
+- Nuevo `coop/round_director.gd` host puro: break 15s, cap vivos 12-18 (perros 8, jefe+adds 7), spawn solo fuera vista (visible bloqueado, reintenta), perros 5/10/15 niebla+alarma drop garantizado, jefe 11, drops especiales máx 3, niebla disipa 5s.
+- Gameplay real: reinforcements no pop-in frente cámara (busca sitio no visto, espera), Max Ammo máx 3 en piso, banner ROUND. Sin letras: chest rareza solo color, puerta pagada solo color estado, gate/rifle/speed sin Label3D texto. Botón UI OPEN CHEST queda (UI, no objeto).
+- Evidencia Godot 4.8: round_director_smoke 11/11 PASS, QA runner 11/11 pass (horde reparado), GIF gameplay real distrito1 ronda/zombie/minimarket fuera repo. Capture script colgó tras frames reales (Xvfb lento), frames verificados visualmente sin letras chest/puerta en vista.
+- Pendiente: perros/jefe arte+sonido alarma grave (Dot mapa/enemigos), director cableado a co-op RPC, endless en campaña (hoy 3 waves distrito), precio puerta en HUD prompt sin letras objeto. No merge/APK/main/Dot. FPS Galaxy pendiente.
