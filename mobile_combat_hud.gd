@@ -176,7 +176,8 @@ func _draw() -> void:
 			var marker:=float(i)*272.0/5.0
 			if marker<fill:
 				draw_rect(Rect2(bar+Vector2(floorf(marker),0),Vector2(2,22)),Color("#761a32"))
-	if not draw_icon("heart",Rect2(hp-Vector2(4,6),Vector2(56,52))):
+	# Heart fully on-screen with safe margin, clear of the health track (x=hp.x+50).
+	if not draw_icon("heart",Rect2(hp-Vector2(2,4),Vector2(50,46))):
 		pixel_heart(hp)
 	var cp:=hp+Vector2(8,66)
 	if not draw_icon("coin",Rect2(cp-Vector2(2,15),Vector2(30,30))):

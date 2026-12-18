@@ -62,3 +62,13 @@ Private owner Library links may require the owner's session. They are not public
 - Screenshot real: Xvfb + `tests/photo_hud_capture.gd` 1560x877, minimarket interior, HUD HD visible (bullets/coin). Bug visual Medium: HD heart icon clipped at top-left corner. Evidence kept outside repo (owner chat), no media committed.
 - Galaxy S26 Ultra FPS: **pendiente en dispositivo**. Zero invented. APK not compiled this round.
 - Next for Dot: review runner guards + heart clip; keep chapter-lighting. Next for Muse: fix heart clip on own branch, Night HUD small/wide side-by-side, device FPS with owner consent. PRUEBA until Angelo approves.
+
+## Muse round 2026-12-18 02:24 ET — heart clip fix (PRUEBA)
+- Angelo OK: "Dale, sigue igual toda la noche". Fetch first: `muse/v49-android-baseline` up to date at `b828ff4`, `main` intact `367b90e`, Dot pushed only to `dot/chapter-lighting` (untouched).
+- Root cause was NOT layout alone: the HD icon extraction keyed out the fill — `hud_hd/heart.png` and `coin.png` were hollow outlines (transparent interior), so the heart read as a clipped ghost at the corner. Same pattern affected all 8 icons to varying degrees.
+- Fix: re-extracted all 8 `hud_hd/*.png` from the original magenta sheet with a correct magenta key (`min(R,B)-G`; heart red has low B and survives) + despill, tight bbox + padding, max 256px. Verified solid on dark and light contact sheets before install. Note: after replacing PNGs, run `--headless --editor --import` or Godot serves the stale `.godot/imported` cache.
+- Layout nudge, minimal: `mobile_combat_hud.gd` heart rect `hp-(4,6) 56x52` → `hp-(2,4) 50x46` (x=20..70, health track starts x=72, safe margin, no overlap). Coin rect already safe (x=28). `night_district_hud.gd` checked: `safe>=32`, heart x>=26, no clip — no change needed; solid icons apply there too. No gameplay touched.
+- Regression: `tests/hud_layout_smoke.gd` now asserts heart/coin center pixels opaque (hollow-icon guard). Run headless: all 6 flags true, exit 0.
+- Evidence real: Godot 4.8 Xvfb screenshot, same scene/capture as the bug evidence (`tests/photo_hud_capture.gd`, 1560x877, minimarket interior): heart complete, solid red, inside screen with margin; coin solid gold. Kept outside repo (owner chat), no media committed. `tools/qa_runner.py --run` exit 0, **11/11 pass**. Desktop headless fixed-step only — NOT Galaxy FPS.
+- Galaxy S26 Ultra FPS: **pendiente en dispositivo**. Zero invented. APK not compiled this round. No APK/keystore/secret committed.
+- Next for Dot: visual review of solid HD icons in Night HUD on device; keep chapter-lighting separate. Next for Muse: Night HUD small/wide side-by-side, device FPS with owner consent. PRUEBA until Angelo approves.

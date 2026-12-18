@@ -32,7 +32,14 @@ func run()->void:
 	g.announce("WAVE 1 CLEARED")
 	g.refresh()
 	var values:bool=h.hit_points==25 and h.coins==132 and h.weapon=="FLAMETHROWER" and h.ammo_warning()=="LOW AMMO" and h.next_wave_seconds==2
-	var flags:Array[bool]=[in_bounds,separated,button_clear,text_clear,values]
+	# Regression (2026-12-18): HD heart/coin icons shipped hollow (chroma ate the
+	# fill) and read as clipped outlines. Center pixels must be opaque.
+	var icons_solid:=true
+	for icon_name in ["heart","coin"]:
+		var tex:Texture2D=load("res://hud_hd/"+icon_name+".png")
+		var img:=tex.get_image()
+		icons_solid=icons_solid and img.get_pixel(img.get_width()/2,img.get_height()/2).a>0.8
+	var flags:Array[bool]=[in_bounds,separated,button_clear,text_clear,values,icons_solid]
 	print("HUD LAYOUT ",h.size," ",flags)
 	if DisplayServer.get_name()!="headless":
 		await process_frame
