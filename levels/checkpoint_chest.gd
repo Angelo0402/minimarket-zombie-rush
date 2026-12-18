@@ -51,7 +51,7 @@ func _ready()->void:
 	near_button.hide()
 	if claimed:
 		lid.rotation.x=-1.17
-		focus.text="CHECKPOINT"
+		focus.text=""
 	var keep:=saved.duplicate()
 	keep["rarity"]=rarity
 	keep["reward"]=reward
@@ -78,14 +78,14 @@ func interact()->void:
 			game.rifle_ammo=game.rifle_capacity()
 		game.equip(reward=="rifle")
 		game.save_checkpoint(true)
-		focus.text="CHECKPOINT"
+		focus.text=""
 		near_button.hide()
 		game.announce(rarity.to_upper()+" "+reward.to_upper()+" EQUIPPED")
 		game.refresh()
 		return
 	opened=true
 	near_button.text="TAKE "+reward.to_upper()
-	focus.text=rarity.to_upper()+" "+reward.to_upper()+"\n"+("DMG +2 • FIRE RATE ++" if rarity=="Ultra" else "DMG +1 • FIRE RATE +" if rarity=="Rare" else "FIRE RATE +" if rarity=="Uncommon" else "STANDARD")
+	focus.text="" # Angelo: rarity = color/light only, no letters
 	focus.position.z=0.70
 	focus.position.y=1.82
 	create_tween().tween_property(lid,"rotation:x",-1.17,0.28)

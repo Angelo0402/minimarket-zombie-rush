@@ -27,6 +27,10 @@ const BoilerTunnels=preload("res://levels/boiler_tunnels.gd")
 const Campaign=preload("res://levels/campaign_catalog.gd")
 const Opening=preload("res://menu/opening.gd")
 const CheckpointChest=preload("res://levels/checkpoint_chest.gd")
+const WallWeapon=preload("res://levels/wall_weapon.gd")
+var wall_weapon:Node3D
+var flinch_tween:Tween
+var flinch_count:=0
 var opening:Node3D
 var intro_playing:=false
 var chest:Node3D
@@ -276,10 +280,59 @@ func set_world_volume(db:float) -> void:
 func hurt_player(amount: int, attacker:=Vector3.INF) -> void:
 	var before:=health
 	health=maxi(0,health-amount)
-	if health>0:
-		if health<before and attacker.is_finite() and is_instance_valid(combat_feedback_hud):
+	if health>0 and health<before:
+		flinch(attacker,amount)
+		if attacker.is_finite() and is_instance_valid(combat_feedback_hud):
 			combat_feedback_hud.show_hit(attacker)
 		hero_react("grunt",2)
+
+# Angelo: hit reaction, body recoils away from attacker, never absorbs silently.
+func flinch(attacker:Vector3,amount:int)->void:
+	if not is_instance_valid(player):
+		return
+	flinch_count+=1
+	var body:Node3D=player.get_node_or_null("Body")
+	if body==null:
+		return
+	var away:=Vector3.BACK
+	if attacker.is_finite():
+		away=player.global_position-attacker
+		away.y=0.0
+		if away.length_squared()>0.001:
+			away=away.normalized()
+	# local: forward is -Z of player yaw
+	var local:=away.rotated(Vector3.UP,-player.rotation.y)
+	var strength:=clampf(0.35+float(amount)*0.02,0.4,0.85)
+	if is_instance_valid(flinch_tween):
+		flinch_tween.kill()
+	# immediate snap so first rendered frame already recoils
+	body.rotation=Vector3(-local.z*0.38*strength,0,local.x*0.30*strength)
+	body.position=Vector3(local.x*0.11,0.04,local.z*0.11)*strength
+	var head:Node3D=body.get_node_or_null("Head")
+	var arm_l:Node3D=body.get_node_or_null("ArmL")
+	var arm_r:Node3D=body.get_node_or_null("ArmR")
+	if head: head.rotation=Vector3.ZERO
+	flinch_tween=create_tween().bind_node(body).set_parallel()
+	# lean back away from hit + twist, arms throw up, head snaps
+	flinch_tween.tween_property(body,"rotation:x",-local.z*0.55*strength,0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	flinch_tween.tween_property(body,"rotation:z",local.x*0.45*strength,0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	flinch_tween.tween_property(body,"position",Vector3(local.x*0.16,0.05,local.z*0.16)*strength,0.09)
+	if head:
+		flinch_tween.tween_property(head,"rotation:x",-local.z*0.5*strength,0.09)
+		flinch_tween.tween_property(head,"rotation:z",local.x*0.4*strength,0.09)
+	if arm_l:
+		flinch_tween.tween_property(arm_l,"rotation:x",-0.9*strength,0.09)
+	if arm_r:
+		flinch_tween.tween_property(arm_r,"rotation:x",-0.7*strength,0.09)
+	flinch_tween.chain().set_parallel()
+	flinch_tween.tween_property(body,"rotation",Vector3.ZERO,0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	flinch_tween.tween_property(body,"position",Vector3.ZERO,0.32)
+	if head:
+		flinch_tween.tween_property(head,"rotation",Vector3.ZERO,0.32)
+	if arm_l:
+		flinch_tween.tween_property(arm_l,"rotation:x",0.0,0.32)
+	if arm_r:
+		flinch_tween.tween_property(arm_r,"rotation:x",0.0,0.32)
 
 func update_hero_breath() -> void:
 	if health>0 and health<=25:
@@ -421,6 +474,10 @@ func _ready() -> void:
 	equip(false)
 	if district==1:
 		place_rifle()
+		wall_weapon=WallWeapon.new()
+		wall_weapon.game=self
+		wall_weapon.position=Vector3(3.9,0,9.58)
+		add_child(wall_weapon)
 	camera=Camera3D.new()
 	camera.fov=65
 	camera.current=true
@@ -496,6 +553,10 @@ func begin_intro()->void:
 	add_child(opening)
 	opening.begin(self)
 
+func _attach_wall_button(b:Button)->void:
+	if is_instance_valid(ui) and is_instance_valid(b) and b.get_parent()==null:
+		ui.add_child(b)
+
 func setup_checkpoint()->void:
 	if resetting_run or is_instance_valid(chest):
 		return
@@ -507,6 +568,11 @@ func setup_checkpoint()->void:
 	chest.game=self
 	chest.position=Vector3(-2.3,0,15.1)
 	add_child(chest)
+	if district==1 and not is_instance_valid(wall_weapon):
+		wall_weapon=WallWeapon.new()
+		wall_weapon.game=self
+		wall_weapon.position=Vector3(3.9,0,9.58)
+		add_child(wall_weapon)
 
 func save_checkpoint(claimed:bool)->void:
 	var existing:Dictionary=get_tree().get_meta("run_checkpoint",{}).duplicate()
@@ -999,7 +1065,7 @@ func _input(e: InputEvent) -> void:
 			if e.canceled:
 				cancel_arsenal_fire()
 		return
-	if intro_playing or resetting_run or (is_instance_valid(chest) and chest.pointer_block(e) and e.pressed):
+	if intro_playing or resetting_run or (is_instance_valid(chest) and chest.pointer_block(e) and e.pressed) or (is_instance_valid(wall_weapon) and wall_weapon.pointer_block(e) and e.pressed):
 		return
 	if night_district and is_instance_valid(night_hud) and (e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed and night_hud.pointer_blocks(e.position):
 		return
@@ -1010,6 +1076,9 @@ func _input(e: InputEvent) -> void:
 		return
 	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode==KEY_G:
 		throw_grenade()
+		return
+	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode==KEY_E and is_instance_valid(wall_weapon) and wall_weapon.in_range():
+		wall_weapon.interact()
 		return
 	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode==KEY_E and is_instance_valid(chest):
 		chest.interact()
@@ -2253,7 +2322,7 @@ func build_service_lot() -> void:
 	sign.position=Vector3(0,3.40,8.50)
 	sign.font_size=64
 	sign.pixel_size=0.012
-	sign.text="SERVICE YARD"
+	sign.text=""
 	sign.modulate=Color("#ffc484")
 	add_child(sign)
 
@@ -2340,14 +2409,8 @@ func build_block_extension() -> void:
 	place_car(Vector3(11.16,0,13.75),Color("#d5a355"),true)
 	place_car(Vector3(-11.70,0,21.23),Color("#6886c2"),false)
 
-func block_sign(words:String, where:Vector3, tint:Color) -> void:
-	var plaque:=Label3D.new()
-	plaque.text=words
-	plaque.position=where
-	plaque.font_size=48
-	plaque.pixel_size=0.008
-	plaque.modulate=tint
-	add_child(plaque)
+func block_sign(_words:String, _where:Vector3, _tint:Color) -> void:
+	pass # Angelo: no signs / no big letters on objects or doors
 
 const AlarmMarker=preload("res://levels/car_alarm_marker.gd")
 
@@ -2396,7 +2459,7 @@ func place_car(at: Vector3, tint: Color, reverse: bool) -> void:
 			bulb.hide()
 			flashes.append(bulb)
 	var badge:=Label3D.new()
-	badge.text="ALARM"
+	badge.text=""
 	badge.font_size=40
 	badge.pixel_size=0.010
 	badge.position=Vector3(0,1.68,0)
@@ -2563,7 +2626,7 @@ func spawn_ammo_drop(loc:Vector3) -> void:
 		box(crate,Vector3(float(x),0.0,0.19),Vector3(0.06,0.27,0.03),mint)
 	var label:=Label3D.new()
 	label.name="AmmoDropLabel"
-	label.text="MAX AMMO"
+	label.text="" # Angelo: no letters on objects, mint crate = ammo
 	label.position=Vector3(0,0.48,0)
 	label.font_size=51
 	label.pixel_size=0.0065

@@ -148,3 +148,12 @@ Private owner Library links may require the owner's session. They are not public
 - Gameplay real: reinforcements no pop-in frente cámara (busca sitio no visto, espera), Max Ammo máx 3 en piso, banner ROUND. Sin letras: chest rareza solo color, puerta pagada solo color estado, gate/rifle/speed sin Label3D texto. Botón UI OPEN CHEST queda (UI, no objeto).
 - Evidencia Godot 4.8: round_director_smoke 11/11 PASS, QA runner 11/11 pass (horde reparado), GIF gameplay real distrito1 ronda/zombie/minimarket fuera repo. Capture script colgó tras frames reales (Xvfb lento), frames verificados visualmente sin letras chest/puerta en vista.
 - Pendiente: perros/jefe arte+sonido alarma grave (Dot mapa/enemigos), director cableado a co-op RPC, endless en campaña (hoy 3 waves distrito), precio puerta en HUD prompt sin letras objeto. No merge/APK/main/Dot. FPS Galaxy pendiente.
+
+## Muse round 2026-12-18 09:13 ET — wall SMG + flinch + no letters (PRUEBA)
+- Angelo: no big letters on objects, no door/name signs; character must flinch/recoil on damage, not absorb.
+- Wall weapon 3D district 1: SMG model on minimarket wall (color/rim only, no Label3D), HUD prompt BUY SMG $30, reuses buy_upgrade (debit once, ammo 20, equip, persists). No refill yet (price undecided), no co-op RPC yet.
+- Flinch: hurt_player recoils Body/Head/arms away from attacker (immediate snap + tween recover ~0.4s), grunt + directional HUD kept.
+- Letters removed: chest rarity/CHECKPOINT, ELITE badge, ALARM badge, MAX AMMO label, block_sign signs (SERVICE YARD/MINIMARKET/PASSAGE/etc). Rarity/elite/ammo = color/size only. Store interior detail labels (Dot art) untouched.
+- Six agents: wall SMG lowest risk; mystery box duplicates Dot native, knife/perks/armor/traps next in that order. Authority: generic host transaction later, private balances.
+- Proof Godot 4.8: tests/wall_weapon_smoke.gd PASS (buy once, no-money, repeat no charge, out of range, no-letters chest/ammo/wall, flinch lean+recover hp100->88), QA runner 11/11 PASS, capture PASS 66 frames real gameplay GIF.
+- Blockers: Galaxy FPS pending, co-op RPC/wallet unify, refill price, knife bonus/economy scale decisions Angelo. No merge/APK/main/Dot.
