@@ -271,3 +271,7 @@ Angelo clarified in the call that the target is a public lobby across different 
 
 ## Co-op interview rules — superseding draft
 [Angelo's confirmed rules](docs/COOP_PLAN.md#angelos-co-op-interview-confirmed-rules) amend the wardrobe handoff: customize before Ready, load the world, then give both players 60 seconds in-world. Outfits persist and ordinary area crossings do not flip the sky. Individual last-hit cash, no physical coin, rare shared Max Ammo with both notified, five-second revive and team wipe ends run. Gameplay rules follow after the standalone lobby proof; no runtime changes in this commit.
+
+
+## Alpha now supports 2–4 (interview update)
+See [the superseding roster, lobby countdown, shop and wave rules](docs/COOP_PLAN.md#latest-interview-override-public-alpha-for-24-players). Muse's interface should support four seats, not hard-code two. Dot first proof stays isolated and demonstrates outfit persistence; no live multiplayer yet.
