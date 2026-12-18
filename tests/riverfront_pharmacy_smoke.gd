@@ -101,6 +101,11 @@ func run()->void:
 	g.wave_actors.clear()
 	g.wave_queue.clear()
 	g.wave_delay=-1.0
+	g.player.position=Vector3(0,0,60.8)
+	key(KEY_E)
+	for i in range(54):
+		g._process(1.0/60.0)
+	checks["pharmacy_exists_only_after_explicit_day_gate"]=g.day_chapter_active and g.has_node("RiverfrontPharmacy")
 	var shop:Node3D=g.get_node("RiverfrontPharmacy")
 	var roof:Node3D=shop.get_node("PharmacyRoof")
 	g.player.position=Vector3(12,0,202.5)

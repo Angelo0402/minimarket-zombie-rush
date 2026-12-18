@@ -32,11 +32,24 @@ func fresh(hp := 70) -> void:
 	g.health = hp
 	aid.refresh_stock()
 	pose()
+func start_day(g:Node3D)->bool:
+	g.player.position=Vector3(0,0,60.8)
+	var e:=InputEventKey.new()
+	e.keycode=KEY_E
+	e.physical_keycode=KEY_E
+	e.pressed=true
+	root.push_input(e,true)
+	for i in range(54):
+		g._process(1.0/60.0)
+	return g.day_chapter_active
+
 func run() -> void:
 	root.size = Vector2i(1560,720)
 	g = load("res://main.tscn").instantiate()
 	root.add_child(g)
 	await process_frame
+	g.set_process(false)
+	checks.explicit_gate= start_day(g)
 	aid = g.riverfront_aid
 	g.top_down = false
 	fresh(100)

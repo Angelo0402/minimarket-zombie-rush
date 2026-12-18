@@ -16,7 +16,19 @@ func aim(g, source: Vector3) -> void:
 	g.move_camera()
 	g.riverfront_mission.update_prompt()
 
+func start_day(g:Node3D)->bool:
+	g.player.position=Vector3(0,0,60.8)
+	var e:=InputEventKey.new()
+	e.keycode=KEY_E
+	e.physical_keycode=KEY_E
+	e.pressed=true
+	root.push_input(e,true)
+	for i in range(54):
+		g._process(1.0/60.0)
+	return g.day_chapter_active
+
 func run() -> void:
+	root.size=Vector2i(1560,720)
 	change_scene_to_file("res://menu/title.tscn")
 	await scene_changed
 	current_scene.play.pressed.emit()
@@ -24,6 +36,7 @@ func run() -> void:
 	var g = current_scene
 	g.intro_playing = false
 	g.set_process(false)
+	expect(start_day(g), "Day gate failed")
 	var m = g.riverfront_mission
 	expect(m.phase() == 0 and m.card.visible, "Initial tag not ready")
 	var y := InputEventKey.new()
@@ -56,6 +69,7 @@ func run() -> void:
 	await scene_changed
 	g=current_scene
 	g.set_process(false)
+	expect(start_day(g), "Day gate after reload failed")
 	m=g.riverfront_mission
 	expect(m.phase() == 1 and not m.card.visible, "Carrying lost on scene reload")
 	aim(g,m.RETURN)
@@ -71,6 +85,9 @@ func run() -> void:
 	await scene_changed
 	current_scene.play.pressed.emit()
 	await scene_changed
+	current_scene.intro_playing=false
+	current_scene.set_process(false)
+	expect(start_day(current_scene), "Day gate after new run failed")
 	expect(current_scene.riverfront_mission.phase()==0, "Title Play did not reset mission")
 	if problems == 0:
 		print("PASS riverfront mission")

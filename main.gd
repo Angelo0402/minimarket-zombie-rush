@@ -407,13 +407,22 @@ func _ready() -> void:
 		Campaign.build_geometry(district,self,env)
 	if district>=4 and has_next_district():
 		build_local_gate()
+	if district==1 and wave_mode and not night_district:
+		chapter_world=env
+		set_meta(&"chapter_id","mercer_square")
+		for n in get_children():
+			if n is Node3D and n!=env:
+				chapter_night_nodes.append(n)
 	player=Node3D.new()
 	add_child(player)
 	player.position=Vector3(0,0,16.1)
 	character(player,false)
 	if district==1 and wave_mode:
-		day_exteriors=DayExteriors.new()
-		day_exteriors.install(self,env)
+		# Day geometry is loaded only on the first confirmed departure. Later
+		# departures remount the cached layer; ordinary walking never loads it.
+		if is_instance_valid(chapter_world):
+			CHAPTER_WAYFINDER.build(self,false,Vector3(-3.4,0,61.5))
+			chapter_night_nodes.append(get_node("SunlineDepartureWayfinder"))
 		preload("res://levels/day_reference_outfit.gd").install(self,player)
 	if district==1 and not night_district:
 		preload("res://levels/shop_reference_outfit.gd").install(self,player)
@@ -432,11 +441,10 @@ func _ready() -> void:
 	add_child(muzzle_sprite)
 	muzzle_sprite.configure(self,light_flash)
 	build_ui()
+	if is_instance_valid(chapter_world):
+		build_chapter_travel_ui()
 	if district==1:
 		shop_interactions=preload("res://levels/shop_interactions.gd").install(self)
-	if district==1 and wave_mode and not night_district:
-		riverfront_aid=preload("res://levels/riverfront_aid.gd").attach(self)
-		riverfront_mission=preload("res://levels/riverfront_mission.gd").attach(self)
 	pause_panel=PausePanel.new()
 	add_child(pause_panel)
 	pause_panel.paused.connect(reset_controls)
@@ -561,7 +569,35 @@ func rarity_damage()->int:
 
 const MarketBlock=preload("res://levels/market_block_expansion.gd")
 const DayExteriors=preload("res://levels/day_exteriors.gd")
+# A chapter is selected by travel, never inferred from the player's coordinates.
+# The return ticket retains the existing night encounter instead of restarting D1.
+const CHAPTER_WAYFINDER:=preload("res://levels/day_chapter_boundary.gd")
+const CHAPTER_DAYLIGHT:=preload("res://lighting/day_exterior_light.gd")
 var day_exteriors:Node3D
+var chapter_world:WorldEnvironment
+var day_chapter_active:=false
+var chapter_transfer_active:=false
+var chapter_transfer_clock:=0.0
+var chapter_committed:=false
+var chapter_night_fx:Node3D
+var chapter_day_fx:Node3D
+var chapter_saved_banner_left:=0.0
+var chapter_saved_banner_text:=""
+var chapter_daylight:Node3D
+var chapter_day_nodes:Array[Node3D]=[]
+var chapter_night_nodes:Array[Node3D]=[]
+var chapter_night_hidden:Array[Node3D]=[]
+var chapter_night_actors:Array[Node3D]=[]
+var chapter_night_bounds:Array[AABB]=[]
+var chapter_day_bounds:Array[AABB]=[]
+var chapter_button:Button
+var chapter_curtain:CanvasLayer
+var chapter_title:Label
+var chapter_transfer_caption:Label
+var chapter_night_yaw:=0.0
+var chapter_night_pitch:=0.0
+var chapter_return_point:=Vector3(0,0,57.65) # clear of the plaster cornice and the plaza planter
+var chapter_arrivals:=0
 const ReferenceMarketArt=preload("res://levels/reference_market_art.gd")
 
 var shop_interactions:Node3D
@@ -884,13 +920,17 @@ func refresh() -> void:
 	if is_instance_valid(switch_button):
 		switch_button.visible=wave_mode and (rifle_ammo>0 or not special_ammo.is_empty())
 	if wave_mode:
-		alarm_label.visible=alarm_left>0.0
+		alarm_label.visible=alarm_left>0.0 and not day_chapter_active
 		if alarm_label.visible:
 			alarm_label.text="ALARM  •  %d s  •  %d distracted" % [ceili(alarm_left),distracted_count]
 	if is_instance_valid(hint):
-		if changing_map:
+		if chapter_transfer_active:
+			hint.text=""
+		elif changing_map:
 			hint.text="LOADING NEXT DISTRICT"
-		elif is_instance_valid(riverfront_mission) and not riverfront_mission.objective().is_empty():
+		elif day_chapter_active and is_instance_valid(day_exteriors) and (not is_instance_valid(riverfront_mission) or riverfront_mission.objective().is_empty()):
+			hint.text="SUNLINE COAST  •  "+day_exteriors.guidance_text()
+		elif day_chapter_active and is_instance_valid(riverfront_mission) and not riverfront_mission.objective().is_empty():
 			hint.text=riverfront_mission.objective()
 		elif is_instance_valid(day_exteriors) and day_exteriors.current_zone>0:
 			hint.text=day_exteriors.guidance_text()
@@ -944,6 +984,17 @@ func reset_controls() -> void:
 	shoot_mouse=false
 
 func _input(e: InputEvent) -> void:
+	if chapter_transfer_active:
+		get_viewport().set_input_as_handled()
+		return
+	if is_instance_valid(chapter_button) and can_travel_chapter():
+		var gate_key:bool=e is InputEventKey and e.pressed and not e.echo and (e.physical_keycode==KEY_E or e.keycode==KEY_E)
+		var gate_pad:bool=e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_Y
+		var gate_tap:bool=(e is InputEventScreenTouch or e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT) and e.pressed and chapter_button.visible and chapter_button.get_global_rect().has_point(e.position)
+		if gate_key or gate_pad or gate_tap:
+			if request_chapter_travel():
+				get_viewport().set_input_as_handled()
+				return
 	if night_district and is_instance_valid(upgrade_kiosk):
 		if upgrade_kiosk.night_touch(e):
 			get_viewport().set_input_as_handled()
@@ -1123,6 +1174,8 @@ func set_night_low_angle(enabled:bool)->void:
 		move_camera()
 
 func update_overhead_cutaway()->void:
+	if day_chapter_active:
+		return # these roof pieces belong to Mercer, not the mounted day layer
 	var overhead_view:=top_down and not intro_playing
 	for panel in overhead_panels:
 		panel.visible=not overhead_view
@@ -1163,6 +1216,13 @@ func move_camera(dt:float=-1.0) -> void:
 			NightDistrictCamera.frame(camera,player,yaw,night_low_angle,dt)
 		else:
 			TopDownTrial.frame(camera,player,yaw)
+			# The plaza cornice/shutter is taller than the standard camera ray.
+			# Rise smoothly over this one roofline, keeping north and aim unchanged.
+			if is_instance_valid(chapter_world) and not day_chapter_active and player.position.z>58 and absf(player.position.x)<5.5:
+				var proximity:=smoothstep(58.0,62.15,player.position.z)*(1.0-smoothstep(3.0,5.5,absf(player.position.x)))
+				var center:=player.global_position+Vector3(0,0.52,-2.5)
+				camera.global_position=center+Vector3(0,18.0,lerpf(12.0,1.25,proximity))
+				camera.look_at(center,Vector3.UP)
 		update_overhead_cutaway()
 		return
 	var b:=Basis(Vector3.UP,yaw)
@@ -1204,6 +1264,9 @@ func movement_world(v:Vector2)->Vector3:
 	return flat if top_down else Basis(Vector3.UP,yaw)*flat
 
 func _process(dt: float) -> void:
+	if chapter_transfer_active:
+		tick_chapter_travel(dt)
+		return
 	if changing_map or intro_playing or resetting_run:
 		return
 	tick+=dt
@@ -1235,8 +1298,10 @@ func _process(dt: float) -> void:
 	var dashing:=player_dash.step(self,dt)
 	if not dashing:
 		player.position=constrain_move(player.position,player.position+movement_world(v)*movement_speed()*dt)
-	if is_instance_valid(day_exteriors):
+	if day_chapter_active and is_instance_valid(day_exteriors):
 		day_exteriors.refresh_zone(player.position.z)
+	if is_instance_valid(chapter_button):
+		chapter_button.visible=can_travel_chapter()
 	if is_instance_valid(rifle_drop):
 		rifle_drop.rotation.y+=dt*1.7
 		if Vector2(player.position.x-rifle_drop.position.x, player.position.z-rifle_drop.position.z).length()<1.08:
@@ -1454,8 +1519,11 @@ func trigger_interval() -> float:
 func constrain_move(old: Vector3, target: Vector3) -> Vector3:
 	var out:=target
 	var wide:=district==1 and wave_mode
-	if wide and is_instance_valid(day_exteriors) and maxf(old.z,out.z)>DayExteriors.START_Z:
-		return day_exteriors.constrain(old,out)
+	if wide and is_instance_valid(chapter_world):
+		if day_chapter_active and is_instance_valid(day_exteriors):
+			out.z=maxf(out.z,64.35)
+			return day_exteriors.constrain(old,out)
+		out.z=minf(out.z,DayExteriors.START_Z)
 	out.x=clampf(out.x,WestServiceLane.WEST_LIMIT if wide else -7.3,14.9 if wide else 7.3)
 	out.z=clampf(out.z,8.63 if district==2 else -7.3,MarketBlock.END_Z if wide else 19.4)
 	if district==1 and minf(old.z,out.z)<=DOOR_Z+0.30 and maxf(old.z,out.z)>=DOOR_Z-0.30:
@@ -1508,7 +1576,7 @@ func constrain_move(old: Vector3, target: Vector3) -> Vector3:
 	return out
 
 func throw_grenade()->void:
-	if grenades<=0 or intro_playing or changing_map or resetting_run or get_tree().paused or not is_instance_valid(fx):
+	if grenades<=0 or chapter_transfer_active or intro_playing or changing_map or resetting_run or get_tree().paused or not is_instance_valid(fx):
 		return
 	grenades-=1
 	var forward:=Basis(Vector3.UP,yaw)*Vector3.FORWARD
@@ -1563,6 +1631,8 @@ func advance_arsenal_burst(dt:float)->void:
 		emit_round("burst_rifle",false)
 
 func fire() -> void:
+	if chapter_transfer_active:
+		return
 	if special_weapon=="flame" or changing_map or intro_playing or resetting_run or get_tree().paused or health<=0 or burst_left>0 or fire_cd>0.0 or not is_instance_valid(camera):
 		return
 	var mode:=special_weapon
@@ -1633,6 +1703,8 @@ func nearest_contact(a: Vector3,b: Vector3,solid_only:=false) -> Dictionary:
 		if t<contact.t:
 			contact={ "point": a.lerp(b,t), "kind": 1, "t": t }
 	for i in range(cars.size()):
+		if day_chapter_active:
+			break # Mercer's traffic is not part of the Sunline chapter.
 		var volume: AABB=cars[i].volume
 		var result: Variant=a if volume.has_point(a) else volume.intersects_segment(a,b)
 		if result is Vector3:
@@ -1902,6 +1974,13 @@ func can_collect_standard_coin(token:Node3D)->bool:
 const EnemyCover:=preload("res://levels/enemy_cover_navigation.gd")
 
 func process_wave(dt: float) -> void:
+	if chapter_transfer_active:
+		return
+	if day_chapter_active:
+		banner_left=maxf(0.0,banner_left-dt)
+		if banner_left<=0.0:
+			banner.hide()
+		return # optional day exploration; preserve the exact parent wave
 	update_horde(dt)
 	update_alarms(dt)
 	distracted_count=0
@@ -2180,7 +2259,7 @@ func has_next_district()->bool:
 	return Campaign.has_next(district)
 
 func load_next_district() -> void:
-	if changing_map or not has_next_district():
+	if changing_map or chapter_transfer_active or day_chapter_active or not has_next_district():
 		return
 	changing_map=true
 	reset_controls()
@@ -2392,7 +2471,7 @@ func place_car(at: Vector3, tint: Color, reverse: bool) -> void:
 		"volume":AABB(at+Vector3(-1.0,0.12,-1.89),Vector3(2.0,1.21,3.78))})
 
 func trigger_alarm(index: int) -> void:
-	if index<0 or index>=cars.size() or alarm_car==index or float(cars[index].cool)>0.0:
+	if day_chapter_active or index<0 or index>=cars.size() or alarm_car==index or float(cars[index].cool)>0.0:
 		return
 	if alarm_car>=0:
 		stop_alarm()
@@ -2490,7 +2569,7 @@ func _enemy_cover_step(actor:Node3D,heading:Vector3,distance:float,goal:Vector3)
 				across=EnemyCover.normal_step(self,old,old-side*distance*sign_value)
 			if across.distance_to(old)>proposed.distance_to(old):
 				proposed=across
-	if is_instance_valid(day_exteriors):
+	if is_instance_valid(chapter_world):
 		proposed.z=minf(proposed.z,DayExteriors.SAFE_ENEMY_Z)
 	actor.position=proposed
 	return proposed.distance_squared_to(old)>0.000001
@@ -2697,3 +2776,183 @@ func update_speed_boost(dt:float)->void:
 		speed_label.visible=speed_boost_left>0.0
 		if speed_label.visible:
 			speed_label.text="SPEED BOOST  •  %d s" % ceili(speed_boost_left)
+
+func build_chapter_travel_ui()->void:
+	chapter_button=Button.new()
+	chapter_button.name="ChapterTravelButton"
+	chapter_button.text=CHAPTER_WAYFINDER.hint(false)
+	chapter_button.focus_mode=Control.FOCUS_NONE
+	ui.add_child(chapter_button)
+	chapter_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	chapter_button.offset_left=-230
+	chapter_button.offset_right=230
+	chapter_button.offset_top=-127
+	chapter_button.offset_bottom=-63
+	chapter_button.add_theme_font_size_override("font_size",23)
+	chapter_button.pressed.connect(request_chapter_travel)
+	chapter_button.hide()
+	chapter_curtain=CanvasLayer.new()
+	chapter_curtain.name="ChapterTravelOverlay"
+	chapter_curtain.layer=110
+	add_child(chapter_curtain)
+	var screen:=ColorRect.new()
+	screen.color=Color("#101a24")
+	chapter_curtain.add_child(screen)
+	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var center:=CenterContainer.new()
+	screen.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var text:=VBoxContainer.new()
+	center.add_child(text)
+	text.add_theme_constant_override("separation",13)
+	chapter_transfer_caption=Label.new()
+	chapter_transfer_caption.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	chapter_transfer_caption.add_theme_color_override("font_color",Color("#f6c878"))
+	chapter_transfer_caption.add_theme_font_size_override("font_size",22)
+	text.add_child(chapter_transfer_caption)
+	chapter_title=Label.new()
+	chapter_title.add_theme_font_size_override("font_size",46)
+	chapter_title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	text.add_child(chapter_title)
+	chapter_curtain.hide()
+
+func can_travel_chapter()->bool:
+	if not is_instance_valid(chapter_world) or chapter_transfer_active or changing_map or resetting_run or intro_playing or health<=0 or not is_instance_valid(player) or get_tree().paused:
+		return false
+	var p:=player.position
+	return absf(p.x)<=2.65 and (p.z>=64.30 and p.z<=68.0 if day_chapter_active else p.z>=58.9 and p.z<=DayExteriors.START_Z+0.01)
+
+func request_chapter_travel()->bool:
+	if not can_travel_chapter():
+		return false
+	chapter_transfer_active=true
+	chapter_committed=false
+	chapter_transfer_clock=0.0
+	reset_controls()
+	chapter_button.hide()
+	chapter_transfer_caption.text="CHAPTER TRAVEL   /   NIGHT" if day_chapter_active else "CHAPTER TRAVEL   /   DAY"
+	chapter_title.text="MERCER SQUARE" if day_chapter_active else "SUNLINE COAST"
+	chapter_curtain.show()
+	return true
+
+func tick_chapter_travel(dt:float)->void:
+	# Cap elapsed step: even after a hitch, render the boundary before the
+	# load and show one settled destination frame before giving input back.
+	chapter_transfer_clock+=minf(dt,0.10)
+	if not chapter_committed and chapter_transfer_clock>=0.24:
+		chapter_committed=true
+		commit_chapter_travel()
+	if chapter_transfer_clock>=0.84:
+		chapter_transfer_active=false
+		chapter_curtain.hide()
+		chapter_button.text=CHAPTER_WAYFINDER.hint(day_chapter_active)
+		chapter_button.visible=can_travel_chapter()
+		refresh()
+
+func mount_day_geometry()->void:
+	if is_instance_valid(day_exteriors):
+		return
+	var previous:=get_child_count()
+	var original_bounds:=map_boxes.size()
+	day_exteriors=DayExteriors.new()
+	day_exteriors.install(self,chapter_world)
+	riverfront_aid=preload("res://levels/riverfront_aid.gd").attach(self)
+	riverfront_mission=preload("res://levels/riverfront_mission.gd").attach(self)
+	CHAPTER_WAYFINDER.build(self,true,Vector3(3.4,0,66))
+	for i in range(previous,get_child_count()):
+		var n:=get_child(i)
+		if n is Node3D:
+			chapter_day_nodes.append(n)
+	for i in range(original_bounds,map_boxes.size()):
+		chapter_day_bounds.append(map_boxes[i])
+	map_boxes.resize(original_bounds)
+
+func commit_chapter_travel()->void:
+	reset_controls()
+	for shot in shots_in_flight:
+		var bolt:Node3D=shot.node
+		if is_instance_valid(bolt):
+			bolt.queue_free()
+	shots_in_flight.clear()
+	if not day_chapter_active:
+		chapter_night_yaw=yaw
+		chapter_night_pitch=pitch
+		mount_day_geometry()
+		chapter_saved_banner_left=banner_left if banner.visible else 0.0
+		chapter_saved_banner_text=banner.text
+		banner.hide()
+		banner_left=0.0
+		chapter_night_fx=fx
+		chapter_night_fx.end_flame()
+		chapter_night_fx.hide()
+		chapter_night_fx.process_mode=Node.PROCESS_MODE_DISABLED
+		if not is_instance_valid(chapter_day_fx):
+			chapter_day_fx=CombatEffects.new()
+			chapter_day_fx.game=self
+			add_child(chapter_day_fx)
+		fx=chapter_day_fx
+		fx.process_mode=Node.PROCESS_MODE_INHERIT
+		fx.show()
+		chapter_night_bounds=map_boxes
+		map_boxes=chapter_day_bounds
+		chapter_night_hidden.clear()
+		var hide_list:=chapter_night_nodes.duplicate()
+		hide_list.append_array(wave_actors)
+		hide_list.append_array(drops)
+		hide_list.append_array(ammo_drops)
+		hide_list.append_array(blood_marks)
+		for n in [rifle_drop,speed_pickup,last_fallen]:
+			if is_instance_valid(n):
+				hide_list.append(n)
+		for n in hide_list:
+			if is_instance_valid(n) and n.visible:
+				chapter_night_hidden.append(n)
+				n.hide()
+		for n in chapter_day_nodes:
+			if is_instance_valid(n):
+				n.show()
+		if alarm_car>=0:
+			cars[alarm_car].horn.stream_paused=true
+		chapter_night_actors=wave_actors
+		wave_actors=[]
+		day_chapter_active=true
+		set_meta(&"chapter_id","sunline_coast")
+		chapter_daylight=CHAPTER_DAYLIGHT.install(self,chapter_world,true)
+		player.position=Vector3(0,0,66)
+		yaw=PI
+		pitch=0
+		chapter_arrivals+=1
+	else:
+		if is_instance_valid(chapter_daylight):
+			chapter_daylight.uninstall()
+		chapter_daylight=null
+		chapter_day_fx.end_flame()
+		chapter_day_fx.hide()
+		chapter_day_fx.process_mode=Node.PROCESS_MODE_DISABLED
+		fx=chapter_night_fx
+		fx.process_mode=Node.PROCESS_MODE_INHERIT
+		fx.show()
+		banner.text=chapter_saved_banner_text
+		banner_left=chapter_saved_banner_left
+		banner.visible=banner_left>0.0
+		for n in chapter_day_nodes:
+			if is_instance_valid(n):
+				n.hide()
+		for n in chapter_night_hidden:
+			if is_instance_valid(n):
+				n.show()
+		chapter_night_hidden.clear()
+		map_boxes=chapter_night_bounds
+		wave_actors=chapter_night_actors
+		chapter_night_actors=[]
+		if alarm_car>=0:
+			cars[alarm_car].horn.stream_paused=false
+		day_chapter_active=false
+		set_meta(&"chapter_id","mercer_square")
+		player.position=chapter_return_point
+		yaw=chapter_night_yaw
+		pitch=chapter_night_pitch
+	day_exteriors.refresh_zone(player.position.z)
+	apply_camera_projection()
+	move_camera()
+	refresh()
