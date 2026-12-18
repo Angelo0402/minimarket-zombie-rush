@@ -39,6 +39,7 @@ func _ready() -> void:
 	edit = LineEdit.new()
 	edit.name = "FeedbackText"
 	edit.max_length = 140
+	edit.text_submitted.connect(func(_t): _save())
 	edit.placeholder_text = "Que paso? Ej: ventana ronda 5 dura"
 	v.add_child(edit)
 	var row := HBoxContainer.new()
@@ -46,11 +47,13 @@ func _ready() -> void:
 	var save := Button.new()
 	save.name = "FeedbackSave"
 	save.text = "Guardar + GitHub"
+	save.custom_minimum_size = Vector2(170, 52)
 	save.pressed.connect(_save)
 	row.add_child(save)
 	var cancel := Button.new()
 	cancel.text = "Cancelar"
-	cancel.pressed.connect(func() -> void: panel.visible = false)
+	cancel.custom_minimum_size = Vector2(130, 52)
+	cancel.pressed.connect(func() -> void: panel.visible = false; edit.release_focus())
 	row.add_child(cancel)
 	saved_label = Label.new()
 	saved_label.name = "FeedbackSaved"
@@ -75,6 +78,7 @@ func save_note(text: String) -> Dictionary:
 	var f := FileAccess.open("user://feedback.jsonl", FileAccess.READ_WRITE)
 	if f == null:
 		f = FileAccess.open("user://feedback.jsonl", FileAccess.WRITE)
+	note["saved_local"] = f != null
 	if f:
 		f.seek_end()
 		f.store_line(JSON.stringify(note))
@@ -86,9 +90,14 @@ func _save() -> void:
 		saved_label.text = "Escribe algo corto primero"
 		return
 	var note := save_note(edit.text)
+	if not bool(note.get("saved_local", false)):
+		saved_label.text = "No se guardo local - intenta otra vez"
+		return
 	edit.text = ""
-	saved_label.text = "Guardado local ✓ abriendo GitHub..."
+	edit.release_focus()
 	panel.visible = false
+	button.text = "✓ Guardado"
+	get_tree().create_timer(1.4).timeout.connect(func() -> void: button.text = "Feedback")
 	OS.shell_open(github_issue_url(note))
 
 func github_issue_url(note: Dictionary) -> String:
