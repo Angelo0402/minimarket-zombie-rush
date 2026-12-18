@@ -188,7 +188,7 @@ func discharge(g:Node3D)->bool:
 	if charge<=0 or cooldown>0.0 or g.health<=0 or g.wave_cleared:
 		return false
 	var from:Vector3=g.player.position+Vector3.UP*0.95
-	var direction:Vector3=g.top_heading()
+	var direction:=Vector3.FORWARD.rotated(Vector3.UP,g.yaw)
 	var seen:Array[Node3D]=[]
 	last_arc_hits=0
 	for i in range(MAX_CHAIN):
