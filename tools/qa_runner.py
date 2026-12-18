@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -90,7 +91,10 @@ def find_godot() -> str | None:
 
 
 def redact(text: str, root: Path) -> str:
-    return text.replace(str(root), "<repo>").replace(str(Path.home()), "<home>")
+    # Fresh-profile runs set HOME elsewhere, so also scrub any /home/<user>
+    # prefix (e.g. an absolute GODOT_BIN) or the report leaks machine paths.
+    text = text.replace(str(root), "<repo>").replace(str(Path.home()), "<home>")
+    return re.sub(r"/home/[^/\s\"']+", "<home>", text)
 
 def preflight(godot: str, root: Path, timeout: int) -> dict:
     """Require Godot 4.8 + clean import before any test. Redact paths."""

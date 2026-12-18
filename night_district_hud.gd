@@ -8,6 +8,12 @@ const PLATE:=Color("#111a20ae")
 const MONEY_COLOR:=Color("#f3d263")
 const HEALTH_COLOR:=Color("#70d688")
 const HEALTH_SHADE:=Color("#408c5b")
+# Low health must not read as a tiny green sliver: red fill + border + LOW
+# label + tinted number (redundant signals, not color alone). PRUEBA.
+const LOW_HEALTH_THRESHOLD:=25
+const LOW_HEALTH_COLOR:=Color("#ff4b4b")
+const LOW_HEALTH_SHADE:=Color("#a21b38")
+const CRITICAL_TEXT:=Color("#ffa5a0")
 const COMBO_COLOR:=Color("#ff6968")
 const ARC_COLOR:=Color("#97e6ff")
 const UI_BORDER:=Color("#71817f58")
@@ -141,6 +147,12 @@ func _process(_dt:float)->void:
 		appearance=snapshot
 		queue_redraw()
 
+func is_low_health(value:int)->bool:
+	return value>0 and value<=LOW_HEALTH_THRESHOLD
+
+func health_fill_color(value:int)->Color:
+	return LOW_HEALTH_COLOR if is_low_health(value) else HEALTH_COLOR
+
 func digits(value:int)->String:
 	var numeral:=str(value)
 	var result:=""
@@ -221,13 +233,18 @@ func _draw()->void:
 	if not draw_icon("heart",Rect2(left-6,top+36,40,38)):
 		heart(Vector2(left-3,top+42))
 	var health_bar:=Rect2(left+38,top+44,188,20)
+	var low:=is_low_health(hp)
 	draw_rect(health_bar.grow(2.0),SHADOW)
 	draw_rect(health_bar,Color("#1e3528"))
 	if hp>0:
-		draw_rect(Rect2(health_bar.position, Vector2(health_bar.size.x*float(clampi(hp,0,100))/100.0,health_bar.size.y)),HEALTH_COLOR)
-		draw_line(health_bar.position+Vector2(0,17),health_bar.position+Vector2(health_bar.size.x*hp/100.0,17),HEALTH_SHADE,4.0)
+		draw_rect(Rect2(health_bar.position, Vector2(health_bar.size.x*float(clampi(hp,0,100))/100.0,health_bar.size.y)),health_fill_color(hp))
+		draw_line(health_bar.position+Vector2(0,17),health_bar.position+Vector2(health_bar.size.x*hp/100.0,17),LOW_HEALTH_SHADE if low else HEALTH_SHADE,4.0)
 		draw_rect(Rect2(health_bar.position,Vector2(health_bar.size.x*float(clampi(hp,0,100))/100.0,6)),Color(1,1,1,0.35))
-	word(str(hp),left+232,top+62,22,INK)
+	if low:
+		draw_rect(health_bar.grow(2.0),LOW_HEALTH_COLOR,false,2.0)
+	word(str(hp),left+232,top+62,22,CRITICAL_TEXT if low else INK)
+	if low:
+		word("LOW",left+266,top+62,18,CRITICAL_TEXT)
 	var center:=size.x*0.5
 	word(digits(score),center,top+30,56,INK,0.5)
 	word("%dx"%streak if streak>0 else "0x",center,top+66,34,COMBO_COLOR if streak>0 else TEXT_DIM,0.5)
