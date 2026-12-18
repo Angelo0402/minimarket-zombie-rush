@@ -16,7 +16,6 @@ var game:Node3D
 var roof:Node3D
 var fittings:Node3D
 var ceiling_lights:Array[OmniLight3D]=[]
-var cutaway:=false
 
 static func install(g:Node3D,station:Node3D,cover:Node3D)->void:
 	var script:Script=load("res://levels/day_sunline_shop.gd")
@@ -55,22 +54,6 @@ func configure(g:Node3D,cover:Node3D)->void:
 		lamp.light_energy=0.54 if at.x<16.0 else 0.41
 		add_child(lamp)
 		ceiling_lights.append(lamp)
-	refresh_cutaway()
-
-func _process(_dt:float)->void:
-	refresh_cutaway()
-
-func refresh_cutaway()->void:
-	if not is_instance_valid(game) or not is_instance_valid(game.player):
-		return
-	var p:Vector3=game.player.position
-	var doorway:bool=absf(p.x-11.30)<2.10 and p.z>81.48
-	var inside:bool=p.x>3.45 and p.x<21.55 and p.z>81.95 and p.z<94.15
-	var next:bool=game.top_down and (inside or (doorway and p.z<82.10))
-	if next!=cutaway:
-		cutaway=next
-		roof.visible=not cutaway
-		fittings.visible=not cutaway
 
 static func put(data:Array,key:String,p:Vector3,s:Vector3,yaw:=0.0)->void:
 	data.append([Transform3D(Basis(Vector3.UP,yaw)*Basis.from_scale(s),p),Color(INK[key])])

@@ -3,7 +3,6 @@ extends CanvasLayer
 signal paused
 const SettingsPanel=preload("res://menu/settings_panel.gd")
 const WardrobePanel=preload("res://wardrobe/wardrobe_panel.gd")
-const ControlSettings=preload("res://menu/control_settings.gd")
 var pause_items:VBoxContainer
 var settings_button:Button
 var settings_panel
@@ -12,7 +11,6 @@ var wardrobe_button:Button
 var wardrobe_touch:=-1
 var wardrobe_mouse_until:=0
 var start_button: Button
-var camera_button: Button
 var hud_touch_buttons:Dictionary={}
 var resume_button: Button
 var fps_toggle: CheckButton
@@ -40,21 +38,6 @@ func _ready() -> void:
 	ui.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(ui)
-	camera_button=Button.new()
-	camera_button.name="QuickCamera"
-	camera_button.text="CAMERA"
-	camera_button.tooltip_text="Switch camera view"
-	camera_button.focus_mode=Control.FOCUS_NONE
-	camera_button.add_theme_font_size_override("font_size",23)
-	camera_button.anchor_left=1.0
-	camera_button.anchor_right=1.0
-	camera_button.offset_left=-143.0
-	camera_button.offset_right=-30.0
-	camera_button.offset_top=90.0
-	camera_button.offset_bottom=145.0
-	ui.add_child(camera_button)
-	camera_button.pressed.connect(switch_camera)
-
 	start_button=Button.new()
 	start_button.name="PauseStart"
 	start_button.text="START"
@@ -200,7 +183,7 @@ func close_wardrobe()->void:
 func hud_button_at(position:Vector2)->Button:
 	if not visible or get_tree().paused:
 		return null
-	for button:Button in [camera_button,start_button]:
+	for button:Button in [start_button]:
 		if is_instance_valid(button) and button.is_visible_in_tree() and not button.disabled and button.get_global_rect().has_point(position):
 			return button
 	return null
@@ -227,15 +210,6 @@ func handle_game_hud_pointer(event:InputEvent)->bool:
 		return false
 	hud_touch_buttons[event.index]=button
 	return true
-
-func switch_camera()->void:
-	var game:=get_parent()
-	if get_tree().paused or not is_instance_valid(game) or game.intro_playing or game.changing_map or game.resetting_run:
-		return
-	var desired:bool=not game.top_down
-	game.set_camera_mode(desired)
-	# Match the regular Settings options across subsequent district loads.
-	ControlSettings.save_value("top_down",desired)
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch and get_tree().paused:
@@ -282,7 +256,6 @@ func toggle_pause() -> void:
 	var pause:=not get_tree().paused
 	scrim.visible=pause
 	start_button.visible=not pause
-	camera_button.visible=not pause
 	overlay.visible=fps_enabled and not pause
 	if pause:
 		pause_fps=Engine.get_frames_per_second()

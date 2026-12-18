@@ -191,7 +191,7 @@ func refresh_visuals(force:=false)->void:
 	var pistol:Node3D=game.pistol_mesh
 	# The already-raised arcade pistol may be held with a support hand; no
 	# bone driver, shot origin, camera or attack state is ever changed.
-	var should_support:bool=active and not game.top_down and not game.intro_playing and is_instance_valid(pistol) and pistol.visible
+	var should_support:bool=active and not game.intro_playing and is_instance_valid(pistol) and pistol.visible
 	left_sleeve.visible=active and not should_support
 	support.visible=should_support
 	if should_support:

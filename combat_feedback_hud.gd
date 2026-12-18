@@ -63,8 +63,6 @@ func direction_for(world_source:Vector3)->Vector2:
 func clear_of_pads(at:Vector2)->bool:
 	if game.touch_id>=0 and at.distance_to(game.touch_start)<103.0:
 		return false
-	if game.top_down and game.look_id>=0 and at.distance_to(game.top_controls.anchor)<103.0:
-		return false
 	if at.distance_to(game.fire_button_center())<111.0:
 		return false
 	return true

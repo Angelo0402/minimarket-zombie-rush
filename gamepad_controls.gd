@@ -53,7 +53,7 @@ func aim_vector()->Vector2:
 
 func handle(event:InputEvent)->String:
 	if event is InputEventJoypadButton:
-		var action:String={JOY_BUTTON_BACK:"camera",JOY_BUTTON_A:"dash",JOY_BUTTON_RIGHT_SHOULDER:"cycle"}.get(event.button_index,"")
+		var action:String={JOY_BUTTON_A:"dash",JOY_BUTTON_RIGHT_SHOULDER:"cycle"}.get(event.button_index,"")
 		if action.is_empty() or (device>=0 and event.device!=device):
 			return ""
 		if event.pressed and not button_down.has(event.button_index):

@@ -175,16 +175,3 @@ func glass()->Material:
 	m.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.roughness=0.25
 	return m
-
-func _process(_dt:float)->void:
-	if not is_instance_valid(game.player):
-		return
-	var p:Vector3=game.player.global_position
-	var inside:=p.x>7.30 and p.x<19.70 and p.z>=205.08 and p.z<221.68
-	var view:=get_viewport().get_camera_3d()
-	var overhead:=false
-	if is_instance_valid(view):
-		overhead=-view.global_transform.basis.z.y < -0.5
-	var cut:bool=inside and game.top_down and overhead
-	roof.visible=not cut
-	fixtures.visible=not cut

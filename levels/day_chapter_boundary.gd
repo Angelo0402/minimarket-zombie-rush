@@ -28,7 +28,7 @@ static func build(parent: Node3D, is_day: bool, at: Vector3) -> void:
 		sign.add_child(f)
 		if face < 0:
 			f.rotation.y = PI
-		_label(f, "NIGHT CHAPTER" if is_day else "DAY CHAPTER", 1.83, 0.0044, accent)
+		_label(f, "NIGHT CHAPTER", 1.83, 0.0044, accent)
 		_label(f, "MERCER SQUARE" if is_day else "SUNLINE COAST", 1.55, 0.0055, Color("#fff9ed"))
 
 	_build_shutter(sign, parent.to_global(Vector3(0, at.y, 61.30 if is_day else 63.17)), is_day, accent)
@@ -69,7 +69,7 @@ static func _build_shutter(sign: Node3D, world_at: Vector3, is_day: bool, accent
 	var badge := Node3D.new()
 	badge.position = Vector3(0,0,0.130)
 	bay.add_child(badge)
-	_label(badge, "MERCER TRANSIT   /   NIGHT SERVICE" if is_day else "SUNLINE TRANSIT   /   DAY SERVICE", 3.92, 0.0041, accent)
+	_label(badge, "MERCER TRANSIT   /   NIGHT SERVICE" if is_day else "SUNLINE TRANSIT   /   NIGHT SERVICE", 3.92, 0.0041, accent)
 	_box(bay,Vector3(0,1.78,0.125),Vector3(1.44,0.35,0.035),rail)
 	_label(badge,"TRAVEL GATE",1.78,0.0038,Color("#e4ddcf"))
 

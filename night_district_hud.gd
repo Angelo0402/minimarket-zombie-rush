@@ -22,7 +22,6 @@ const GUN_POLYGONS:Dictionary={
 }
 var game:Node3D
 var arc_button:Button
-var night_grade:ColorRect
 var hd_panel:StyleBoxFlat
 var hd_arc_panel:StyleBoxFlat
 var appearance:Array=[]
@@ -71,26 +70,6 @@ func configure(g:Node3D)->void:
 	for control in [g.throw_button,g.switch_button,g.player_dash.button]:
 		if is_instance_valid(control):
 			control.modulate.a=0.0
-	# One low-opacity procedural pass; no screen read, no input interception.
-	night_grade=ColorRect.new()
-	night_grade.name="TopDownNightGrade"
-	night_grade.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	night_grade.show_behind_parent=true
-	var fade:=Shader.new()
-	fade.code="""shader_type canvas_item;
-render_mode unshaded;
-void fragment() {
-	vec2 point = abs(UV - vec2(0.5)) * 2.0;
-	float edge = smoothstep(0.46,1.32,length(point * vec2(0.94,0.82)));
-	vec3 warm_edge = mix(vec3(0.17,0.095,0.060),vec3(0.031,0.027,0.043),edge);
-	COLOR = vec4(warm_edge,edge * 0.15);
-}
-"""
-	var paint:=ShaderMaterial.new()
-	paint.shader=fade
-	night_grade.material=paint
-	add_child(night_grade)
-	night_grade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	arc_button=Button.new()
 	arc_button.name="ArcDischarge"
 	arc_button.focus_mode=Control.FOCUS_NONE
@@ -146,7 +125,6 @@ func _process(_dt:float)->void:
 			next_arms.append(String(key))
 	other_arms=next_arms
 	hidden_by_mode=game.changing_map or game.intro_playing
-	night_grade.visible=game.top_down and not hidden_by_mode
 	arc_button.visible=not hidden_by_mode
 	arc_button.disabled=arc_charge<=0 or hp<=0
 	var snapshot:Array=[score,streak,streak_band,arc_charge,arc_limit,hp,cash,ammo_count,live_count,wave_number,grenade_count,dash_fraction,speed_left_seconds,speed_fraction,rapid_active,xp_status,weapon,other_arms,hidden_by_mode,game.switch_button.visible]

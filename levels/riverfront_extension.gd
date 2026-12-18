@@ -131,14 +131,13 @@ static func _junction_wayfinding(g:Node3D, r:Node3D)->void:
 	_road_stencil(junction,bits,"DowntownStencil","DOWNTOWN",Vector3(2.17,0.014,199.23),-1.0)
 	# Deliberately use visual batching rather than cover() / g.map_boxes.
 	A.flush(g,junction,bits)
-	orient_junction_stencils(g,bool(g.top_down))
+	orient_junction_stencils(g)
 
-static func orient_junction_stencils(g:Node3D,overhead:bool)->void:
-	# The fixed overhead camera sees from +Z like the return shoulder view.
+static func orient_junction_stencils(g:Node3D)->void:
 	# Only the outbound text needs reorienting for the opposite shoulder approach.
 	var label:=g.get_node_or_null("DayRiverfront/JunctionWayfinding/RiverfrontStencil/Destination") as Label3D
 	if is_instance_valid(label):
-		label.basis=Basis(Vector3.UP,0.0 if overhead else PI)*Basis(Vector3.RIGHT,-PI*0.5)
+		label.basis=Basis(Vector3.UP,PI)*Basis(Vector3.RIGHT,-PI*0.5)
 
 static func _road_stencil(root:Node3D,bits:Dictionary,node_name:String,words:String,at:Vector3,toward_z:float)->void:
 	var cue:=Node3D.new()

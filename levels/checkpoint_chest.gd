@@ -78,7 +78,7 @@ func _present_focus()->void:
 	# Interaction, button, loot/reward state and the top-down view are unchanged.
 	var pixels:=FOCUS_WORLD_PIXEL
 	var opacity:=1.0
-	if game.night_district and not game.top_down and is_instance_valid(game.camera):
+	if game.night_district and is_instance_valid(game.camera):
 		var cam:Camera3D=game.camera
 		var point:=focus.global_position
 		if cam.is_position_behind(point):

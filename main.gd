@@ -5,7 +5,6 @@ var gamepad:=GamepadControls.new()
 
 @export var district:=1
 @export var night_district:bool=false
-var night_low_angle:=false
 const NightCombat=preload("res://levels/night_combat.gd")
 const NightAtmosphere=preload("res://lighting/night_district_atmosphere.gd")
 const NightHUD=preload("res://night_district_hud.gd")
@@ -134,13 +133,9 @@ const TOUCH_RADIUS:=75.0
 const TOUCH_DEAD_ZONE:=0.12
 const MobileCombatHUD=preload("res://mobile_combat_hud.gd")
 var mobile_combat_hud: Control
-const TopDownTrial=preload("res://top_down_trial.gd")
-const NightDistrictCamera=preload("res://levels/night_district_camera.gd")
 const ControlSettings=preload("res://menu/control_settings.gd")
 var overhead_panels:Array[MeshInstance3D]=[]
 var overhead_beams:Array[Dictionary]=[]
-var top_down:bool
-var top_controls=TopDownTrial.new()
 var yaw := 0.0
 var pitch := 0.0
 const UpgradeKiosk=preload("res://levels/upgrade_kiosk.gd")
@@ -151,7 +146,6 @@ const Arsenal=preload("res://arsenal_weapons.gd")
 const ArsenalModels=preload("res://levels/arsenal_models.gd")
 var burst_left:=0
 var burst_delay:=0.0
-var arsenal_twin_pending:=false
 var upgrades: Dictionary={}
 var special_ammo: Dictionary={}
 var special_weapon:=""
@@ -357,8 +351,6 @@ func _ready() -> void:
 		set_look_sensitivity(float(controls_config.get_value("controls","look_sensitivity",1.0)))
 		invert_look_x=bool(controls_config.get_value("controls","invert_look_x",false))
 		invert_look_y=bool(controls_config.get_value("controls","invert_look_y",false))
-	top_down=ControlSettings.read_top_down(controls_config)
-	night_low_angle=night_district and ControlSettings.read_invert(controls_config,"night_low_angle")
 	var env:=WorldEnvironment.new()
 	env.environment=Environment.new()
 	env.environment.background_mode=Environment.BG_COLOR
@@ -441,8 +433,6 @@ func _ready() -> void:
 	camera=Camera3D.new()
 	camera.fov=65
 	camera.current=true
-	if top_down:
-		configure_overhead_camera()
 	add_child(camera)
 	light_flash=lamp(Vector3.ZERO,Color("#ffb44b"),0.0,3.2)
 	muzzle_sprite=ApprovedMuzzleFX.new()
@@ -589,7 +579,6 @@ const DayExteriors=preload("res://levels/day_exteriors.gd")
 # A chapter is selected by travel, never inferred from the player's coordinates.
 # The return ticket retains the existing night encounter instead of restarting D1.
 const CHAPTER_WAYFINDER:=preload("res://levels/day_chapter_boundary.gd")
-const CHAPTER_DAYLIGHT:=preload("res://lighting/day_exterior_light.gd")
 var day_exteriors:Node3D
 var chapter_world:WorldEnvironment
 var day_chapter_active:=false
@@ -600,7 +589,6 @@ var chapter_night_fx:Node3D
 var chapter_day_fx:Node3D
 var chapter_saved_banner_left:=0.0
 var chapter_saved_banner_text:=""
-var chapter_daylight:Node3D
 var chapter_day_nodes:Array[Node3D]=[]
 var chapter_night_nodes:Array[Node3D]=[]
 var chapter_night_hidden:Array[Node3D]=[]
@@ -865,7 +853,6 @@ func build_ui() -> void:
 	reticle.add_theme_font_size_override("font_size",30)
 	reticle.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	ui.add_child(reticle)
-	reticle.visible=not top_down
 	var locator:=preload("res://last_zombie_locator.gd").new()
 	locator.name="LastZombieLocator"
 	locator.game=self
@@ -887,12 +874,6 @@ func build_ui() -> void:
 		touch_art.fire(controls,b,63)
 		var left_home:=Vector2(122,controls.size.y-126)
 		touch_art.movement(controls,touch_start if touch_id>=0 else left_home,stick*48.0 if touch_id>=0 else Vector2.ZERO,TOUCH_RADIUS)
-		if top_down and look_id>=0:
-			top_controls.paint_pad(controls)
-		if top_down and is_instance_valid(player) and is_instance_valid(camera) and not changing_map and not get_tree().paused:
-			var muzzle:=player.position+Basis(Vector3.UP,yaw)*Vector3(0.43,1.03,-0.71)
-			var end:Vector3=nearest_contact(muzzle,muzzle+top_heading()*3.65).point
-			TopDownTrial.paint_aim(controls,camera,muzzle,end,top_controls.engaged)
 	)
 	controls.set_process(true)
 	ui.resized.connect(controls.queue_redraw)
@@ -966,8 +947,6 @@ func refresh() -> void:
 			hint.text="Use the alarm to slip past the zombies"
 		elif is_instance_valid(lost_supply_tag) and lost_supply_tag.carrying():
 			hint.text="OPTIONAL  •  RETURN SUPPLY TAG TO THE STREET SHOP"
-		elif top_down and player.position.z>DOOR_Z:
-			hint.text="LEFT: MOVE  •  RIGHT: AIM  •  OUTER RING: FIRE"
 		elif player.position.z>DOOR_Z:
 			hint.text="Blue door: minimarket  •  Shoot a car to distract zombies" if wave_mode else "STREET  •  Enter the minimarket through the blue door"
 		elif is_instance_valid(rifle_drop):
@@ -984,7 +963,7 @@ func fire_button_center() -> Vector2:
 
 func _gamepad_connection(device:int, connected:bool)->void:
 	if not connected and gamepad.disconnect_device(device):
-		if shoot_touch<0 and not shoot_mouse and not top_controls.engaged:
+		if shoot_touch<0 and not shoot_mouse:
 			cancel_arsenal_fire()
 
 func _notification(what:int)->void:
@@ -996,7 +975,6 @@ func reset_controls() -> void:
 	gamepad.reset()
 	cancel_arsenal_fire()
 	player_dash.cancel()
-	top_controls.reset()
 	pending_touch_shot=false
 	touch_id=-1
 	look_id=-1
@@ -1047,8 +1025,6 @@ func _input(e: InputEvent) -> void:
 		if action.is_empty():
 			return
 		match action:
-			"camera":
-				pause_panel.switch_camera()
 			"dash":
 				player_dash.start(self,movement_world(movement_input()))
 			"cycle":
@@ -1067,8 +1043,6 @@ func _input(e: InputEvent) -> void:
 			stick=Vector2.ZERO
 		if e.index==look_id:
 			look_id=-1
-			top_controls.reset()
-			arsenal_twin_pending=false
 			if e.canceled:
 				cancel_arsenal_fire()
 		return
@@ -1117,28 +1091,16 @@ func _input(e: InputEvent) -> void:
 				stick=Vector2.ZERO
 		elif look_id<0:
 			look_id=e.index
-			if top_down:
-				top_controls.begin(e.position)
 	elif e is InputEventScreenDrag:
 		if e.index==touch_id:
 			var drift: Vector2=e.position-touch_start
 			var strength:=minf(1.0,drift.length()/TOUCH_RADIUS)
 			stick=drift.normalized()*maxf(0.0,(strength-TOUCH_DEAD_ZONE)/(1.0-TOUCH_DEAD_ZONE))
-		elif e.index==shoot_touch and not top_down and look_id<0:
+		elif e.index==shoot_touch and look_id<0:
 			# The same right thumb can aim while holding Fire.
 			aim(e.relative)
 		elif e.index==look_id:
-			if top_down:
-				var new_trigger:bool=top_controls.steer(e.position)
-				if new_trigger and Arsenal.CATALOG.has(special_weapon) and not hold_fire_allowed():
-					arsenal_twin_pending=true
-				elif not top_controls.engaged:
-					arsenal_twin_pending=false
-				if top_controls.drag.length()>=TopDownTrial.AIM_THRESHOLD:
-					yaw=NightDistrictCamera.aim_yaw(top_controls.drag,night_low_angle) if night_district else top_controls.aim_yaw()
-					player.rotation.y=yaw
-			else:
-				aim(e.relative)
+			aim(e.relative)
 	elif e is InputEventMouseButton:
 		if e.device==InputEvent.DEVICE_ID_EMULATION:
 			return
@@ -1153,9 +1115,6 @@ func _input(e: InputEvent) -> void:
 
 func set_look_sensitivity(value: float) -> void:
 	look_sensitivity=clampf(value,0.25,3.0) if is_finite(value) else 1.0
-
-func top_heading()->Vector3:
-	return Basis(Vector3.UP,yaw)*Vector3.FORWARD
 
 func aim(p: Vector2) -> void:
 	var sx:= -1.0 if invert_look_x else 1.0
@@ -1174,61 +1133,10 @@ func obstruction_distance(pivot:Vector3, ideal:Vector3, volume:AABB, limit:float
 		return minf(limit,maxf(0.0,pivot.distance_to(hit)-0.045))
 	return limit
 
-func set_camera_mode(use_top_down:bool)->void:
-	if top_down!=use_top_down:
-		reset_controls()
-		top_down=use_top_down
-	apply_camera_projection()
-	if district==1 and wave_mode and not night_district:
-		preload("res://levels/riverfront_extension.gd").orient_junction_stencils(self,top_down)
-	if is_instance_valid(reticle):
-		reticle.visible=not top_down
-	if is_instance_valid(player) and is_instance_valid(camera) and not intro_playing:
-		move_camera()
-		refresh()
-
-func set_night_low_angle(enabled:bool)->void:
-	if not night_district or night_low_angle==enabled:
-		return
-	night_low_angle=enabled
-	reset_controls()
-	if top_down and is_instance_valid(player) and is_instance_valid(camera) and not intro_playing:
-		move_camera()
-
-func update_overhead_cutaway()->void:
-	if day_chapter_active:
-		return # these roof pieces belong to Mercer, not the mounted day layer
-	var overhead_view:=top_down and not intro_playing
-	for panel in overhead_panels:
-		panel.visible=not overhead_view
-	if not overhead_view:
-		for entry in overhead_beams:
-			entry.beam.show()
-			entry.trim.show()
-		return
-	var hero:=player.global_position+Vector3.UP*0.85
-	var source:=camera.project_ray_origin(camera.unproject_position(hero))
-	for entry in overhead_beams:
-		var beam:MeshInstance3D=entry.beam
-		var bounds:AABB=beam.global_transform*beam.get_aabb()
-		var occludes:=bounds.grow(0.40).intersects_segment(source,hero)!=null
-		beam.visible=not occludes
-		entry.trim.visible=not occludes
-
-func configure_overhead_camera()->void:
-	if night_district:
-		NightDistrictCamera.configure_camera(camera)
-	else:
-		TopDownTrial.configure_camera(camera)
-
 func apply_camera_projection()->void:
 	if not is_instance_valid(camera):
 		return
-	if top_down and not intro_playing:
-		configure_overhead_camera()
-	else:
-		camera.projection=Camera3D.PROJECTION_PERSPECTIVE
-		update_overhead_cutaway()
+	camera.projection=Camera3D.PROJECTION_PERSPECTIVE
 	camera_extension=-1.0
 
 func move_camera(dt:float=-1.0) -> void:
@@ -1236,25 +1144,6 @@ func move_camera(dt:float=-1.0) -> void:
 	camera.v_offset=0.0
 	if dt>0 and arcade_frame_jolt>0.0:
 		arcade_frame_jolt=maxf(0.0,arcade_frame_jolt-dt)
-	if top_down and not intro_playing:
-		player.show()
-		if night_district:
-			NightDistrictCamera.frame(camera,player,yaw,night_low_angle,dt)
-			if dt>0 and arcade_frame_jolt>0.0:
-				var amount:=arcade_frame_jolt*0.35
-				camera.h_offset=cos(tick*91.0)*amount
-				camera.v_offset=sin(tick*79.0)*amount*0.60
-		else:
-			TopDownTrial.frame(camera,player,yaw)
-			# The plaza cornice/shutter is taller than the standard camera ray.
-			# Rise smoothly over this one roofline, keeping north and aim unchanged.
-			if is_instance_valid(chapter_world) and not day_chapter_active and player.position.z>58 and absf(player.position.x)<5.5:
-				var proximity:=smoothstep(58.0,62.15,player.position.z)*(1.0-smoothstep(3.0,5.5,absf(player.position.x)))
-				var center:=player.global_position+Vector3(0,0.52,-2.5)
-				camera.global_position=center+Vector3(0,18.0,lerpf(12.0,1.25,proximity))
-				camera.look_at(center,Vector3.UP)
-		update_overhead_cutaway()
-		return
 	var b:=Basis(Vector3.UP,yaw)
 	var viewport_size:=get_viewport().get_visible_rect().size
 	var aspect_scale:=clampf(viewport_size.x/maxf(1.0,viewport_size.y)/SHOULDER_REFERENCE_ASPECT,0.78,1.28)
@@ -1288,10 +1177,8 @@ func movement_input()->Vector2:
 	return local if local.length_squared()>0.0 or touch_id>=0 else gamepad.move_vector()
 
 func movement_world(v:Vector2)->Vector3:
-	if night_district and top_down:
-		return NightDistrictCamera.screen_to_ground(v,night_low_angle)
 	var flat:=Vector3(v.x,0,v.y)
-	return flat if top_down else Basis(Vector3.UP,yaw)*flat
+	return Basis(Vector3.UP,yaw)*flat
 
 func _process(dt: float) -> void:
 	if chapter_transfer_active:
@@ -1319,10 +1206,7 @@ func _process(dt: float) -> void:
 		return
 	var pad_aim:=gamepad.aim_vector()
 	if pad_aim.length_squared()>0.0 and look_id<0 and shoot_touch<0 and not aim_desktop:
-		if top_down:
-			yaw=NightDistrictCamera.aim_yaw(pad_aim,night_low_angle) if night_district else atan2(-pad_aim.x,-pad_aim.y)
-		else:
-			aim(pad_aim*minf(dt,0.05)*590.0)
+		aim(pad_aim*minf(dt,0.05)*590.0)
 	var v:=movement_input()
 	update_speed_boost(dt)
 	var dashing:=player_dash.step(self,dt)
@@ -1349,11 +1233,7 @@ func _process(dt: float) -> void:
 	muzzle_sprite.tick(dt)
 	advance_shots(dt)
 	advance_arsenal_burst(dt)
-	var twin_fire:bool=top_down and top_controls.engaged and look_id>=0
-	if arsenal_twin_pending and twin_fire and fire_cd<=0.0 and burst_left==0:
-		arsenal_twin_pending=false
-		fire()
-	var firing:=shoot_mouse or shoot_touch>=0 or twin_fire or gamepad.trigger
+	var firing:=shoot_mouse or shoot_touch>=0 or gamepad.trigger
 	if gamepad.pending and fire_cd<=0.0 and burst_left==0:
 		gamepad.pending=false
 		fire()
@@ -1368,7 +1248,7 @@ func _process(dt: float) -> void:
 		if flame_sound.playing:
 			flame_sound.stop()
 		flame_fuel_clock=0.0
-	if firing and (hold_fire_allowed() or (twin_fire and not Arsenal.CATALOG.has(special_weapon))) and special_weapon!="flame" and fire_cd<=0.0:
+	if firing and hold_fire_allowed() and special_weapon!="flame" and fire_cd<=0.0:
 		fire()
 	if is_instance_valid(minigun_rotor) and special_weapon=="minigun" and fire_cd>0.0:
 		minigun_rotor.rotation.z+=dt*17.0
@@ -1624,7 +1504,7 @@ func stream_flamethrower(dt:float)->void:
 	var muzzle:=player.position+Basis(Vector3.UP,yaw)*Vector3(0.43,1.03,-0.83)
 	var center:=get_viewport().get_visible_rect().size*0.5
 	var sight:=camera.project_ray_normal(center)
-	var heading:Vector3=top_heading() if top_down else ((camera.position+sight*7.6)-muzzle).normalized()
+	var heading:Vector3=((camera.position+sight*7.6)-muzzle).normalized()
 	fx.flame(dt,muzzle,heading)
 	if not flame_sound.playing:
 		flame_sound.play()
@@ -1643,7 +1523,6 @@ func stream_flamethrower(dt:float)->void:
 func cancel_arsenal_fire()->void:
 	burst_left=0
 	burst_delay=0.0
-	arsenal_twin_pending=false
 	if Arsenal.CATALOG.has(special_weapon):
 		pending_touch_shot=false
 
@@ -1770,8 +1649,6 @@ func launch_shot(muzzle: Vector3, rifle_shot: bool, mode: String="") -> void:
 		direction=sight
 	else:
 		direction=(aim+sight*0.28-muzzle).normalized()
-	if top_down:
-		direction=top_heading()
 	var node:=Node3D.new()
 	add_child(node)
 	node.position=muzzle
@@ -2741,7 +2618,7 @@ func refresh_night_ammo_labels()->void:
 		var half_w:=center.distance_to(camera.unproject_position(at+right*half_world.x))+3.0
 		var half_h:=center.distance_to(camera.unproject_position(at+up*half_world.y))+3.0
 		# Give stacked overhead hints breathing room in dense fights without changing pickup positions.
-		var half:=Vector2(half_w,half_h)+(Vector2(0.0,4.0)*(viewport_rect.size.y/540.0) if top_down else Vector2.ZERO)
+		var half:=Vector2(half_w,half_h)
 		var rect:=Rect2(center-half,half*2.0)
 		candidates.append({"label":label,"rect":rect,"distance":camera.global_position.distance_squared_to(at)})
 	# The nearest crate wins a visual clash. A hidden label only counts once
@@ -2902,7 +2779,7 @@ func request_chapter_travel()->bool:
 	chapter_transfer_clock=0.0
 	reset_controls()
 	chapter_button.hide()
-	chapter_transfer_caption.text="CHAPTER TRAVEL   /   NIGHT" if day_chapter_active else "CHAPTER TRAVEL   /   DAY"
+	chapter_transfer_caption.text="CHAPTER TRAVEL   /   NIGHT"
 	chapter_title.text="MERCER SQUARE" if day_chapter_active else "SUNLINE COAST"
 	chapter_curtain.show()
 	return true
@@ -2989,15 +2866,11 @@ func commit_chapter_travel()->void:
 		wave_actors=[]
 		day_chapter_active=true
 		set_meta(&"chapter_id","sunline_coast")
-		chapter_daylight=CHAPTER_DAYLIGHT.install(self,chapter_world,true)
 		player.position=Vector3(0,0,66)
 		yaw=PI
 		pitch=0
 		chapter_arrivals+=1
 	else:
-		if is_instance_valid(chapter_daylight):
-			chapter_daylight.uninstall()
-		chapter_daylight=null
 		chapter_day_fx.end_flame()
 		chapter_day_fx.hide()
 		chapter_day_fx.process_mode=Node.PROCESS_MODE_DISABLED

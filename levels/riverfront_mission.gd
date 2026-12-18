@@ -73,7 +73,7 @@ func update_prompt() -> void:
 		var anchor := target()
 		var offset := anchor - start
 		var facing := Basis(Vector3.UP, game.yaw) * Vector3.FORWARD
-		if offset.length() <= 2.65 and (game.top_down or offset.length_squared() < 0.07 or facing.dot(offset.normalized()) >= 0.45) and not game.camera.is_position_behind(anchor):
+		if offset.length() <= 2.65 and (offset.length_squared() < 0.07 or facing.dot(offset.normalized()) >= 0.45) and not game.camera.is_position_behind(anchor):
 			var clear := true
 			for wall: AABB in game.map_boxes:
 				if wall.intersects_segment(start, anchor) != null:
