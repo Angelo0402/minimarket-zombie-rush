@@ -263,3 +263,7 @@ Angelo requested a joint plan and six Astra seats. Six Astra 6.2 specialists rev
 
 ## Co-op scope correction — public online lobby (PLAN)
 Angelo clarified in the call that the target is a public lobby across different Wi-Fi networks. Public rooms are an in-game feature, not permission to publish the repository or deploy anything. Supersedes LAN as a player-facing requirement. See [the updated plan](docs/COOP_PLAN.md). Muse's proposed first task remains an isolated two-player prototype, now with an online-hosted session interface in mind. Dot owns verification across two separate networks. No paid services, deployment, or runtime changes authorized or made in this planning correction.
+
+
+## Angelo correction — pre-match wardrobe and lobby (PLAN)
+[Updated co-op brief](docs/COOP_PLAN.md#priority-3d-waiting-lobby-and-wardrobe-before-the-match). The outfit and hair picker belongs in the two-character 3D waiting lobby before Ready, not a location trigger on the map. Priority is a Godot preview in a test scene while Muse independently prepares room/seats/Ready and the shared cosmetic IDs. No purchase, publish, network deployment or campaign edit. This handoff is proposed work; Muse has not acknowledged it.
