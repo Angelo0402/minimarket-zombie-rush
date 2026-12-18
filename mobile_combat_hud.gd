@@ -24,7 +24,6 @@ var next_wave_seconds:=0
 var rifle_pickup_notice:=false
 var polish_visible:=false
 var polish_paused:=false
-
 func _ready() -> void:
 	process_mode=Node.PROCESS_MODE_ALWAYS
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -102,6 +101,7 @@ func pixel_box(r:Rect2,fill:Color)->void:
 	hull.append(hull[0])
 	draw_polyline(hull,Color("#081427"),5,false)
 	draw_polyline(hull,Color("#aebdce"),2,false)
+	draw_line(p+Vector2(8,3),Vector2(q.x-8,p.y+3),Color(1,1,1,0.35),2.0)
 
 func pixel_heart(pos:Vector2)->void:
 	const ROWS:Array[String]=["..OO..OO..",".ORROORRO.","ORhRRRRRRO","ORRRRRRRRO",".ODRRRRDO.","..ODRRDO..","...ODDO...","....OO...."]
@@ -163,9 +163,11 @@ func _draw() -> void:
 	draw_circle(cp+Vector2(8,0),8,Color("#1d1424"))
 	draw_circle(cp+Vector2(8,0),6,COIN)
 	draw_arc(cp+Vector2(8,0),4,0,TAU,12,Color("#a36c33"),1,false)
-	outlined(font,cp+Vector2(23,7),str(maxi(0,coins)),21,COIN)
+	var cash_text:=str(maxi(0,coins))
+	outlined(font,cp+Vector2(23,9),cash_text,26,COIN)
 	if critical:
-		outlined(font,hp+Vector2(99,73),"LOW HEALTH",18,CRITICAL)
+		var cash_end:=cp.x+23.0+font.get_string_size(cash_text,HORIZONTAL_ALIGNMENT_LEFT,-1,26).x
+		outlined(font,Vector2(maxf(hp.x+120.0,cash_end+15.0),hp.y+75.0),"LOW HEALTH",20,CRITICAL)
 
 	var nth:=str(maxi(1,wave))
 	digits(nth,Vector2(floorf(size.x*0.5-digit_width(nth.length(),8)*0.5),22),8,INK)
@@ -184,8 +186,8 @@ func _draw() -> void:
 	digits(rem,ammo+Vector2(176-digit_width(rem.length(),5),10),5,ammo_tint)
 	var status:="LOW FUEL" if warning=="LOW AMMO" and weapon=="FLAMETHROWER" else warning
 	var s:=weapon if status.is_empty() else weapon+" / "+status
-	var width:=font.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x
-	outlined(font,Vector2(ammo.x+188-width,80),s,17,ammo_tint if not status.is_empty() else grade)
+	var width:=font.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,20).x
+	outlined(font,Vector2(ammo.x+188-width,82),s,20,ammo_tint if not status.is_empty() else grade)
 	if width<=240.0:
 		# Keep the compact drawing of the equipped weapon and rarity under ammo.
 		draw_set_transform(Vector2(ammo.x+181-width-35,68),0.0,Vector2.ONE*0.55)

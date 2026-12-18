@@ -23,6 +23,8 @@ const GUN_POLYGONS:Dictionary={
 var game:Node3D
 var arc_button:Button
 var night_grade:ColorRect
+var hd_panel:StyleBoxFlat
+var hd_arc_panel:StyleBoxFlat
 var appearance:Array=[]
 var score:int
 var streak:int
@@ -51,6 +53,8 @@ static func attach(g:Node3D)->Control:
 	return layer
 
 func configure(g:Node3D)->void:
+	hd_panel=_panel_style(PLATE)
+	hd_arc_panel=_panel_style(Color("#13252dd9"))
 	game=g
 	name="NightDistrictHUD"
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -166,10 +170,26 @@ func word(value:String,x:float,y:float,pt:int,tint:Color=INK,align:float=0.0)->v
 	draw_string_outline(font,point,value,HORIZONTAL_ALIGNMENT_LEFT,-1,pt,5,SHADOW)
 	draw_string(font,point,value,HORIZONTAL_ALIGNMENT_LEFT,-1,pt,tint)
 
+func _panel_style(fill:Color)->StyleBoxFlat:
+	var style:=StyleBoxFlat.new()
+	style.bg_color=fill
+	style.border_color=Color("#9fd8e883")
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(9)
+	style.shadow_color=Color(0,0,0,0.30)
+	style.shadow_size=3
+	style.shadow_offset=Vector2(0,2)
+	return style
+
 func rect_border(r:Rect2,fill:Color=PLATE)->void:
-	draw_rect(r,fill)
-	draw_line(r.position,r.position+Vector2(r.size.x,0),UI_BORDER,2.0)
-	draw_line(r.end-Vector2(r.size.x,0),r.end,Color("#81a1a03c"),1.0)
+	var style:StyleBoxFlat=hd_panel if fill==PLATE else hd_arc_panel if fill==Color("#13252dd9") else null
+	if style!=null:
+		draw_style_box(style,r)
+		draw_line(r.position+Vector2(8,3),r.position+Vector2(r.size.x-8,3),Color("#ffffff30"),1.0)
+	else:
+		draw_rect(r,fill)
+		draw_line(r.position,r.position+Vector2(r.size.x,0),UI_BORDER,2.0)
+		draw_line(r.end-Vector2(r.size.x,0),r.end,Color("#81a1a03c"),1.0)
 
 func poly(at:Vector2,points:Array,tint:Color,factor:float=1.0)->void:
 	var result:=PackedVector2Array()
@@ -235,7 +255,7 @@ func _draw()->void:
 	var left:=safe
 	var top:=29.0
 	coin(Vector2(left,top+1))
-	word(digits(cash),left+31,top+22,30,MONEY_COLOR)
+	word(digits(cash),left+31,top+22,32,MONEY_COLOR)
 	for j in 5:
 		heart(Vector2(left+float(j)*35.0,top+43),clampf((float(hp)-float(j)*20.0)/20.0,0.0,1.0))
 	word("%d HP"%hp,left+184,top+61,19,INK)
@@ -264,7 +284,7 @@ func _draw()->void:
 		var progress:=Rect2(center-37,top+71,74,3)
 		draw_rect(progress,SHADOW)
 		draw_rect(Rect2(progress.position,Vector2(progress.size.x*streak_band/17.0,progress.size.y)),COMBO_COLOR)
-	word("WAVE  %d   /   %02d LEFT"%[wave_number,live_count],center,top+96,16,TEXT_DIM,0.5)
+	word("WAVE  %d   /   %02d LEFT"%[wave_number,live_count],center,top+96,18,TEXT_DIM,0.5)
 	# Gear panel lives clear of the default left thumb rest at x122.
 	var gear:=Rect2(maxf(216,left),size.y-144,206,112)
 	rect_border(gear)
