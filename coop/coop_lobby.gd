@@ -26,6 +26,9 @@ var status_label: Label
 var seats_label: Label
 var timer_label: Label
 var avatars: Array = []
+var map_loading := false
+var map_ready_seen := false
+var drop_mode := "" # "" | "client" | "host" (test driver)
 
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -37,6 +40,8 @@ func _ready() -> void:
 			lobby_seconds = float(arg.trim_prefix("--lobby-seconds="))
 		elif arg.begins_with("--prep-seconds="):
 			prep_seconds = float(arg.trim_prefix("--prep-seconds="))
+		elif arg.begins_with("--drop="):
+			drop_mode = arg.trim_prefix("--drop=")
 	session = Session.new(lobby_seconds, prep_seconds)
 	_build_room()
 	if role == "host":
@@ -49,6 +54,7 @@ func _ready() -> void:
 			_finish({"ok": false, "error": "create_server %d" % err})
 			return
 		multiplayer.multiplayer_peer = peer
+		multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	elif role == "client":
 		my_character = "hero_b"
 		my_preset = 2
@@ -61,10 +67,54 @@ func _ready() -> void:
 			return
 		multiplayer.multiplayer_peer = peer
 		multiplayer.connected_to_server.connect(_on_connected)
+		multiplayer.server_disconnected.connect(_on_server_disconnected)
 		multiplayer.connection_failed.connect(func() -> void: print("COOP client connection_failed"))
 	else:
 		_capture()
 	_refresh()
+
+func _on_peer_disconnected(peer_id: int) -> void:
+	print("COOP host peer_disconnected id=", peer_id, " phase=", session.phase)
+	session.leave(peer_id)
+	_broadcast()
+
+func _on_server_disconnected() -> void:
+	print("COOP client server_disconnected phase=", session.phase)
+	session.host_left()
+	_finish({"ok": true, "role": role, "phase": session.phase,
+		"abort_reason": session.abort_reason, "seats": session.seats})
+
+## Loaded only when the real map scene is threaded-loaded, instantiated
+## and has rendered physics frames (coop_map.map_ready). No timer guess.
+func _load_map_then_loaded() -> void:
+	if map_loading:
+		return
+	map_loading = true
+	if drop_mode == role:
+		await get_tree().create_timer(0.3).timeout
+		print("COOP ", role, " dropping during loading (test)")
+		_finish({"ok": true, "role": role, "dropped": true, "phase": session.phase})
+		return
+	var err := ResourceLoader.load_threaded_request("res://coop/coop_map.tscn")
+	if err != OK:
+		_finish({"ok": false, "error": "load_threaded_request %d" % err})
+		return
+	while ResourceLoader.load_threaded_get_status("res://coop/coop_map.tscn") == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		await get_tree().process_frame
+	var packed: PackedScene = ResourceLoader.load_threaded_get("res://coop/coop_map.tscn")
+	if packed == null:
+		_finish({"ok": false, "error": "map packed null"})
+		return
+	var map: Node = packed.instantiate()
+	add_child(map)
+	await map.map_ready
+	map_ready_seen = true
+	print("COOP ", role, " map_ready -> Loaded")
+	if role == "host":
+		session.mark_loaded(1)
+		_broadcast()
+	else:
+		rpc_id(1, "rpc_loaded")
 
 func _on_connected() -> void:
 	print("COOP client connected id=", multiplayer.get_unique_id())
@@ -123,19 +173,21 @@ func _process(delta: float) -> void:
 			_broadcast()
 		if session.phase == "loading" and not sent_loaded:
 			sent_loaded = true
-			await get_tree().create_timer(0.4).timeout
-			session.mark_loaded(1)
-			_broadcast()
+			_load_map_then_loaded()
 	else:
 		if sent_join and not sent_ready and not session.seat_of(multiplayer.get_unique_id()).is_empty():
 			sent_ready = true
 			rpc_id(1, "rpc_ready", true)
 		if session.phase == "loading" and not sent_loaded:
 			sent_loaded = true
-			await get_tree().create_timer(0.4).timeout
-			rpc_id(1, "rpc_loaded")
+			_load_map_then_loaded()
+	if session.phase == "aborted":
+		_finish({"ok": true, "role": role, "phase": session.phase,
+			"abort_reason": session.abort_reason, "seats": session.seats,
+			"map_ready": map_ready_seen})
 	if session.phase == "prep":
 		_finish({"ok": true, "role": role, "phase": session.phase,
+			"map_ready": map_ready_seen,
 			"start_reason": session.start_reason, "seats": session.seats,
 			"prep_left": session.prep_left, "lobby_left": session.lobby_left})
 	_refresh()
@@ -221,7 +273,7 @@ func _refresh() -> void:
 	if session.phase == "lobby":
 		timer_label.text = "Lobby %ds  •  Wardrobe before Ready" % int(ceil(session.lobby_left))
 	elif session.phase == "loading":
-		timer_label.text = "LOADING..."
+		timer_label.text = "LOADING MAP... %ds" % int(ceil(session.loading_left))
 	elif session.phase == "prep":
 		timer_label.text = "PREP %ds  •  get ready" % int(ceil(session.prep_left))
 	else:

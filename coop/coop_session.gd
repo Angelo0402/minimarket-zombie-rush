@@ -12,6 +12,7 @@ const MIN_PLAYERS := 2
 const PRESETS_PER_CHARACTER := 5
 const LOBBY_SECONDS := 60.0
 const PREP_SECONDS := 60.0
+const LOADING_SECONDS := 30.0
 # IDs only over the wire; art/presets are Dot's track. Same skeleton/stats.
 const CHARACTERS: Array[String] = ["hero_a", "hero_b", "hero_c", "hero_d"]
 
@@ -22,6 +23,8 @@ var lobby_left := LOBBY_SECONDS
 var prep_left := PREP_SECONDS
 var seats: Array = [] # {peer:int, character:String, preset:int, ready:bool, loaded:bool}
 var start_reason := "" # "all_ready" | "lobby_timeout"
+var abort_reason := "" # "host_left" | "not_enough_players" | "loading_timeout"
+var loading_left := LOADING_SECONDS
 
 func _init(p_lobby_seconds := LOBBY_SECONDS, p_prep_seconds := PREP_SECONDS) -> void:
 	lobby_seconds = p_lobby_seconds
@@ -73,7 +76,28 @@ func leave(peer: int) -> void:
 	for i in seats.size():
 		if int(seats[i]["peer"]) == peer:
 			seats.remove_at(i)
+			break
+	if phase == "loading":
+		_resolve_loading()
+	elif phase == "lobby":
+		_maybe_start_early()
+
+## Host gone: nobody starts, nobody hangs. Terminal for this session.
+func host_left() -> void:
+	if phase != "in_match":
+		phase = "aborted"
+		abort_reason = "host_left"
+
+func _resolve_loading() -> void:
+	if seats.size() < MIN_PLAYERS:
+		phase = "aborted"
+		abort_reason = "not_enough_players"
+		return
+	for s in seats:
+		if not bool(s["loaded"]):
 			return
+	phase = "prep"
+	prep_left = prep_seconds
 
 ## Wardrobe is before Ready: a Ready seat's look is locked for loading.
 func set_look(peer: int, character: String, preset: int) -> String:
@@ -111,6 +135,7 @@ func _maybe_start_early() -> void:
 
 func _start_loading(reason: String) -> void:
 	phase = "loading"
+	loading_left = LOADING_SECONDS
 	start_reason = reason
 	for s in seats:
 		s["loaded"] = false
@@ -122,11 +147,7 @@ func mark_loaded(peer: int) -> String:
 	if s.is_empty():
 		return "not_seated"
 	s["loaded"] = true
-	for other in seats:
-		if not bool(other["loaded"]):
-			return ""
-	phase = "prep"
-	prep_left = prep_seconds
+	_resolve_loading()
 	return ""
 
 ## Host ticks timers. Lobby clock and prep clock are separate by design.
@@ -140,6 +161,16 @@ func tick(delta: float) -> void:
 				# Never launch alone. Undefined by Angelo: reset the lobby
 				# clock and keep waiting (noted in HANDOFF).
 				lobby_left = lobby_seconds
+	elif phase == "loading":
+		loading_left = maxf(0.0, loading_left - delta)
+		if loading_left <= 0.0:
+			# Drop whoever never finished loading; start only if >=2 loaded.
+			seats = seats.filter(func(s): return bool(s["loaded"]))
+			if seats.size() >= MIN_PLAYERS:
+				_resolve_loading()
+			else:
+				phase = "aborted"
+				abort_reason = "loading_timeout"
 	elif phase == "prep":
 		prep_left = maxf(0.0, prep_left - delta)
 		if prep_left <= 0.0:
@@ -152,6 +183,8 @@ func snapshot() -> Dictionary:
 		"start_reason": start_reason,
 		"lobby_left": lobby_left,
 		"prep_left": prep_left,
+		"abort_reason": abort_reason,
+		"loading_left": loading_left,
 		"seats": seats.duplicate(true),
 	}
 
@@ -160,4 +193,6 @@ func apply_snapshot(data: Dictionary) -> void:
 	start_reason = String(data.get("start_reason", ""))
 	lobby_left = float(data.get("lobby_left", lobby_seconds))
 	prep_left = float(data.get("prep_left", prep_seconds))
+	abort_reason = String(data.get("abort_reason", ""))
+	loading_left = float(data.get("loading_left", LOADING_SECONDS))
 	seats = (data.get("seats", []) as Array).duplicate(true)
