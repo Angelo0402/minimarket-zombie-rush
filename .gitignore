@@ -1,0 +1,32 @@
+# Generated Godot/editor caches (retain tracked .uid and .import sidecars).
+.godot/
+.import/
+.mono/
+export_credentials.cfg
+*.apk
+*.aab
+*.apks
+*.idsig
+*.pck
+exports/
+builds/
+android/build/
+# Signing materials and local configuration; never stage these, even privately.
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+*.key
+.env
+.env.*
+local.properties
+debug.keystore
+release.keystore
+# Per-user editor/generated artifacts.
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+__pycache__/
+*.log
