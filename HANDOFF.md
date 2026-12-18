@@ -267,3 +267,7 @@ Angelo clarified in the call that the target is a public lobby across different 
 
 ## Angelo correction — pre-match wardrobe and lobby (PLAN)
 [Updated co-op brief](docs/COOP_PLAN.md#priority-3d-waiting-lobby-and-wardrobe-before-the-match). The outfit and hair picker belongs in the two-character 3D waiting lobby before Ready, not a location trigger on the map. Priority is a Godot preview in a test scene while Muse independently prepares room/seats/Ready and the shared cosmetic IDs. No purchase, publish, network deployment or campaign edit. This handoff is proposed work; Muse has not acknowledged it.
+
+
+## Co-op interview rules — superseding draft
+[Angelo's confirmed rules](docs/COOP_PLAN.md#angelos-co-op-interview-confirmed-rules) amend the wardrobe handoff: customize before Ready, load the world, then give both players 60 seconds in-world. Outfits persist and ordinary area crossings do not flip the sky. Individual last-hit cash, no physical coin, rare shared Max Ammo with both notified, five-second revive and team wipe ends run. Gameplay rules follow after the standalone lobby proof; no runtime changes in this commit.
