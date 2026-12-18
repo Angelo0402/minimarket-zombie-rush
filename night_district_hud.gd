@@ -7,7 +7,10 @@ const SHADOW:=Color("#0c141adb")
 const PLATE:=Color("#111a20ae")
 const MONEY_COLOR:=Color("#f3d263")
 const HEALTH_COLOR:=Color("#70d688")
-const HEALTH_SHADE:=Color("#408c5b")
+const HEART_FILL:=Color("#ff686d")
+const HEART_TRACK:=Color("#53232e")
+const XP_COLOR:=Color("#f3c875")
+const POWER_COLOR:=Color("#a5ffee")
 const COMBO_COLOR:=Color("#ff6968")
 const ARC_COLOR:=Color("#97e6ff")
 const UI_BORDER:=Color("#71817f58")
@@ -19,6 +22,7 @@ const GUN_POLYGONS:Dictionary={
 }
 var game:Node3D
 var arc_button:Button
+var night_grade:ColorRect
 var appearance:Array=[]
 var score:int
 var streak:int
@@ -26,6 +30,10 @@ var streak_band:int
 var arc_charge:int
 var arc_limit:int
 var hp:int
+var speed_left_seconds:int
+var speed_fraction:int
+var rapid_active:bool
+var xp_status:Dictionary={}
 var cash:int
 var ammo_count:int
 var live_count:int
@@ -49,6 +57,8 @@ func configure(g:Node3D)->void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if is_instance_valid(g.mobile_combat_hud):
 		g.mobile_combat_hud.hide()
+	if is_instance_valid(g.speed_label):
+		g.speed_label.modulate.a=0.0
 	if is_instance_valid(g.hint):
 		g.hint.hide()
 	if is_instance_valid(g.banner):
@@ -57,6 +67,26 @@ func configure(g:Node3D)->void:
 	for control in [g.throw_button,g.switch_button,g.player_dash.button]:
 		if is_instance_valid(control):
 			control.modulate.a=0.0
+	# One low-opacity procedural pass; no screen read, no input interception.
+	night_grade=ColorRect.new()
+	night_grade.name="TopDownNightGrade"
+	night_grade.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	night_grade.show_behind_parent=true
+	var fade:=Shader.new()
+	fade.code="""shader_type canvas_item;
+render_mode unshaded;
+void fragment() {
+	vec2 point = abs(UV - vec2(0.5)) * 2.0;
+	float edge = smoothstep(0.46,1.32,length(point * vec2(0.94,0.82)));
+	vec3 warm_edge = mix(vec3(0.17,0.095,0.060),vec3(0.031,0.027,0.043),edge);
+	COLOR = vec4(warm_edge,edge * 0.15);
+}
+"""
+	var paint:=ShaderMaterial.new()
+	paint.shader=fade
+	night_grade.material=paint
+	add_child(night_grade)
+	night_grade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	arc_button=Button.new()
 	arc_button.name="ArcDischarge"
 	arc_button.focus_mode=Control.FOCUS_NONE
@@ -91,6 +121,10 @@ func _process(_dt:float)->void:
 	arc_charge=int(mode.charge) if is_instance_valid(mode) else 0
 	arc_limit=int(mode.max_charge) if is_instance_valid(mode) else 0
 	hp=game.health
+	speed_left_seconds=ceili(game.speed_boost_left)
+	speed_fraction=clampi(ceili(game.speed_boost_left*24.0/game.SPEED_BOOST_SECONDS),0,24)
+	rapid_active=game.upgrades.has("rapid")
+	xp_status=game.call("weapon_xp_status") if game.has_method("weapon_xp_status") else {}
 	cash=game.money
 	ammo_count=game.ammo
 	live_count=game.wave_actors.size()+game.wave_queue.size()
@@ -108,9 +142,10 @@ func _process(_dt:float)->void:
 			next_arms.append(String(key))
 	other_arms=next_arms
 	hidden_by_mode=game.changing_map or game.intro_playing
+	night_grade.visible=game.top_down and not hidden_by_mode
 	arc_button.visible=not hidden_by_mode
 	arc_button.disabled=arc_charge<=0 or hp<=0
-	var snapshot:Array=[score,streak,streak_band,arc_charge,arc_limit,hp,cash,ammo_count,live_count,wave_number,grenade_count,dash_fraction,weapon,other_arms,hidden_by_mode,game.switch_button.visible]
+	var snapshot:Array=[score,streak,streak_band,arc_charge,arc_limit,hp,cash,ammo_count,live_count,wave_number,grenade_count,dash_fraction,speed_left_seconds,speed_fraction,rapid_active,xp_status,weapon,other_arms,hidden_by_mode,game.switch_button.visible]
 	if snapshot!=appearance:
 		appearance=snapshot
 		queue_redraw()
@@ -147,11 +182,25 @@ func gun(at:Vector2,key:String,scale_value:float=1.0,tint:Color=INK)->void:
 	poly(at+Vector2(2,3),GUN_POLYGONS[family],SHADOW,scale_value)
 	poly(at,GUN_POLYGONS[family],tint,scale_value)
 
-func heart(at:Vector2)->void:
+func heart(at:Vector2, fill:float)->void:
 	var points:=[Vector2(0,3),Vector2(4,0),Vector2(10,0),Vector2(14,4),Vector2(18,0),Vector2(24,0),Vector2(28,4),Vector2(28,11),Vector2(14,24),Vector2(0,11)]
 	poly(at+Vector2(1,3),points,SHADOW)
-	poly(at,points,HEALTH_COLOR)
-	draw_line(at+Vector2(3,6),at+Vector2(8,3),Color("#c4f6d2"),2)
+	poly(at,points,HEART_TRACK)
+	if fill<=0.0:
+		return
+	var clip_x:=28.0*clampf(fill,0.0,1.0)
+	var clipped:Array[Vector2]=[]
+	for i in points.size():
+		var a:Vector2=points[i]
+		var b:Vector2=points[(i+1)%points.size()]
+		if a.x<clip_x:
+			clipped.append(a)
+		if (a.x<clip_x)!=(b.x<clip_x):
+			clipped.append(a.lerp(b,(clip_x-a.x)/(b.x-a.x)))
+	if clipped.size()>=3:
+		poly(at,clipped,HEART_FILL)
+	if fill>=0.29:
+		draw_line(at+Vector2(3,6),at+Vector2(8,3),Color("#ffd4d3"),1.5)
 
 func coin(at:Vector2)->void:
 	var points:=[Vector2(5,0),Vector2(15,0),Vector2(20,5),Vector2(20,15),Vector2(15,20),Vector2(5,20),Vector2(0,15),Vector2(0,5)]
@@ -187,29 +236,53 @@ func _draw()->void:
 	var top:=29.0
 	coin(Vector2(left,top+1))
 	word(digits(cash),left+31,top+22,30,MONEY_COLOR)
-	heart(Vector2(left-3,top+42))
-	var health_bar:=Rect2(left+31,top+44,188,15)
-	draw_rect(health_bar.grow(2.0),SHADOW)
-	draw_rect(health_bar,Color("#1e3528"))
-	if hp>0:
-		draw_rect(Rect2(health_bar.position, Vector2(health_bar.size.x*float(clampi(hp,0,100))/100.0,health_bar.size.y)),HEALTH_COLOR)
-		draw_line(health_bar.position+Vector2(0,14),health_bar.position+Vector2(health_bar.size.x*hp/100.0,14),HEALTH_SHADE,3.0)
-	word(str(hp),left+223,top+59,20,INK)
+	for j in 5:
+		heart(Vector2(left+float(j)*35.0,top+43),clampf((float(hp)-float(j)*20.0)/20.0,0.0,1.0))
+	word("%d HP"%hp,left+184,top+61,19,INK)
+	var power_y:=top+142
+	# Follow the existing START button, never modify its layout or input hitbox.
+	if is_instance_valid(game.pause_panel) and is_instance_valid(game.pause_panel.start_button):
+		power_y=maxf(power_y,action_bounds(game.pause_panel.start_button).end.y+10.0)
+	if speed_left_seconds>0:
+		var chip:=Rect2(left,power_y,163,35)
+		rect_border(chip,Color("#0f312fc9"))
+		bolt(chip.position+Vector2(8,7),POWER_COLOR,0.54)
+		word("SPEED  %d s"%speed_left_seconds,chip.position.x+31,chip.position.y+22,16,POWER_COLOR)
+		draw_rect(Rect2(chip.position+Vector2(8,29),Vector2(147,3)),Color("#294743"))
+		draw_rect(Rect2(chip.position+Vector2(8,29),Vector2(147.0*speed_fraction/24.0,3)),POWER_COLOR)
+		power_y+=42
+	if rapid_active:
+		var chip:=Rect2(left,power_y,163,30)
+		rect_border(chip,Color("#122630d9"))
+		bolt(chip.position+Vector2(8,6),ARC_COLOR,0.55)
+		word("RAPID FIRE",chip.position.x+31,chip.position.y+21,15,ARC_COLOR)
 	var center:=size.x*0.5
-	word(digits(score),center,top+27,48,INK,0.5)
-	word("%dx"%streak if streak>0 else "0x",center,top+59,29,COMBO_COLOR if streak>0 else TEXT_DIM,0.5)
+	var score_text:=digits(score)
+	word(score_text,center,top+32,mini(61,floori(550.0/float(maxi(1,score_text.length())))),INK,0.5)
+	word("%dx"%streak if streak>0 else "0x",center,top+65,33,COMBO_COLOR if streak>0 else TEXT_DIM,0.5)
 	if streak>0:
-		var progress:=Rect2(center-37,top+65,74,3)
+		var progress:=Rect2(center-37,top+71,74,3)
 		draw_rect(progress,SHADOW)
 		draw_rect(Rect2(progress.position,Vector2(progress.size.x*streak_band/17.0,progress.size.y)),COMBO_COLOR)
-	word("WAVE  %d   /   %02d LEFT"%[wave_number,live_count],center,top+91,16,TEXT_DIM,0.5)
+	word("WAVE  %d   /   %02d LEFT"%[wave_number,live_count],center,top+96,16,TEXT_DIM,0.5)
 	# Gear panel lives clear of the default left thumb rest at x122.
-	var gear:=Rect2(maxf(216,left),size.y-126,169,94)
+	var gear:=Rect2(maxf(216,left),size.y-144,206,112)
 	rect_border(gear)
 	gun(gear.position+Vector2(13,18),weapon,1.25)
 	word(str(ammo_count),gear.end.x-12,gear.position.y+41,39,INK if ammo_count>0 else COMBO_COLOR,1.0)
 	word(weapon.replace("_"," ").to_upper(),gear.position.x+13,gear.position.y+59,15,TEXT_DIM)
-	var slot:=Vector2(gear.position.x+14,gear.position.y+72)
+	if not xp_status.is_empty():
+		var level:=int(xp_status.get("level",1))
+		var earned:=int(xp_status.get("xp",0))
+		var goal:=int(xp_status.get("needed",xp_status.get("goal",0)))
+		var at_max:=bool(xp_status.get("maxed",goal<=0))
+		var fraction:=1.0 if at_max else clampf(float(earned)/float(maxi(goal,1)),0.0,1.0)
+		word("LVL %d"%level,gear.position.x+13,gear.position.y+80,15,XP_COLOR)
+		word("MAX LVL" if at_max else "%d / %d XP"%[earned,goal],gear.end.x-12,gear.position.y+80,14,XP_COLOR,1.0)
+		var xp_track:=Rect2(gear.position+Vector2(13,88),Vector2(180,6))
+		draw_rect(xp_track,Color("#453c2d"))
+		draw_rect(Rect2(xp_track.position,Vector2(xp_track.size.x*fraction,xp_track.size.y)),XP_COLOR)
+	var slot:=Vector2(gear.position.x+14,gear.position.y+(99.0 if not xp_status.is_empty() else 75.0))
 	for key:String in other_arms:
 		gun(slot,key,0.63,NEXT_DIM)
 		slot.x+=42.0

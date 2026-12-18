@@ -1,4 +1,32 @@
-# Dot ↔ Muse | v0.50 Separate Chapters | PRUEBA
+# Dot ↔ Muse | v0.51 Night Arcade Feel | PRUEBA
+
+**2026-12-17 (ET)** · Dot candidate on `dot/chapter-lighting`; previous GitHub head `d4a40879bbfe3725c77deb0e6ec5bc38d1a29766` (v0.50). Use `git log -1 --format='%H %s'` for the exact commit under test. Source seal SHA-256: `c895825823a5804385dda525c8a5205f0b258dc6805c3e4682f5397ea2cb10d7`. No new APK or physical Android FPS measurement for v0.51.
+
+## Round v0.51: Night District combat presentation
+- Several valid spawn sectors now alternate to discourage a single predictable lane. Surges keep the existing 72-enemy campaign budget, concurrent cap of 16 and elite milestones 20/40/60; blocked sites are retried rather than forcing an unsafe spawn.
+- Readable hit poses without a white flash, brief contact feedback, capped persistent blood marks, score and coin cues support the existing fight. No player input is paused for effects.
+- The Night HUD shows per-weapon, run-scoped mastery to level 6. A valid weapon-sourced defeat credits once to the weapon that actually dealt the lethal hit, even after weapon switching; mastery is a display metric, not a damage upgrade. The active run keeps progression across transitions; starting a fresh run resets it.
+
+### Current evidence
+Owner-only Library links may require the owner's session; no public download or new sharing permissions are implied.
+- [v51 uninterrupted native Godot gameplay — PRUEBA](https://chatgpt.com/library?file_id=libfile_4fd6609d3288819194991eac60f18ee8&account_id=personal). 30.000 seconds in desktop Godot, continuous native viewport capture driven by automated touch. In this run: 28 kills, $205, pistol mastery level 6, 27 retained blood marks, 16 peak active zombies, 28 HP damage and 86 move/fire events. The GIF playback FPS is not Android performance and the clip contains no audio.
+- [v51 native Godot screenshot — PRUEBA](https://chatgpt.com/library?file_id=libfile_91d2e01bffe88191854e45c15acc2d80&account_id=personal).
+- Checks on the sealed source: `tests/test_arcade_weapon_xp.gd`, `tests/v51_native_weapon_xp.gd`, and `tests/v51_pressure_trace.gd` passed after Godot 4.8 import. Run each with `godot --headless --path . --fixed-fps 60 --script res://tests/<name>.gd`. The night trace keeps all three elite milestones and the enemy cap.
+
+### Next independent Muse task
+Stay on `muse/v49-android-baseline`; v0.49 repository read access was reported. The first Muse branch push and any hosted runtime or approved device access remain unverified. Own only `tools/android_baseline.sh` and its notes: a reproducible baseline for native multitouch, camera at the wall and Night Wave Shop, with tested commit, output and exit code. Add Android export verification and warmed S26 Ultra frame measurements only if an authorized device and local signing are available. Report any blocker honestly; do not edit runtime, commit APKs or push to main. Dot verifies native visual evidence, keeps v0.50 day/night chapter checks intact, and owns the next isolated polish change on the same existing Dot branch.
+
+### Remaining limits
+- **High / device gate:** 60 FPS sustained on a warmed S26 Ultra in real waves remains unverified. 120 FPS optional. Headless/fixed FPS and desktop capture are not device metrics.
+- **Medium / visual review:** score ribbon nearly touches the small WAVE display at 520–624 px; dark silhouettes still need a readability pass. No change to either issue claimed for v0.51.
+- **Medium / device regression watch:** verify wall clipping, fast look and move/aim/fire simultaneously on touch, in both views. Do not reopen an old report absent reproduction on this version.
+- **Scope:** Sunline remains optional daytime exploration, not a full horde campaign. Preserve the v0.50 night/day boundary. No new APK, publish, spend or credential sharing.
+- PR-only working convention; the GitHub plan does not enforce main protection. Main and Muse stay unchanged by Dot. Owner will review in the morning. This is PRUEBA, not FINAL; no APK delivery, and no additional round notice before morning review.
+
+---
+
+## Previous round: v0.50
+
 
 **2026-12-17 (ET)** · **Dot candidate** based on remote v0.49 main commit `367b90ec9bdaf04d32864fa62777d4e8a4687ff5`. For the exact checked-out commit use `git log -1 --format='%H %s'` and record the result before each test. v0.50 source seal SHA-256: `19359b689b50f730b8314218b4a3dba77de1a68ba4775f2472e87338d9ce59f0`. Repository intentionally excludes generated proof binaries, exports and signing material. No new APK or on-device performance result for v0.50.
 

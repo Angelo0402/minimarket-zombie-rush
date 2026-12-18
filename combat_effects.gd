@@ -91,7 +91,7 @@ func flame(dt:float,muzzle:Vector3,direction:Vector3)->void:
 		var depth:=offset.dot(forward)
 		if depth>0.0 and depth<reach+0.3 and (offset-forward*depth).length()<0.40+depth*0.14 and clear_shot(muzzle,target):
 			ignite(actor)
-			game.hit_wave_enemy(actor,target,1,forward)
+			game.hit_wave_enemy(actor,target,1,forward,"flame")
 
 func end_flame()->void:
 	if not active:
@@ -122,7 +122,7 @@ func _process(dt:float)->void:
 		if game.wave_actors.has(actor):
 			if age>=float(status.next):
 				status.next=age+0.42
-				game.hit_wave_enemy(actor,actor.global_position+Vector3.UP*0.8,1)
+				game.hit_wave_enemy(actor,actor.global_position+Vector3.UP*0.8,1,Vector3.ZERO,"flame")
 		else:
 			if float(status.death)<0:
 				status.death=age

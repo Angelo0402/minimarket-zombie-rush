@@ -1,6 +1,11 @@
 extends Node3D
 ## District-local horde, streak and arc state; player progression uses the campaign loader.
 const MAX_ACTIVE:=16
+const APPROACH_SECTORS:=8
+const CROWD_RADIUS:=11.5
+const EARLY_PRESSURE_GAP:=0.52
+const THIN_PRESSURE_GAP:=0.35
+const BLOCKED_RETRY_GAP:=0.16
 const OPENERS:=10
 const ELITE_ORDINALS:=[20,40,60]
 const ELITE_MULTIPLIER:=3
@@ -31,6 +36,7 @@ var cooldown:=0.0
 var kills:=0
 # Counts successful releases in this attempt; never persisted to a checkpoint.
 var released:=0
+var last_release_sector:=-1
 var arc_material:StandardMaterial3D
 var core_material:StandardMaterial3D
 var beam_mesh:=BoxMesh.new()
@@ -59,16 +65,49 @@ func sight_clear(g:Node3D,a:Vector3,b:Vector3)->bool:
 			return false
 	return true
 
+static func approach_sector(rel:Vector3)->int:
+	return posmod(floori((atan2(rel.z,rel.x)+PI/float(APPROACH_SECTORS))/TAU*APPROACH_SECTORS),APPROACH_SECTORS)
+
 func spawn_position(g:Node3D)->Vector3:
+	# Favor safe, underused angles around the player's actual position. No
+	# off-map fallback: if all sectors are blocked, retry without consuming
+	# an ordinal, and never move existing enemies to make artificial pressure.
+	var center:Vector3=g.player.position
+	var pressure:PackedFloat32Array=PackedFloat32Array()
+	pressure.resize(APPROACH_SECTORS)
+	for actor:Node3D in g.wave_actors:
+		var offset:=actor.position-center
+		var gap:=offset.length()
+		if gap<=CROWD_RADIUS:
+			var sector:=approach_sector(offset)
+			var weight:=lerpf(1.8,0.65,gap/CROWD_RADIUS)
+			pressure[sector]+=weight
+			pressure[posmod(sector-1,APPROACH_SECTORS)]+=weight*0.37
+			pressure[(sector+1)%APPROACH_SECTORS]+=weight*0.37
+	var best:=Vector3.INF
+	var best_cost:=INF
 	for j in range(SITES.size()):
-		var site:Vector3=SITES[(g.horde_spawned+j)%SITES.size()]
-		if g.horde_site_clear(site):
-			return site
-	return Vector3.INF
+		var site:Vector3=SITES[(g.horde_spawned*5+j)%SITES.size()]
+		if not g.horde_site_clear(site):
+			continue
+		var offset:=site-center
+		var sector:=approach_sector(offset)
+		var gap:=offset.length()
+		# Mild preference for arrivals already within the playable pocket,
+		# while the recently used lane loses to a plausible new flank.
+		var cost:=pressure[sector]+minf(absf(gap-7.4)*0.20,2.2)+float(j)*0.018
+		if last_release_sector>=0:
+			var d:=absi(sector-last_release_sector)
+			d=mini(d,APPROACH_SECTORS-d)
+			cost+=1.4 if d==0 else 0.42 if d==1 else 0.0
+		if cost<best_cost:
+			best_cost=cost
+			best=site
+	return best
 
 func start_horde(g:Node3D)->void:
 	g.horde_spawned=0
-	g.horde_delay=0.85
+	g.horde_delay=0.55
 	g.wave_queue.clear()
 	var count:int=18+(g.wave-1)*6
 	for i in range(count):
@@ -92,6 +131,7 @@ func release_one(g:Node3D)->bool:
 	g.spawn_wave_actor("brute" if elite else kind,site,g.horde_spawned%MAX_ACTIVE)
 	var actor:Node3D=g.wave_actors.back()
 	released=ordinal
+	last_release_sector=approach_sector(site-g.player.position)
 	actor.set_meta(&"night_spawn_ordinal",ordinal)
 	if elite:
 		equip_elite(g,actor)
@@ -122,7 +162,7 @@ func reinforce(g:Node3D,dt:float)->void:
 		# Reinforce in pairs, not a line of equally timed lone actors.
 		if lead:
 			release_one(g)
-		g.horde_delay=0.66 if lead else 0.22
+		g.horde_delay=(THIN_PRESSURE_GAP if g.wave_actors.size()<10 else EARLY_PRESSURE_GAP) if lead else BLOCKED_RETRY_GAP
 
 func arc_target(g:Node3D,a:Vector3,heading:Vector3,seen:Array[Node3D])->Node3D:
 	var best:Node3D=null

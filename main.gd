@@ -11,6 +11,11 @@ const NightAtmosphere=preload("res://lighting/night_district_atmosphere.gd")
 const NightHUD=preload("res://night_district_hud.gd")
 var night_combat:Node3D
 var night_hud:Control
+const ArcadeWeaponXP=preload("res://arcade_weapon_xp.gd")
+const ArcadeFeedback=preload("res://arcade_feedback.gd")
+var arcade_weapon_xp:=ArcadeWeaponXP.new()
+var arcade_feedback:Node3D
+var arcade_frame_jolt:=0.0
 var wave_mode:=true
 const CombatEffects=preload("res://combat_effects.gd")
 var fx: Node3D
@@ -276,6 +281,8 @@ func set_world_volume(db:float) -> void:
 func hurt_player(amount: int, attacker:=Vector3.INF) -> void:
 	var before:=health
 	health=maxi(0,health-amount)
+	if health<before and night_district:
+		arcade_frame_jolt=maxf(arcade_frame_jolt,0.19)
 	if health>0:
 		if health<before and attacker.is_finite() and is_instance_valid(combat_feedback_hud):
 			combat_feedback_hud.show_hit(attacker)
@@ -456,6 +463,9 @@ func _ready() -> void:
 		add_child(atmosphere)
 		atmosphere.configure(self,env)
 		night_hud=NightHUD.attach(self)
+		arcade_feedback=ArcadeFeedback.new()
+		arcade_feedback.game=self
+		add_child(arcade_feedback)
 	build_audio()
 	fx=CombatEffects.new()
 	fx.game=self
@@ -560,8 +570,14 @@ func perform_restart()->void:
 		tree.set_meta("restore_checkpoint",true)
 	tree.change_scene_to_file(Campaign.path_at(district if saved else 1))
 
+func arcade_weapon_key()->String:
+	return special_weapon if not special_weapon.is_empty() else "rifle" if using_rifle else "pistol"
+
+func weapon_xp_status()->Dictionary:
+	return arcade_weapon_xp.status(arcade_weapon_key())
+
 func active_weapon_rarity()->String:
-	var key:=special_weapon if not special_weapon.is_empty() else "rifle" if using_rifle else "pistol"
+	var key:=arcade_weapon_key()
 	return String(chest_rewards.get(key,"Common"))
 
 func rarity_damage()->int:
@@ -1210,10 +1226,18 @@ func apply_camera_projection()->void:
 	camera_extension=-1.0
 
 func move_camera(dt:float=-1.0) -> void:
+	camera.h_offset=0.0
+	camera.v_offset=0.0
+	if dt>0 and arcade_frame_jolt>0.0:
+		arcade_frame_jolt=maxf(0.0,arcade_frame_jolt-dt)
 	if top_down and not intro_playing:
 		player.show()
 		if night_district:
 			NightDistrictCamera.frame(camera,player,yaw,night_low_angle,dt)
+			if dt>0 and arcade_frame_jolt>0.0:
+				var amount:=arcade_frame_jolt*0.35
+				camera.h_offset=cos(tick*91.0)*amount
+				camera.v_offset=sin(tick*79.0)*amount*0.60
 		else:
 			TopDownTrial.frame(camera,player,yaw)
 			# The plaza cornice/shutter is taller than the standard camera ray.
@@ -1753,7 +1777,8 @@ func launch_shot(muzzle: Vector3, rifle_shot: bool, mode: String="") -> void:
 	var velocity:float=float(profile.get("velocity",17.0 if mode=="flame" else 34.0 if mode=="minigun" else 29.0 if rifle_shot else 21.0))
 	var damage:int=int(profile.get("damage",2 if rifle_shot or mode=="flame" else 1))+rarity_damage()
 	var life:float=float(profile.get("life",0.24 if mode=="flame" else 1.25))
-	shots_in_flight.append({ "node":node,"velocity":direction*velocity,"damage":damage,"life":life,"mode":mode })
+	var weapon_key:=mode if not mode.is_empty() else "rifle" if rifle_shot else "pistol"
+	shots_in_flight.append({ "node":node,"velocity":direction*velocity,"damage":damage,"life":life,"mode":mode,"weapon_key":weapon_key })
 
 func advance_shots(dt: float) -> void:
 	for i in range(shots_in_flight.size()-1,-1,-1):
@@ -1770,7 +1795,7 @@ func advance_shots(dt: float) -> void:
 		if contact.kind!=0 or shot.life<=0.0:
 			if contact.kind==2:
 				if wave_mode:
-					hit_wave_enemy(contact.actor,contact.point,shot.damage,velocity)
+					hit_wave_enemy(contact.actor,contact.point,shot.damage,velocity,String(shot.get("weapon_key","")))
 				else:
 					hit_enemy(contact.point,shot.damage)
 			elif contact.kind==3:
@@ -2087,18 +2112,31 @@ func process_wave(dt: float) -> void:
 				var distance:=gap.length()
 				if distance>0.01 and distance<1.0:
 					separation+=gap.normalized()*(1.0-distance)*0.64
+			if night_district:
+				# Swarming actors can slide past a blocker; allied pressure can't
+				# cancel a lane's movement or act as a push force on the player.
+				separation=separation.limit_length(0.46)
 			var velocity:=(heading+separation).limit_length()*float(actor.get_meta("speed"))
 			step_around_cars(actor,velocity.normalized(),velocity.length()*dt*(0.34 if recoil>0.06 else 1.0), actor.position+steer)
 			actor.rotation.y=lerp_angle(actor.rotation.y,atan2(heading.x,heading.z),minf(dt*15.0,1.0))
 			stride=0.32 if recoil>0.06 else 1.0
-		ZombieMotion.animate(actor,kind,stride,attack,recoil,dt)
+		var pose_left:=float(actor.get_meta(&"arcade_pose_left",0.0))
+		if pose_left>0.0:
+			# A hit can hold its rendered pose for a frame without holding input,
+			# projectiles, attack/contact timers, or the whole simulation.
+			actor.set_meta(&"arcade_pose_left",maxf(0.0,pose_left-dt))
+		if pose_left<=dt or attack>=0.0:
+			ZombieMotion.animate(actor,kind,stride,attack,recoil,dt)
 	update_ammo_drops(dt)
 	for j in range(drops.size()-1,-1,-1):
 		var token:=drops[j]
 		token.rotation.y+=2.9*dt
 		token.position.y=0.39+sin(tick*4.0+float(j))*0.08
 		if can_collect_standard_coin(token):
-			money+=int(token.get_meta("value"))
+			var value:=int(token.get_meta("value"))
+			money+=value
+			if is_instance_valid(arcade_feedback):
+				arcade_feedback.show_coin(value)
 			token.queue_free()
 			drops.remove_at(j)
 			coin_sound.play()
@@ -2114,14 +2152,16 @@ func process_wave(dt: float) -> void:
 		load_next_district()
 	refresh()
 
-func hit_wave_enemy(actor: Node3D, where: Vector3, damage: int, travel:=Vector3.ZERO) -> void:
-	if not is_instance_valid(actor) or not wave_actors.has(actor):
+func hit_wave_enemy(actor: Node3D, where: Vector3, damage: int, travel:=Vector3.ZERO, weapon_key:String="") -> void:
+	if damage<=0 or not is_instance_valid(actor) or not wave_actors.has(actor):
 		return
 	var hp:=int(actor.get_meta("hp"))-damage
 	blood_hit(actor,where,hp<=0)
 	actor.set_meta("hp",hp)
 	if actor.get_meta("roof_boss",false):
 		roof_boss.set_hp(hp)
+	if night_district:
+		arcade_frame_jolt=maxf(arcade_frame_jolt,0.15 if hp<=0 else 0.07)
 	if hp>0:
 		var voice_due:=float(actor.get_meta("voice_due",0.0))
 		if tick>=voice_due:
@@ -2138,16 +2178,23 @@ func hit_wave_enemy(actor: Node3D, where: Vector3, damage: int, travel:=Vector3.
 		actor.set_meta("recoil",recoil)
 		if kind!="brute":
 			ZombieAttackTimeline.cancel(actor)
+			if night_district:
+				actor.set_meta(&"arcade_pose_left",0.036)
 		ZombieMotion.animate(actor,kind,0.0,float(actor.get_meta("attack")) ,recoil,1.0/24.0)
 		return
 	ZombieAttackTimeline.mark_dead(actor)
 	wave_actors.erase(actor)
+	if not weapon_key.is_empty():
+		arcade_weapon_xp.credit_kill(weapon_key,actor.get_instance_id())
 	zombie_voice(actor,"fall",0.11)
 	last_fallen=actor
 	var elite:bool=is_instance_valid(night_combat) and actor.get_meta(&"night_elite",false)
 	var value:=NightCombat.ELITE_COINS if elite else 25 if actor.get_meta("kind")=="brute" else 10
 	if is_instance_valid(night_combat):
+		var score_before:=int(night_combat.score)
 		night_combat.record_kill(value)
+		if is_instance_valid(arcade_feedback):
+			arcade_feedback.show_kill(actor.global_position,int(night_combat.score)-score_before)
 		if elite:
 			actor.get_node("EliteBadge").hide()
 	enemies_downed+=1
@@ -2273,6 +2320,10 @@ func load_next_district() -> void:
 	var state: Dictionary={"hp":health,"grenades":grenades,"money":money,"pistol":pistol_ammo,"rifle":rifle_ammo,"equipped":using_rifle,"upgrades":upgrades.duplicate(),"special_ammo":special_ammo.duplicate(),"special_weapon":special_weapon,"has_rifle":weapon_collected,"rewards":chest_rewards.duplicate()}
 	# Connect on the loader, not the old level: the level is freed before the
 	# loading screen fades and the completion signal is emitted.
+	var live_weapon_xp=arcade_weapon_xp
+	load_layer.finished.connect(func(next:Node):
+		next.arcade_weapon_xp=live_weapon_xp
+	,CONNECT_ONE_SHOT)
 	load_layer.finished.connect(load_layer.finish_district.bind(tree,was_current,state),CONNECT_ONE_SHOT)
 	load_layer.failed.connect(func(_message: String):
 		changing_map=false
@@ -2339,6 +2390,9 @@ func blood_hit(actor: Node3D, where: Vector3, lethal: bool) -> void:
 		box(stain,Vector3(0.01,0.86,0.183),Vector3(0.11,0.08,0.020),blood_red)
 
 func blood_pool(loc: Vector3) -> void:
+	if is_instance_valid(arcade_feedback):
+		arcade_feedback.stain(loc)
+		return
 	var stain:=Node3D.new()
 	stain.name="BloodGround"
 	add_child(stain)
@@ -2547,16 +2601,19 @@ func _enemy_cover_step(actor:Node3D,heading:Vector3,distance:float,goal:Vector3)
 	var old:=actor.position
 	var h:=heading
 	var next:Vector3=actor.get_meta(EnemyCover.NEXT_CORNER,Vector3.INF)
-	if not night_district and next.is_finite():
-		if old.distance_to(next)<=0.18 or (goal.is_finite() and EnemyCover.sight_clear(self,old,goal) and not EnemyCover.first_solid(self,old,goal).has_volume()):
+	if next.is_finite():
+		var can_resume:=goal.is_finite() and (not night_district or old.distance_to(goal)<8.0) and EnemyCover.sight_clear(self,old,goal) and not EnemyCover.first_solid(self,old,goal).has_volume()
+		if old.distance_to(next)<=0.18 or can_resume:
 			actor.remove_meta(EnemyCover.NEXT_CORNER)
 			actor.set_meta(&"cover_last",next)
 		else:
 			h=(next-old).normalized()
 	var proposed:=EnemyCover.normal_step(self,old,old+h*distance)
 	if proposed.distance_to(old)<distance*0.38:
-		if not night_district and goal.is_finite():
-			var block:=EnemyCover.first_solid(self,old,old+h*distance)
+		if goal.is_finite() and (not night_district or tick>=float(actor.get_meta(&"cover_retry",0.0))):
+			var block:=EnemyCover.first_solid(self,old,old+h*maxf(distance,0.28 if night_district else distance))
+			if night_district:
+				actor.set_meta(&"cover_retry",tick+0.20)
 			if block.has_volume():
 				var detour:=EnemyCover.remember_turn(self,actor,block,goal)
 				if detour.is_finite():
