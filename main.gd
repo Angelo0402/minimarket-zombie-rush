@@ -1308,6 +1308,8 @@ func _process(dt: float) -> void:
 		coin.rotation.y+=2.9*dt
 		coin.position.y=0.38+sin(tick*4.0)*0.09
 		if coin.position.distance_to(player.position)<1.15:
+			if is_instance_valid(combat_feedback_hud):
+				combat_feedback_hud.show_cash_popup(coin.position,10)
 			coin.queue_free()
 			coin=null
 			coin_sound.play()
@@ -2019,7 +2021,10 @@ func process_wave(dt: float) -> void:
 		token.rotation.y+=2.9*dt
 		token.position.y=0.39+sin(tick*4.0+float(j))*0.08
 		if can_collect_standard_coin(token):
-			money+=int(token.get_meta("value"))
+			var coin_value:int=int(token.get_meta("value"))
+			money+=coin_value
+			if is_instance_valid(combat_feedback_hud):
+				combat_feedback_hud.show_cash_popup(token.position,coin_value)
 			token.queue_free()
 			drops.remove_at(j)
 			coin_sound.play()
@@ -2067,13 +2072,14 @@ func hit_wave_enemy(actor: Node3D, where: Vector3, damage: int, travel:=Vector3.
 	last_fallen=actor
 	var elite:bool=is_instance_valid(night_combat) and actor.get_meta(&"night_elite",false)
 	var value:=NightCombat.ELITE_COINS if elite else 25 if actor.get_meta("kind")=="brute" else 10
+	var score_before:int=night_combat.score if is_instance_valid(night_combat) else 0
 	if is_instance_valid(night_combat):
 		night_combat.record_kill(value)
 		if elite:
 			actor.get_node("EliteBadge").hide()
 	enemies_downed+=1
-	if is_instance_valid(combat_feedback_hud):
-		combat_feedback_hud.show_kill_popup(actor.position,value)
+	if is_instance_valid(combat_feedback_hud) and is_instance_valid(night_combat):
+		combat_feedback_hud.show_kill_popup(actor.position,night_combat.score-score_before)
 	var drops_ammo:bool=enemies_downed%3==0 or (actor.get_meta("kind")=="brute" and not elite)
 	var fall:=create_tween().bind_node(actor).set_parallel()
 	fall.tween_property(actor,"rotation:x",-PI*0.49,0.47).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)

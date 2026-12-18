@@ -28,11 +28,22 @@ func show_hit(world_source:Vector3)->void:
 	source=world_source
 	cue_until=game.tick+HIT_TTL
 
-func show_kill_popup(world_pos:Vector3,value:int)->void:
-	# Minigore feel: big floating +$ at the kill spot, rises and fades.
-	if not is_instance_valid(game):
+func popup_label(kind:String,value:int)->String:
+	# Honest cue (Dot v0.72): score lands on kill, cash only on coin pickup.
+	return "+$%d" % value if kind=="cash" else "+%d" % value
+
+func show_kill_popup(world_pos:Vector3,score_points:int)->void:
+	# Minigore feel: floating score at kill spot, rises and fades. No $ here.
+	_add_popup(world_pos,"score",score_points)
+
+func show_cash_popup(world_pos:Vector3,value:int)->void:
+	# Cash cue only when a coin is actually collected.
+	_add_popup(world_pos,"cash",value)
+
+func _add_popup(world_pos:Vector3,kind:String,value:int)->void:
+	if not is_instance_valid(game) or value<=0:
 		return
-	popups.append({"pos":world_pos+Vector3.UP*1.6,"value":value,"born":game.tick,"drift":randf_range(-14.0,14.0)})
+	popups.append({"pos":world_pos+Vector3.UP*1.6,"kind":kind,"value":value,"label":popup_label(kind,value),"born":game.tick,"drift":randf_range(-14.0,14.0)})
 	while popups.size()>POPUP_MAX:
 		popups.pop_front()
 	queue_redraw()
@@ -123,10 +134,11 @@ func _draw()->void:
 			if alpha<=0.0 or game.camera.is_position_behind(p["pos"]):
 				continue
 			var at2:Vector2=game.camera.unproject_position(p["pos"])+Vector2(float(p["drift"])*age,-64.0*age)
-			var label:="+$%d" % int(p["value"])
-			var big:int=int(p["value"])>=25
+			var label:String=str(p.get("label",popup_label(str(p.get("kind","score")),int(p["value"]))))
+			var cash:bool=str(p.get("kind","score"))=="cash"
+			var big:bool=int(p["value"])>=(25 if cash else 250)
 			var pts:=40 if big else 30
-			var col:=Color(1.0,0.85,0.25,alpha) if big else Color(0.55,1.0,0.45,alpha)
+			var col:=(Color(1.0,0.85,0.25,alpha) if big else Color(0.55,1.0,0.45,alpha)) if cash else (Color(0.64,0.92,0.79,alpha) if big else Color(0.92,1.0,0.96,alpha))
 			draw_string(font2,at2+Vector2(2,2),label,HORIZONTAL_ALIGNMENT_CENTER,120,pts,Color(0.05,0.08,0.05,alpha*0.9))
 			draw_string(font2,at2,label,HORIZONTAL_ALIGNMENT_CENTER,120,pts,col)
 	if recap_active:

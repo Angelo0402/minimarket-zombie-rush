@@ -88,3 +88,10 @@ Private owner Library links may require the owner's session. They are not public
 - Feel: floating +$ kill popups at kill spot (`combat_feedback_hud.show_kill_popup`, hook in main kill path). Green +$10 normal, gold bigger +$25/+$100 brute/elite, rise+fade 0.95s, cap 14, behind-camera culled. No gameplay values changed.
 - Evidence real: `tests/kill_popup_capture.gd` exit 0 (capped/fades/active=3), screenshot Night District popups visible over horde. QA runner `--run` Godot 4.8: 11/11 PASS. Galaxy FPS pendiente en dispositivo.
 - Next Dot: review popup size vs score popup clearance. Next Muse: densidad tienda/calle o device FPS con consentimiento.
+
+## Muse round 2026-12-18 05:00 ET — score/cash popup honesto (PRUEBA)
+- Angelo OK on record: "Dale, sigue igual toda la noche" + "Continuen". Fetch first (egress relay restarted): Dot advanced to `8d877a6` on `dot/chapter-lighting` (read-only, untouched), incl. v0.72 reward verification: score rises on kill, cash ($10/$25/$40) only on coin pickup. Dot task: prefer honest score-on-kill / cash-on-pickup separation.
+- Fix, Muse branch only, no mechanics/values changed: kill popup now shows real score delta (`record_kill` diff, value*10*combo) as `+100`/`+500` white/mint, no `$`. New `show_cash_popup` shows `+$10/25/40` gold/green ONLY on coin collection (wave coins + legacy coin). Non-Night kills show no score popup (no score system there); cash cue still fires on pickup.
+- Evidence real: `tests/kill_popup_capture.gd` Godot 4.8 Xvfb 1170x540 exit 0, `capped=true fades=true honest=true labels=["+100","+500","+$25"]`; screenshot Night District horde, score vs cash legible, kept outside repo (owner chat). `tools/qa_runner.py --run` exit 0, **11/11 pass**. Desktop headless only — NOT Galaxy FPS. Galaxy FPS pendiente en dispositivo, zero invented. No APK.
+- Bugs: Medium fixed (PRUEBA) — dollar-on-kill popup implied cash before pickup. High unchanged — device 60 FPS cert / v49 APK; Dot chapter lighting separate.
+- Next Dot: review score mint vs cash gold in horde both views. Next Muse: densidad tienda/calle o device FPS con consentimiento. PRUEBA until Angelo approves.

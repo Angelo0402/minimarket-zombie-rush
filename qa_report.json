@@ -16,16 +16,16 @@
           "script": "tests/native_multitouch_smoke.gd",
           "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/native_multitouch_smoke.gd",
           "exit_code": 0,
-          "seconds": 1.45,
+          "seconds": 1.47,
           "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nNATIVE MULTITOUCH [true, true, true, true, true, true]\n",
-          "stderr_tail": "",
+          "stderr_tail": "WARNING: 4 ObjectDB instances were leaked at exit (run with `--verbose` for details).\n   at: cleanup (core/object/object.cpp:2609)\nERROR: 1 resources still in use at exit (run with --verbose for details).\n   at: clear (core/io/resource.cpp:822)\n",
           "status": "pass"
         },
         {
           "script": "tests/mobile_controls_smoke.gd",
           "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/mobile_controls_smoke.gd",
           "exit_code": 0,
-          "seconds": 1.23,
+          "seconds": 1.22,
           "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nMOBILE [true, true, true, true, true, true, true, true, true]\n",
           "stderr_tail": "WARNING: 4 ObjectDB instances were leaked at exit (run with `--verbose` for details).\n   at: cleanup (core/object/object.cpp:2609)\nERROR: 1 resources still in use at exit (run with --verbose for details).\n   at: clear (core/io/resource.cpp:822)\n",
           "status": "pass"
@@ -34,9 +34,9 @@
           "script": "tests/v43_dual_input_qa.gd",
           "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/v43_dual_input_qa.gd",
           "exit_code": 0,
-          "seconds": 1.31,
+          "seconds": 1.23,
           "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nDUAL_INPUT_QA {\"other_device_does_not_replace\":true,\"queued_trigger_cannot_fire_on_camera_switch\":true,\"release_restores_pad_motion\":true,\"touch_wins_temporarily\":true}\n",
-          "stderr_tail": "",
+          "stderr_tail": "WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details).\n   at: cleanup (core/object/object.cpp:2609)\n",
           "status": "pass"
         }
       ]
@@ -62,25 +62,25 @@
           "script": "tests/camera_modes_settings_smoke.gd",
           "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/camera_modes_settings_smoke.gd",
           "exit_code": 0,
-          "seconds": 1.31,
+          "seconds": 1.32,
           "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nCAMERA_OPTIONS [true, true, true, true, true, true, true, true, true, true, true, true]\n",
-          "stderr_tail": "WARNING: 4 ObjectDB instances were leaked at exit (run with `--verbose` for details).\n   at: cleanup (core/object/object.cpp:2609)\n",
+          "stderr_tail": "",
           "status": "pass"
         },
         {
           "script": "tests/camera_cutaway_smoke.gd",
           "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/camera_cutaway_smoke.gd",
           "exit_code": 0,
-          "seconds": 1.32,
+          "seconds": 1.22,
           "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nCAMERA_CUTAWAY [true, true, true, true, true, true]\n",
-          "stderr_tail": "",
+          "stderr_tail": "WARNING: 4 ObjectDB instances were leaked at exit (run with `--verbose` for details).\n   at: cleanup (core/object/object.cpp:2609)\n",
           "status": "pass"
         },
         {
           "script": "tests/night_camera_switch_smoke.gd",
           "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/night_camera_switch_smoke.gd",
           "exit_code": 0,
-          "seconds": 1.13,
+          "seconds": 1.03,
           "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nNIGHT CAMERA SWITCH { &\"title_persistence\": true, &\"owns_profile\": true, &\"shoulder_forward\": true, &\"shoulder_touch\": true, &\"shoulder_cancel\": true, &\"shoulder_torch\": true, &\"shoulder_cover\": true, &\"both_available\": true, &\"top_down_live\": true, &\"top_down_touch\": true, &\"top_down_torch\": true, &\"shoulder_live\": true, &\"reload_shoulder\": true } pinned=0.1121848988533 view=(1560.0, 1560.0)\n",
           "stderr_tail": "WARNING: 6 ObjectDB instances were leaked at exit (run with `--verbose` for details).\n   at: cleanup (core/object/object.cpp:2609)\nERROR: 1 resources still in use at exit (run with --verbose for details).\n   at: clear (core/io/resource.cpp:822)\n",
           "status": "pass"
@@ -100,18 +100,18 @@
           "script": "tests/horde_smoke.gd",
           "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/horde_smoke.gd",
           "exit_code": 0,
-          "seconds": 1.97,
+          "seconds": 1.96,
           "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nHORDE district=1 total=18 peak=5 pass=true\nHORDE district=2 total=21 peak=5 pass=true\nHORDE district=3 total=24 peak=5 pass=true\nHORDE district=4 total=27 peak=5 pass=true\nHORDE district=5 total=25 peak=5 pass=true\nHORDE district=6 total=25 peak=5 pass=true\nHORDE district=7 total=26 peak=5 pass=true\nHORDE district=8 total=27 peak=5 pass=true\n",
-          "stderr_tail": "",
+          "stderr_tail": "WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details).\n   at: cleanup (core/object/object.cpp:2609)\n",
           "status": "pass"
         },
         {
           "script": "tests/night_gameplay_smoke.gd",
           "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/night_gameplay_smoke.gd",
           "exit_code": 0,
-          "seconds": 1.51,
+          "seconds": 1.6,
           "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nNIGHT GAMEPLAY { &\"title_has_only_campaign\": true, &\"title_and_phase\": true, &\"checkpoint_exists\": true, &\"ten_at_start\": true, &\"dense_bounded\": true, &\"default_loadout\": true, &\"unspent_behind_wall\": true, &\"arc_chain_3\": true, &\"streak_live\": true, &\"charge_spent_then_recovered\": true, &\"real_body_coins\": true, &\"actual_coin_pickup\": true, &\"timed_expiration\": true, &\"clean_retry\": true, &\"real_arc_gui\": true, &\"normal_pause\": true }\n",
-          "stderr_tail": "WARNING: 16 ObjectDB instances were leaked at exit (run with `--verbose` for details).\n   at: cleanup (core/object/object.cpp:2609)\nERROR: 5 resources still in use at exit (run with --verbose for details).\n   at: clear (core/io/resource.cpp:822)\n",
+          "stderr_tail": "WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details).\n   at: cleanup (core/object/object.cpp:2609)\n",
           "status": "pass"
         },
         {
@@ -119,17 +119,17 @@
           "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --quit-after 20000 res://tests/crowd_benchmark.tscn",
           "exit_code": 0,
           "seconds": 24.07,
-          "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nCROWD 08 en escena / 08 en cámara • 1983.8 FPS media • p99  0.78 ms samples=1321 renderer=mobile viewport=(1560.0, 1560.0)\nCROWD 16 en escena / 16 en cámara • 1439.8 FPS media • p99  1.06 ms samples=1321 renderer=mobile viewport=(1560.0, 1560.0)\nCROWD 24 en escena / 24 en cámara • 1142.8 FPS media • p99  1.30 ms samples=1321 renderer=mobile viewport=(1560.0, 1560.0)\nCROWD 32 en escena / 32 en cámara • 964.6 FPS media • p99  1.47 ms samples=1321 renderer=mobile viewport=(1560.0, 1560.0)\nCROWD 48 en escena / 46 en cámara • 720.9 FPS media • p99  1.89 ms samples=1321 renderer=mobile viewport=(1560.0, 1560.0)\nCROWD 64 en escena / 59 en cámara • 561.5 FPS media • p99  2.73 ms samples=1321 renderer=mobile viewport=(1560.0, 1560.0)\nCROWD 80 en escena / 71 en cámara • 460.9 FPS media • p99  3.14 ms samples=1321 renderer=mobile viewport=(1560.0, 1560.0)\nCROWD 96 en escena / 81 en cámara • 382.8 FPS media • p99  4.09 ms samples=1321 renderer=mobile viewport=(1560.0, 1560.0)\n",
-          "stderr_tail": "",
+          "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nCROWD 08 en escena / 08 en cámara • 1932.4 FPS media • p99  1.01 ms samples=1321 renderer=mobile viewport=(1560.0, 1560.0)\nCROWD 16 en escena / 16 en cámara • 1426.9 FPS media • p99  1.15 ms samples=1321 renderer=mobile viewport=(1560.0, 1560.0)\nCROWD 24 en escena / 24 en cámara • 1180.4 FPS media • p99  1.19 ms samples=1321 renderer=mobile viewport=(1560.0, 1560.0)\nCROWD 32 en escena / 32 en cámara • 973.6 FPS media • p99  1.47 ms samples=1321 renderer=mobile viewport=(1560.0, 1560.0)\nCROWD 48 en escena / 46 en cámara • 719.5 FPS media • p99  1.96 ms samples=1321 renderer=mobile viewport=(1560.0, 1560.0)\nCROWD 64 en escena / 59 en cámara • 574.3 FPS media • p99  2.30 ms samples=1321 renderer=mobile viewport=(1560.0, 1560.0)\nCROWD 80 en escena / 71 en cámara • 473.2 FPS media • p99  2.73 ms samples=1321 renderer=mobile viewport=(1560.0, 1560.0)\nCROWD 96 en escena / 81 en cámara • 361.7 FPS media • p99  7.81 ms samples=1321 renderer=mobile viewport=(1560.0, 1560.0)\n",
+          "stderr_tail": "WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details).\n   at: cleanup (core/object/object.cpp:2609)\n",
           "status": "pass"
         },
         {
           "script": "tests/pause_fps.gd",
           "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/pause_fps.gd",
           "exit_code": 0,
-          "seconds": 1.05,
+          "seconds": 1.03,
           "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nPASS: START pauses gameplay; pause-menu toggle shows/hides real FPS on resume\n",
-          "stderr_tail": "WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details).\n   at: cleanup (core/object/object.cpp:2609)\n",
+          "stderr_tail": "",
           "status": "pass"
         }
       ]
