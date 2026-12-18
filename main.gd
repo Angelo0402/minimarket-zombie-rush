@@ -2458,12 +2458,12 @@ func build_block_extension() -> void:
 	place_car(Vector3(11.16,0,13.75),Color("#d5a355"),true)
 	place_car(Vector3(-11.70,0,21.23),Color("#6886c2"),false)
 
-func block_sign(words:String, where:Vector3, tint:Color) -> void:
+func block_sign(words:String, where:Vector3, tint:Color, pixel_scale:float=0.008) -> void:
 	var plaque:=Label3D.new()
 	plaque.text=words
 	plaque.position=where
 	plaque.font_size=48
-	plaque.pixel_size=0.008
+	plaque.pixel_size=pixel_scale
 	plaque.modulate=tint
 	add_child(plaque)
 
@@ -2788,7 +2788,7 @@ func build_route_guides() -> void:
 	var reflective:=mat(Color("#ffc771"),0.65,0.3)
 	box(self,Vector3(0,3.87,9.29),Vector3(4.8,0.53,0.30),dark)
 	box(self,Vector3(0,3.59,9.45),Vector3(4.8,0.07,0.055),aqua)
-	block_sign("MINIMARKET  ↓",Vector3(0,3.87,9.48),Color("#99f3ff"))
+	block_sign("MINIMARKET ↓",Vector3(-0.16,3.87,9.48),Color("#99f3ff"),0.0070)
 	for direction in [-1,1]:
 		var x:=float(direction)*1.46
 		box(self,Vector3(x,1.55,9.43),Vector3(0.10,2.99,0.085),aqua)
