@@ -1,0 +1,83 @@
+{
+  "label": "PRUEBA",
+  "mode": "dry-run",
+  "godot_bin": null,
+  "device_fps": "pendiente en dispositivo",
+  "checks": [
+    {
+      "id": "move_fire_two_fingers",
+      "title": "Mover y disparar a la vez (dos dedos)",
+      "manual": [
+        "Galaxy: pulgar izquierdo mueve, derecho apunta/dispara, 60 s sin soltar.",
+        "Verificar: no se cancela el disparo al mover, no hay look invertido."
+      ],
+      "results": [
+        {
+          "script": "tests/native_multitouch_smoke.gd",
+          "status": "discovered (dry-run)"
+        },
+        {
+          "script": "tests/mobile_controls_smoke.gd",
+          "status": "discovered (dry-run)"
+        },
+        {
+          "script": "tests/v43_dual_input_qa.gd",
+          "status": "discovered (dry-run)"
+        }
+      ]
+    },
+    {
+      "id": "camera_switch_corners",
+      "title": "Cambio de cámara en partida + esquinas/marcos",
+      "manual": [
+        "Galaxy: cambiar cámara pegado a pared, esquina y marco de puerta.",
+        "Verificar: sin clipping a través de pared, sin salto de mira."
+      ],
+      "results": [
+        {
+          "script": "tests/quick_camera_smoke.gd",
+          "status": "discovered (dry-run)"
+        },
+        {
+          "script": "tests/camera_modes_settings_smoke.gd",
+          "status": "discovered (dry-run)"
+        },
+        {
+          "script": "tests/camera_cutaway_smoke.gd",
+          "status": "discovered (dry-run)"
+        },
+        {
+          "script": "tests/night_camera_switch_smoke.gd",
+          "status": "discovered (dry-run)"
+        }
+      ]
+    },
+    {
+      "id": "night_dense_wave_fps",
+      "title": "Oleada densa Night District + FPS",
+      "manual": [
+        "Galaxy S26 Ultra: 5-10 min de juego antes de medir, contador visible,",
+        "sin grabar durante la medición. Anotar versión, cámara, ajustes,",
+        "FPS sostenidos y caídas. Meta 60 sostenidos; 120 es extra."
+      ],
+      "results": [
+        {
+          "script": "tests/horde_smoke.gd",
+          "status": "discovered (dry-run)"
+        },
+        {
+          "script": "tests/night_gameplay_smoke.gd",
+          "status": "discovered (dry-run)"
+        },
+        {
+          "script": "tests/crowd_benchmark.gd",
+          "status": "discovered (dry-run)"
+        },
+        {
+          "script": "tests/pause_fps.gd",
+          "status": "discovered (dry-run)"
+        }
+      ]
+    }
+  ]
+}
