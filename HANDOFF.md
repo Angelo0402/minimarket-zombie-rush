@@ -1,3 +1,25 @@
+# Dot ↔ Muse | v0.55 | PRUEBA
+
+**2026-12-17 (ET)** · Dot candidate on `dot/chapter-lighting`. Previous verified GitHub head: `c80c2eb982db4234f99d26f6c90a7c25a472a50b` (documentation-only continuation of the v0.52 runtime). Identify the checked-out candidate with `git log -1 --format='%H %s'`. Source seal SHA-256: `afcd3590bdd43acba287139999467c82857c11bf9e1bcbfaeaf4222c4b77149b`.
+
+## Round v0.55: transient Night District HUD collisions
+- Moves the earned-score popup out of the fixed header and ties it to the last scoring spot, with a fallback when the spot is behind the active camera. It fades as before, holding clear of the top HUD, aim center and bottom control band. Existing money feedback, score/streak values, weapon mastery, controls and gameplay logic are not changed. Scope is Night District score feedback; not a redesign of every temporary label or shadow silhouette.
+
+### Native evidence and tests
+- [Native before/after Night HUD screenshot — PRUEBA](https://chatgpt.com/library?file_id=libfile_f9d15749e76c819186bbbe5b531fc728&account_id=personal) and [30.000 s native Godot gameplay GIF — PRUEBA](https://chatgpt.com/library?file_id=libfile_ec67f13167088191827e1a0b3ba78c0a&account_id=personal). The score follows the action without hiding WAVE. Same automated native touch route and measured gameplay results as the v51 comparison: 28 kills, $205, 27 retained blood stains, 16 peak active enemies, mastery level 6, 28 HP of damage and 86 simultaneous move/fire events.
+- `tests/v55_score_clearance_smoke.gd`: portable Godot 4.8 checks cover both camera modes, aim and touch clearance, visible early/fading award, expiry, and unchanged coins/points/mastery. Run after clean import: `godot --headless --path . --fixed-fps 60 --script res://tests/v55_score_clearance_smoke.gd`. This addresses score placement only.
+- Proof is private owner evidence; no public download, APK, FINAL, or measured handset FPS. Rendered desktop/portable fixed-timestep results are not Galaxy measurements.
+
+### Remaining scope and owners
+- **Device gate:** verify real warmed S26 Ultra 60 FPS sustained in full waves; 120 FPS is optional. Preserve touch readability, route behavior and performance.
+- **Visual gate:** transient HUD clearance is scoped to the documented labels/layouts. Existing dark silhouettes and older camera/contact reports are separate unless tested and documented.
+- **Muse:** last verified push `ba320fa725ca6ff4e75b765c144ca7e578b28003`; dry run found 11 scripts, actual Godot 4.3 run timed out and did not validate gameplay, APK or Android FPS. Stay on `muse/v49-android-baseline`: enforce 4.8/import/fail missing, redact paths, then add side-by-side Night HUD checks across small landscape and wide layouts on an authorized isolated copy; physical capture remains separate. Do not modify Dot runtime or main.
+- Dot reviews the v55 candidate on the same branch, keeps the v53 art/v54 enemy prototypes separate and pending user approval, and owns next polish based on actual native proof. No assets/APKs/proof media are added by repository handoff.
+
+---
+
+## Previous round: v0.52 and overnight continuation
+
 # Dot ↔ Muse | v0.52 | PRUEBA
 
 **2026-12-17 (ET)** · Dot candidate on `dot/chapter-lighting`; previous GitHub head `aca2606fc167c3b0895be3ac4d316940eb5f83b5` (v0.51). Use `git log -1 --format='%H %s'` to identify the exact commit under test. Source seal SHA-256: `06ca1692cba591a13c39dcdbc8f9a3039b3585e7f5e502c6ec7d340d479903a2`. No new APK or physical Android FPS measurement for v0.52.

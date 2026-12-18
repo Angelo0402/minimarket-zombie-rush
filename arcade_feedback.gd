@@ -6,6 +6,11 @@ const BURST_COUNT:=8
 const BURST_PIXELS:=6
 const SCORE_LIFE:=0.84
 const MONEY_LIFE:=0.92
+# Design-space pixels: leave the score/wave/banner strip untouched and stay
+# well above the thumb/button row in either camera.
+const SCORE_HEADER_CLEAR:=180.0
+const SCORE_FOOTER_CLEAR:=224.0
+const SCORE_SIDE_GUTTER:=26.0
 const BURST_LIFE:=0.28
 const MAROON:=Color("#69253b")
 const DEEP:=Color("#46182d")
@@ -25,6 +30,8 @@ var score_label:Label
 var money_label:Label
 var score_gain:=0
 var money_gain:=0
+var score_world:=Vector3.ZERO
+var score_projected:=false
 var score_left:=0.0
 var money_left:=0.0
 
@@ -43,7 +50,8 @@ func _ready()->void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.add_child(root)
 	money_label=_make_label(root,"MoneyAward",.24,GOLD)
-	score_label=_make_label(root,"ScoreAward",.58,MINT)
+	score_label=_make_label(root,"ScoreAward",0.0,MINT)
+	score_label.add_theme_font_size_override("font_size",29)
 
 func _batch(node_name:String,count:int,flat:bool)->MultiMesh:
 	var host:=MultiMeshInstance3D.new()
@@ -112,6 +120,10 @@ func show_kill(at:Vector3,earned_score:int)->void:
 	score_gain=(score_gain if score_left>0.0 else 0)+earned_score
 	score_left=SCORE_LIFE
 	score_label.text="+%d SCORE"%score_gain
+	score_projected=at.is_finite()
+	if score_projected:
+		score_world=at+Vector3.UP*0.83
+	_place_score(0.0)
 	score_label.show()
 	if at.is_finite():
 		_spawn_burst(at+Vector3.UP*0.54)
@@ -162,6 +174,31 @@ func _pose_toast(label:Label,left:float,lifetime:float)->void:
 	label.position.y=86.0-minf(1.0,elapsed/.23)*8.0
 	label.modulate.a=clampf(left/.20,0.0,1.0)
 
+func _place_score(elapsed:float)->void:
+	var canvas:=score_label.get_parent() as Control
+	var view:=canvas.size
+	if view.x<=0.0 or view.y<=0.0:
+		return
+	var focus:=Vector2(view.x*0.64,view.y*0.43)
+	if score_projected and is_instance_valid(game) and is_instance_valid(game.camera):
+		var camera:Camera3D=game.camera
+		if not camera.is_position_behind(score_world):
+			var point:=camera.unproject_position(score_world)
+			if point.is_finite():
+				focus=point
+	# Track the earned world's point with the current camera; padding accounts
+	# for the full scaled label and existing outline at the peak kick.
+	var padding:=score_label.size*score_label.scale*0.5+Vector2(8.0,8.0)
+	var max_y:=maxf(SCORE_HEADER_CLEAR+padding.y,view.y-SCORE_FOOTER_CLEAR-padding.y)
+	var y:=clampf(focus.y-26.0-minf(1.0,elapsed/0.23)*8.0,SCORE_HEADER_CLEAR+padding.y,max_y)
+	var x:=focus.x
+	if absf(y-view.y*0.5)<64.0 and absf(x-view.x*0.5)<padding.x+39.0:
+		# Keep the award to one side of the aim point, even on a central kill.
+		x=view.x*0.5+(padding.x+39.0)*(-1.0 if x<view.x*0.5 else 1.0)
+	x=clampf(x,SCORE_SIDE_GUTTER+padding.x,maxf(SCORE_SIDE_GUTTER+padding.x,view.x-SCORE_SIDE_GUTTER-padding.x))
+	score_label.pivot_offset=score_label.size*0.5
+	score_label.position=Vector2(x,y)-score_label.pivot_offset
+
 func _process(dt:float)->void:
 	score_left=maxf(0.0,score_left-dt)
 	money_left=maxf(0.0,money_left-dt)
@@ -169,5 +206,7 @@ func _process(dt:float)->void:
 	if overlay.visible and is_instance_valid(game.upgrade_kiosk) and game.upgrade_kiosk.opened:
 		overlay.hide()
 	_pose_toast(score_label,score_left,SCORE_LIFE)
+	if score_left>0.0:
+		_place_score(SCORE_LIFE-score_left)
 	_pose_toast(money_label,money_left,MONEY_LIFE)
 	_step_sprays(dt)
