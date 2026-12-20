@@ -123,7 +123,7 @@ static func _animate_glb(z: Node3D, kind: String, stride: float, progress: float
 	var body:=z.get_node_or_null("Body") as Node3D
 	if body==null:
 		return
-	var ap:=z.get_meta("glb_anim_player",null) as AnimationPlayer
+	var ap:=(z.get_meta("glb_anim_player") if z.has_meta("glb_anim_player") else null) as AnimationPlayer
 	if not is_instance_valid(ap):
 		ap=body.find_child("AnimationPlayer",true,false) as AnimationPlayer
 		z.set_meta("glb_anim_player",ap)
