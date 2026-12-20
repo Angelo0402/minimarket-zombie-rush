@@ -228,6 +228,18 @@ CHECKS = [
             "Galaxy FPS pendiente en dispositivo, cero inventado.",
         ],
     },
+    {
+        # Bloque7 gameplay: endless director specials + revive/down crawl.
+        "id": "bloque7_gameplay",
+        "title": "Bloque7: endless loop director specials, revive/down crawl",
+        "scripts": [
+            "tests/bloque7_endless_revive_smoke.gd",
+        ],
+        "manual": [
+            "Gameplay real GIF: endless r4->break->dogs5 auto, down crawl, revive circle, revived half HP.",
+            "Galaxy FPS pendiente en dispositivo, cero inventado.",
+        ],
+    },
 ]
 
 

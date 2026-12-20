@@ -97,7 +97,18 @@ var distracted_count:=0
 var alarm_label: Label
 const RoundDirector=preload("res://coop/round_director.gd")
 var special_round:=0 # 0 off; 5/10/15 dogs, 11 boss (Angelo rules)
-var special_phase:="" # ""|dogs|boss
+var special_phase:="" # ""|dogs|boss|mixed
+# Bloque7 endless + revive/down (PRUEBA): director drives rounds forever,
+# special rounds auto-called; campaign default untouched (opt-in endless).
+const Revive=preload("res://coop/revive.gd")
+const ENDLESS_BREAK:=6.0 # PRUEBA tune jugando (director break 15 = co-op)
+var endless_mode:=false
+var endless_round:=0
+var player_downed:=false
+var revive_state=null # coop/revive.gd host state (peer 1 player, 2 companion)
+var companion:Node3D
+var revive_ring:MeshInstance3D
+var companion_walk_phase:=0.0
 var fog_level:=0.0 # 0..1 presentation, director timing 3s in / 5s out
 var world_env: WorldEnvironment
 var base_fog_density:=0.013
@@ -345,8 +356,12 @@ func max_health()->int:
 	return 150 if perks.has("vital") else 100
 
 func hurt_player(amount: int, attacker:=Vector3.INF) -> void:
+	if player_downed:
+		return # downed: bleed-out clock, hits do not insta-kill (Angelo)
 	var before:=health
 	health=maxi(0,health-amount)
+	if health==0 and endless_mode and before>0:
+		enter_down()
 	if health>0 and health<before:
 		flinch(attacker,amount)
 		if attacker.is_finite() and is_instance_valid(combat_feedback_hud):
@@ -1115,7 +1130,7 @@ func refresh() -> void:
 	if wave_mode:
 		alarm_label.visible=alarm_left>0.0
 		if alarm_label.visible:
-			alarm_label.text="ALARM  •  HOUNDS IN THE FOG" if special_phase=="dogs" else "ALARM  •  BOSS" if special_phase=="boss" else "ALARM  •  %d s  •  %d distracted" % [ceili(alarm_left),distracted_count]
+			alarm_label.text="ALARM  •  HOUNDS IN THE FOG" if special_phase in ["dogs","mixed"] else "ALARM  •  BOSS" if special_phase=="boss" else "ALARM  •  %d s  •  %d distracted" % [ceili(alarm_left),distracted_count]
 	if is_instance_valid(hint):
 		if changing_map:
 			hint.text="LOADING NEXT DISTRICT"
@@ -1123,13 +1138,17 @@ func refresh() -> void:
 			hint.text=riverfront_mission.objective()
 		elif is_instance_valid(day_exteriors) and day_exteriors.current_zone>0:
 			hint.text=day_exteriors.guidance_text()
+		elif player_downed:
+			hint.text="DOWN  •  Crawl to your teammate  •  Revive circle fills, no numbers"
+		elif endless_mode and wave_delay>0.0 and wave_actors.is_empty() and wave_queue.is_empty():
+			hint.text="ROUND %d CLEARED  •  Next round in %d  •  Director calls specials" % [endless_round,ceili(wave_delay)]
 		elif wave_mode and wave_cleared:
 			hint.text="ALL WAVES CLEARED  •  Go through the green gate" if has_next_district() else "RUN COMPLETE  •  All districts secured"
 		elif night_district:
 			hint.text="NIGHT DISTRICT  •  E: ARC DISCHARGE"
 		elif district>=2:
 			hint.text=Campaign.name_at(district).to_upper()+"  •  Survive the waves"
-		elif special_phase=="dogs":
+		elif special_phase in ["dogs","mixed"]:
 			hint.text="HOUNDS IN THE FOG  •  Keep moving, watch the alarm lights"
 		elif special_phase=="boss":
 			hint.text="BOSS  •  Stay out of the red ring"
@@ -1558,7 +1577,7 @@ func _process(dt: float) -> void:
 			attack_cd=0.85
 			hurt_player(15,enemy.global_position)
 			refresh()
-			if health==0:
+			if health==0 and not player_downed:
 				restart_run()
 				return
 	if is_instance_valid(coin):
@@ -2169,7 +2188,7 @@ func start_special_round(r:int) -> Dictionary:
 	director.round_num=r-1
 	var info:Dictionary=director.begin_round()
 	var kinds:Array=director.queue.duplicate()
-	var initial:=mini(4 if phase=="dogs" else 3,kinds.size())
+	var initial:=mini(4 if phase in ["dogs","mixed"] else 3,kinds.size())
 	var sites:Array[Vector3]=[Vector3(-4.2,0,16.8),Vector3(4.2,0,16.8),Vector3(-2.2,0,18.6),Vector3(2.2,0,18.6),Vector3(0,0,19.4)]
 	for i in range(initial):
 		var where:Vector3=sites[i%sites.size()]
@@ -2214,13 +2233,193 @@ func update_special_round(dt:float) -> void:
 		e.fog_enabled=true
 		e.fog_density=lerpf(base_fog_density,0.058,fog_level)
 		e.fog_sky_affect=clampf(fog_level,0.0,1.0)*0.85
-		var tint:=Color("#8fa3b8") if special_phase=="dogs" else Color("#5a2b33")
+		var tint:=Color("#8fa3b8") if special_phase in ["dogs","mixed"] else Color("#5a2b33")
 		e.fog_light_color=base_fog_color.lerp(tint,clampf(fog_level,0.0,1.0))
 		e.ambient_light_energy=base_ambient_energy*(1.0-0.18*fog_level)
 	for a in wave_actors:
 		if is_instance_valid(a) and a.get_meta("kind","")=="boss":
 			var glow:=a.get_node_or_null("BossGlow") as OmniLight3D
 			if glow: glow.light_energy=1.15+0.55*sin(tick*4.2)
+
+
+# --- Bloque7 endless loop + revive/down crawl (PRUEBA) ---
+func start_endless(from_round:=1) -> Dictionary:
+	# Opt-in endless (district wave_mode): director calls every round,
+	# specials auto at 5/10/15 dogs, 11 boss, 16+ mixed, boss 22/33...
+	if not wave_mode:
+		return {}
+	endless_mode=true
+	wave_cleared=false
+	revive_state=Revive.new()
+	revive_state.add_player(1,max_health())
+	revive_state.add_player(2,max_health())
+	spawn_companion()
+	return begin_endless_round(maxi(1,from_round))
+
+func begin_endless_round(r:int) -> Dictionary:
+	endless_round=r
+	wave=r
+	grenades=maxi(grenades,2) # 2 grenades/round everyone (Angelo)
+	if not player_downed and health>0:
+		health=mini(max_health(),health+10) # small break regen, tune jugando
+	if RoundDirector.is_special(r):
+		return start_special_round(r) # director llama special round
+	special_round=0; special_phase=""
+	for a in wave_actors:
+		if is_instance_valid(a): a.queue_free()
+	wave_actors.clear(); wave_queue.clear()
+	wave_cleared=false; wave_delay=-1.0; horde_spawned=0; horde_seen_waits=0
+	var director=RoundDirector.new(1)
+	director.round_num=r-1
+	var info:Dictionary=director.begin_round()
+	var kinds:Array=director.queue.duplicate()
+	var initial:=mini(4,kinds.size())
+	var sites:Array[Vector3]=[Vector3(-4.2,0,16.8),Vector3(4.2,0,16.8),Vector3(-2.2,0,18.6),Vector3(2.2,0,18.6),Vector3(0,0,19.4)]
+	for i in range(initial):
+		var where:Vector3=sites[i%sites.size()]
+		if not horde_site_clear(where):
+			var safer:=horde_spawn_site()
+			if safer.is_finite(): where=safer
+		spawn_wave_actor(kinds[i],where,i)
+	for i in range(initial,kinds.size()):
+		wave_queue.append(kinds[i])
+	horde_delay=1.15
+	groan_cd=0.42
+	announce("ROUND %d" % r,2.2)
+	info["spawned"]=initial
+	info["queued"]=wave_queue.size()
+	refresh()
+	return info
+
+func endless_round_cleared(last_actor:Node3D) -> void:
+	var was_special:=special_round>0
+	if was_special:
+		announce("HOUNDS CLEARED" if special_phase in ["dogs","mixed"] else "BOSS DOWN",2.6)
+		spawn_ammo_drop(last_actor.position+Vector3(0.68,0,0)) # guaranteed drop
+		spawn_wave_coin(last_actor.position+Vector3(-0.68,0,0),50)
+	else:
+		announce("ROUND %d CLEARED" % endless_round,2.2)
+	special_round=0; special_phase=""
+	wave_cleared=false # endless never district-clears
+	wave_delay=ENDLESS_BREAK
+	refresh()
+
+func spawn_companion() -> void:
+	# Solo stand-in teammate (visible revive). Real co-op peer replaces it;
+	# same coop/revive.gd state either way. Distinct teal/orange, no letters.
+	if is_instance_valid(companion):
+		return
+	companion=Node3D.new()
+	companion.name="Companion"
+	add_child(companion)
+	companion.position=player.position+Vector3(1.4,0,0.6)
+	var body:=Node3D.new(); body.name="Body"; companion.add_child(body)
+	var teal:=mat(Color("#1f8a8c")); var orange:=mat(Color("#e07b2a"))
+	var skin:=mat(Color("#c98a5e")); var dark:=mat(Color("#26324f"))
+	box(body,Vector3(0,0.95,0),Vector3(0.60,0.62,0.34),teal)
+	box(body,Vector3(0,1.18,0),Vector3(0.64,0.12,0.37),orange)
+	var head:=Node3D.new(); head.name="Head"; head.position=Vector3(0,1.30,0); body.add_child(head)
+	box(head,Vector3(0,0.12,0),Vector3(0.52,0.50,0.48),skin)
+	box(head,Vector3(0,0.40,0),Vector3(0.54,0.16,0.50),dark) # cap
+	box(head,Vector3(0,0.34,-0.34),Vector3(0.44,0.05,0.22),orange) # brim
+	for side in [-1,1]:
+		var arm:=Node3D.new(); arm.name="ArmL" if side==-1 else "ArmR"
+		arm.position=Vector3(float(side)*0.40,1.16,0); body.add_child(arm)
+		box(arm,Vector3(0,-0.30,0),Vector3(0.17,0.62,0.19),teal)
+		box(arm,Vector3(0,-0.66,0),Vector3(0.16,0.14,0.17),skin)
+		var leg:=Node3D.new(); leg.name="LegL" if side==-1 else "LegR"
+		leg.position=Vector3(float(side)*0.17,0.66,0); body.add_child(leg)
+		box(leg,Vector3(0,-0.30,0),Vector3(0.21,0.62,0.23),dark)
+		box(leg,Vector3(0,-0.63,-0.05),Vector3(0.22,0.09,0.32),orange)
+	make_weapon(companion,Vector3(0.43,1.03,-0.34),false)
+	# Revive circle: flat ring on ground, fills by scale, no numbers.
+	revive_ring=MeshInstance3D.new()
+	var torus:=TorusMesh.new(); torus.inner_radius=0.72; torus.outer_radius=0.86
+	revive_ring.mesh=torus
+	revive_ring.material_override=mat(Color("#5dff9d"),0.35,1.6)
+	revive_ring.rotation.x=PI/2.0
+	revive_ring.visible=false
+	add_child(revive_ring)
+
+func enter_down() -> void:
+	if player_downed or revive_state==null:
+		return
+	var ev:Dictionary=revive_state.down(1)
+	if not ev.get("ok",false):
+		return
+	player_downed=true
+	announce("DOWN  •  CRAWL TO YOUR TEAMMATE",2.6)
+	var body:Node3D=player.get_node_or_null("Body")
+	if body:
+		var tw:=create_tween().bind_node(body)
+		tw.tween_property(body,"rotation:x",-1.08,0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(body,"position:y",-0.55,0.45)
+	refresh()
+
+func finish_revive(hp:int) -> void:
+	player_downed=false
+	health=hp # half health (Angelo)
+	announce("REVIVED",1.8)
+	var body:Node3D=player.get_node_or_null("Body")
+	if body:
+		var tw:=create_tween().bind_node(body)
+		tw.tween_property(body,"rotation:x",0.0,0.4)
+		tw.parallel().tween_property(body,"position:y",0.0,0.4)
+	if is_instance_valid(revive_ring):
+		revive_ring.visible=false
+	refresh()
+
+func update_endless(dt:float) -> void:
+	if not endless_mode or not is_instance_valid(companion):
+		return
+	# Companion follows offset; when player down, comes and holds revive.
+	var goal:Vector3
+	if player_downed:
+		goal=player.position+Vector3(1.05,0,0.35)
+	else:
+		var back:=Basis(Vector3.UP,yaw)*Vector3(1.75,0,-0.55) # side-front: visible, never blocks camera
+		goal=player.position+back
+	var to_goal:=goal-companion.position; to_goal.y=0.0
+	var dist:=to_goal.length()
+	var speed:=3.4 if player_downed else 3.9
+	var moving:=0.0
+	if dist>0.18:
+		var step:=to_goal.normalized()*minf(dist,speed*dt)
+		companion.position=constrain_move(companion.position,companion.position+step)
+		companion.rotation.y=lerp_angle(companion.rotation.y,atan2(step.x,step.z),minf(dt*10.0,1.0))
+		moving=1.0
+	elif player_downed:
+		companion.rotation.y=lerp_angle(companion.rotation.y,atan2(player.position.x-companion.position.x,player.position.z-companion.position.z),minf(dt*10.0,1.0))
+	companion_walk_phase+=dt*(9.0 if moving>0.0 else 2.0)
+	var swing:=sin(companion_walk_phase)*(0.55 if moving>0.0 else 0.05)
+	for spec in [["ArmL",swing],["ArmR",-swing],["LegL",-swing],["LegR",swing]]:
+		var limb:Node3D=companion.get_node_or_null("Body/"+spec[0])
+		if limb: limb.rotation.x=float(spec[1])
+	var cbody:Node3D=companion.get_node_or_null("Body")
+	if cbody:
+		cbody.position.y=absf(sin(companion_walk_phase))*0.05*moving
+		# Kneel lean while reviving.
+		var target_lean:=0.42 if player_downed and dist<=Revive.REVIVE_RANGE else 0.0
+		cbody.rotation.x=lerpf(cbody.rotation.x,target_lean,minf(dt*6.0,1.0))
+	if not player_downed:
+		return
+	# Hold revive first (re-asserts reviver), then bleed tick.
+	var gap:=companion.position.distance_to(player.position)
+	var held:Dictionary=revive_state.hold(2,1,dt,gap)
+	if held.get("revived",false):
+		finish_revive(int(held.hp))
+		return
+	if is_instance_valid(revive_ring):
+		revive_ring.visible=true
+		revive_ring.position=player.position+Vector3.UP*0.06
+		var f:float=0.25+0.75*float(revive_state.progress(1))
+		revive_ring.scale=Vector3(f,f,f)
+	for ev in revive_state.tick(dt):
+		if ev.get("bled_out",false):
+			player_downed=false
+			announce("TEAM WIPE",2.6)
+			restart_run() # solo wipe = game over (Angelo)
+			return
 
 func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false)->void:
 	var actor:=Node3D.new()
@@ -2236,6 +2435,8 @@ func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false)->void
 		roof_boss.set_hp(RooftopBoss.HP)
 	actor.set_meta("kind",kind)
 	actor.set_meta("hp",int(RoundDirector.stats_for(kind).hp) if kind in ["dog","boss"] else RooftopBoss.HP if is_roof_boss else 8 if kind=="brute" else 2 if kind=="runner" else WALKER_HP)
+	if endless_mode:
+		actor.set_meta("hp",int(actor.get_meta("hp"))+RoundDirector.hp_bonus_for(wave,kind))
 	actor.set_meta("speed",float(RoundDirector.stats_for(kind).speed) if kind in ["dog","boss"] else 0.87 if kind=="brute" else 2.52 if kind=="runner" else 1.24)
 	actor.set_meta("recoil",0.0)
 	actor.set_meta("swing",0.38+float(i)*0.15)
@@ -2289,7 +2490,7 @@ func update_horde(dt:float)->void:
 	if wave_queue.is_empty():
 		return
 	horde_delay=maxf(0.0,horde_delay-dt)
-	var cap:int=8 if special_phase=="dogs" else 7 if special_phase=="boss" else HORDE_CAP
+	var cap:int=8 if special_phase=="dogs" else 7 if special_phase=="boss" else 10 if special_phase=="mixed" else HORDE_CAP
 	if horde_delay>0 or wave_actors.size()>=cap:
 		return
 	var kind:String=wave_queue[0]
@@ -2341,6 +2542,7 @@ func can_collect_standard_coin(token:Node3D)->bool:
 const EnemyCover:=preload("res://levels/enemy_cover_navigation.gd")
 
 func process_wave(dt: float) -> void:
+	update_endless(dt)
 	update_horde(dt)
 	update_alarms(dt)
 	update_special_round(dt)
@@ -2425,7 +2627,7 @@ func process_wave(dt: float) -> void:
 					if is_instance_valid(night_combat) and actor.get_meta(&"night_elite",false):
 						damage=WALKER_DAMAGE*NightCombat.ELITE_MULTIPLIER
 					hurt_player(damage,actor.global_position)
-					if health==0:
+					if health==0 and not player_downed:
 						restart_run()
 						return
 			if advance.finished:
@@ -2478,11 +2680,14 @@ func process_wave(dt: float) -> void:
 	if wave_delay>0.0:
 		wave_delay-=dt
 		if wave_delay<=0.0:
-			if night_district and is_instance_valid(upgrade_kiosk):
-				upgrade_kiosk.dismiss_wave_shop()
-			wave+=1
-			health=mini(max_health(),health+10)
-			start_wave()
+			if endless_mode:
+				begin_endless_round(endless_round+1) # director may call special
+			else:
+				if night_district and is_instance_valid(upgrade_kiosk):
+					upgrade_kiosk.dismiss_wave_shop()
+				wave+=1
+				health=mini(max_health(),health+10)
+				start_wave()
 	if wave_cleared and has_next_district() and player.position.distance_to(exit_position())<1.06:
 		load_next_district()
 	refresh()
@@ -2542,9 +2747,11 @@ func hit_wave_enemy(actor: Node3D, where: Vector3, damage: int, travel:=Vector3.
 	fall.chain().tween_interval(6.0)
 	fall.chain().tween_callback(actor.queue_free)
 	if wave_actors.is_empty() and wave_queue.is_empty():
-		if special_round>0:
+		if endless_mode:
+			endless_round_cleared(actor)
+		elif special_round>0:
 			# Guaranteed drop (director rule), fog dissipates, no district clear.
-			announce("HOUNDS CLEARED" if special_phase=="dogs" else "BOSS DOWN",2.6)
+			announce("HOUNDS CLEARED" if special_phase in ["dogs","mixed"] else "BOSS DOWN",2.6)
 			spawn_ammo_drop(actor.position+Vector3(0.68,0,0))
 			spawn_wave_coin(actor.position+Vector3(-0.68,0,0),50)
 			special_round=0; special_phase=""; wave_delay=-1.0
@@ -3127,6 +3334,8 @@ func build_route_guides() -> void:
 
 
 func movement_speed(dir_local:Vector2=Vector2.ZERO)->float:
+	if player_downed:
+		return Revive.CRAWL_SPEED # down crawl, no dash/fire (health 0 guards)
 	# Shooter locomotion: backpedal is slower, strafe a touch slower,
 	# forward full speed (no-arg call keeps the legacy 3.75).
 	var factor:=1.0
