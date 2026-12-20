@@ -8,10 +8,10 @@ static func read()->ConfigFile:
 	file.load(SETTINGS_PATH)
 	return file
 
-static func read_top_down(saved:ConfigFile=null)->bool:
-	var file:=saved if saved!=null else read()
-	var value:Variant=file.get_value(CONTROLS,"top_down",true)
-	return bool(value) if value is bool else true
+static func read_top_down(_saved:ConfigFile=null)->bool:
+	# Bloque5 Arte (Angelo): top-down deleted, shoulder only.
+	# Legacy saved pref is ignored so old installs never boot overhead.
+	return false
 
 static func read_sensitivity(file:ConfigFile)->float:
 	var value:Variant=file.get_value(CONTROLS,"look_sensitivity",1.0)

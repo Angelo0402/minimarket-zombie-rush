@@ -1040,6 +1040,8 @@ func build_ui() -> void:
 	knife_button.offset_bottom=-261
 	knife_button.pressed.connect(knife_swing)
 	player_dash.build(ui)
+	for b in [switch_button,throw_button,knife_button,player_dash.button]:
+		PausePanel.style_hud_button(b) # clean HD plates, one style
 	refresh()
 
 func refresh() -> void:
@@ -1147,8 +1149,8 @@ func _input(e: InputEvent) -> void:
 		if action.is_empty():
 			return
 		match action:
-			"camera":
-				pause_panel.switch_camera()
+			"mic":
+				pause_panel.toggle_mic()
 			"dash":
 				player_dash.start(self,movement_world(movement_input()))
 			"cycle":
@@ -1285,7 +1287,8 @@ func obstruction_distance(pivot:Vector3, ideal:Vector3, volume:AABB, limit:float
 		return minf(limit,maxf(0.0,pivot.distance_to(hit)-0.045))
 	return limit
 
-func set_camera_mode(use_top_down:bool)->void:
+func set_camera_mode(_use_top_down:bool)->void:
+	var use_top_down:=false # Bloque5: shoulder only, top-down removed
 	if top_down!=use_top_down:
 		reset_controls()
 		top_down=use_top_down

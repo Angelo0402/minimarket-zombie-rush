@@ -27,7 +27,7 @@ var polish_paused:=false
 # HUD HD (PRUEBA): glossy arcade icons, code-drawn fallback if missing.
 var icons:Dictionary={}
 func _load_icons()->void:
-	for n in ["heart","coin","bullet","grenade","dash","swap","bolt","flame"]:
+	for n in ["coin","bullet","grenade","dash","swap","bolt","flame"]:
 		var path:String="res://hud_hd/"+String(n)+".png"
 		if ResourceLoader.exists(path):
 			icons[n]=load(path)
@@ -121,15 +121,6 @@ func pixel_box(r:Rect2,fill:Color)->void:
 	draw_polyline(hull,Color("#aebdce"),2,false)
 	draw_line(p+Vector2(8,3),Vector2(q.x-8,p.y+3),Color(1,1,1,0.35),2.0)
 
-func pixel_heart(pos:Vector2)->void:
-	const ROWS:Array[String]=["..OO..OO..",".ORROORRO.","ORhRRRRRRO","ORRRRRRRRO",".ODRRRRDO.","..ODRRDO..","...ODDO...","....OO...."]
-	const COLORS:Dictionary={"O":Color("#171124"),"R":Color("#f84046"),"D":Color("#bd1c33"),"h":Color("#ffd7bc")}
-	for j in range(ROWS.size()):
-		for k in range(ROWS[j].length()):
-			var tag:=ROWS[j].substr(k,1)
-			if COLORS.has(tag):
-				draw_rect(Rect2(pos+Vector2(k*6,j*6),Vector2(6,6)),COLORS[tag])
-
 const DIGITS=["111101101101111","010110010010111","111001111100111","111001111001111","101101111001001","111100111001111","111100111101111","111001010010010","111101111101111","111101111001111"]
 func digit_width(count:int,px:int)->int:
 	return maxi(0,(count*4-1)*px)
@@ -164,21 +155,18 @@ func _draw() -> void:
 	var hp:Vector2=boxes[0].position
 	var ammo:Vector2=boxes[2].position
 	var critical:=show_polish() and low_health
-	var track:=Rect2(hp+Vector2(50,12),Vector2(282,32))
+	var track:=Rect2(hp+Vector2(8,12),Vector2(324,32))
 	pixel_box(track,Color("#591c37"))
 	var bar:=track.position+Vector2(5,5)
-	var fill:=272.0*clampf(float(hit_points)/100.0,0.0,1.0)
+	var fill:=314.0*clampf(float(hit_points)/100.0,0.0,1.0)
 	if fill>0:
 		draw_rect(Rect2(bar,Vector2(fill,22)),Color("#ff272f") if critical else Color("#ef344c"))
 		draw_rect(Rect2(bar,Vector2(fill,4)),Color("#ff9399"))
 		draw_rect(Rect2(bar+Vector2(0,18),Vector2(fill,4)),Color("#a21b38"))
 		for i in range(1,5):
-			var marker:=float(i)*272.0/5.0
+			var marker:=float(i)*314.0/5.0
 			if marker<fill:
 				draw_rect(Rect2(bar+Vector2(floorf(marker),0),Vector2(2,22)),Color("#761a32"))
-	# Heart fully on-screen with safe margin, clear of the health track (x=hp.x+50).
-	if not draw_icon("heart",Rect2(hp-Vector2(2,4),Vector2(50,46))):
-		pixel_heart(hp)
 	var cp:=hp+Vector2(8,66)
 	if not draw_icon("coin",Rect2(cp-Vector2(2,15),Vector2(30,30))):
 		draw_circle(cp+Vector2(8,0),8,Color("#1d1424"))

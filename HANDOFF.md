@@ -199,3 +199,10 @@ Private owner Library links may require the owner's session. They are not public
 - Sistema unico nuevo `levels/night_market_loop.gd` (district1): Mystery Crate $40 (tapa+beam luz+ruleta visual 1.25s, pool smg/burst/heavy/sniper/minigun/flame, owned=refill nunca muerto, dud 12% = mitad refund + crate se muda de spot), perks soda originales VITAL POP $50 (+50 max HP, cap 150 en todos los heals), SWIFT POP $40 (+12% move, trigger x0.85), DEADEYE POP $50 (+1 dano); compra una vez, dots color HUD, perks en checkpoint save/restore. Electric Trap $30 en la puerta (20s on, dano2/0.5s a zombies en zona via hit_wave_enemy, jugador 4/tick si entra, cooldown 45s). Objetos color-only sin letras, precio solo en boton HUD, E + boton tactil, pointer_block. Precios escala economia actual (kill $10) — Angelo tune jugando.
 - Hooks main.gd minimos: perks dict, max_health(), dano deadeye, velocidad/trigger swift, spawn loop, E routing, checkpoint perks.
 - QA Godot 4.8: market_loop_smoke 15/15 PASS, wall_weapon_smoke regresion PASS, capture gameplay real PASS (crate->heavy rifle, vital 108/150, trap on, zombies 3->2). GIF fuera repo: minimarket-bloque5-mystery-perks-trap-PRUEBA.gif (66 frames hombro). No merge main/Dot, no APK sin ok Angelo.
+
+## Arte bloque5 — HUD limpio, sin top-down/CAMERA (PRUEBA, 2026-12-20)
+- Branch `muse/arte-hud-b5` desde bloque4-unificada2 `b10e831`. No merge main/APK.
+- Top-down eliminado de la superficie: Settings sin "Camera view/Top-Down", botón CAMERA fuera, pref legacy `top_down=true` ignorada, `set_camera_mode(true)` queda en hombro. Código overhead muerto queda en main/top_down_trial para que Gameplay lo borre sin romper merge.
+- MIC/MUTED ocupa el slot de CAMERA (Angelo); gamepad Back = mic. Transporte de voz = asiento Sesión, aquí solo estado visible.
+- HUD HD limpio: barra roja sin corazón (mobile + night), placas cristal oscuro START/MIC/KNIFE/GRENADE/DASH/WEAPON, un solo estilo.
+- Prueba: `tests/arte_b5_hud_smoke.gd` 9/9, hud_layout + hud_polish PASS, captura gameplay real title PLAY→calle `tests/arte_b5_capture.gd` PASS 152 frames (hombro forzado, MUTED visible, granadas 2, 3 tiros). GIF fuera del repo.
