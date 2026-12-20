@@ -29,6 +29,9 @@ const Opening=preload("res://menu/opening.gd")
 const CheckpointChest=preload("res://levels/checkpoint_chest.gd")
 const WallWeapon=preload("res://levels/wall_weapon.gd")
 var wall_weapon:Node3D
+const NightMarketLoop=preload("res://levels/night_market_loop.gd")
+var market_loop:Node3D
+var perks:Dictionary={} # bloque5 perk sodas: vital/swift/deadeye
 var flinch_tween:Tween
 var flinch_count:=0
 var knife_button: Button
@@ -291,6 +294,9 @@ func end_hero_line() -> void:
 func set_world_volume(db:float) -> void:
 	AudioServer.set_bus_volume_db(world_bus,db)
 
+func max_health()->int:
+	return 150 if perks.has("vital") else 100
+
 func hurt_player(amount: int, attacker:=Vector3.INF) -> void:
 	var before:=health
 	health=maxi(0,health-amount)
@@ -494,6 +500,9 @@ func _ready() -> void:
 		wall_weapon.game=self
 		wall_weapon.position=Vector3(3.9,0,9.58)
 		add_child(wall_weapon)
+		market_loop=NightMarketLoop.new()
+		market_loop.game=self
+		add_child(market_loop)
 	camera=Camera3D.new()
 	camera.fov=65
 	camera.current=true
@@ -594,12 +603,13 @@ func save_checkpoint(claimed:bool)->void:
 	var existing:Dictionary=get_tree().get_meta("run_checkpoint",{}).duplicate()
 	existing.merge({"district":district,"claimed":claimed, "money":money, "pistol":pistol_ammo, "rifle":rifle_ammo,
 		"equipped":using_rifle,"grenades":grenades, "upgrades":upgrades.duplicate(), "special_ammo":special_ammo.duplicate(),
-		"special_weapon":special_weapon,"has_rifle":weapon_collected,"rewards":chest_rewards.duplicate()},true)
+		"special_weapon":special_weapon,"has_rifle":weapon_collected,"rewards":chest_rewards.duplicate(),"perks":perks.duplicate()},true)
 	get_tree().set_meta("run_checkpoint",existing)
 
 func restore_run_checkpoint()->void:
 	var state:Dictionary=get_tree().get_meta("run_checkpoint",{})
-	health=100
+	perks=state.get("perks",{}).duplicate()
+	health=max_health()
 	grenades=int(state.get("grenades",2))
 	money=int(state.get("money",0))
 	pistol_ammo=int(state.get("pistol",PISTOL_CAPACITY))
@@ -1162,7 +1172,7 @@ func _input(e: InputEvent) -> void:
 			if e.canceled:
 				cancel_arsenal_fire()
 		return
-	if intro_playing or resetting_run or (is_instance_valid(chest) and chest.pointer_block(e) and e.pressed) or (is_instance_valid(wall_weapon) and wall_weapon.pointer_block(e) and e.pressed):
+	if intro_playing or resetting_run or (is_instance_valid(chest) and chest.pointer_block(e) and e.pressed) or (is_instance_valid(wall_weapon) and wall_weapon.pointer_block(e) and e.pressed) or (is_instance_valid(market_loop) and market_loop.pointer_block(e) and e.pressed):
 		return
 	if night_district and is_instance_valid(night_hud) and (e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed and night_hud.pointer_blocks(e.position):
 		return
@@ -1178,6 +1188,9 @@ func _input(e: InputEvent) -> void:
 		knife_swing()
 		return
 	if (e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed and is_instance_valid(knife_button) and knife_button.get_global_rect().has_point(e.position):
+		return
+	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode==KEY_E and is_instance_valid(market_loop) and not market_loop.nearest_id().is_empty():
+		market_loop.interact_nearest()
 		return
 	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode==KEY_E and is_instance_valid(wall_weapon) and wall_weapon.in_range():
 		wall_weapon.interact()
@@ -1495,7 +1508,7 @@ func _process(dt: float) -> void:
 			coin=null
 			coin_sound.play()
 			money+=10
-			health=mini(100,health+15)
+			health=mini(max_health(),health+15)
 			wave+=1
 			spawn_enemy()
 			refresh()
@@ -1631,7 +1644,7 @@ func trigger_interval() -> float:
 		return 0.075
 	if special_weapon=="flame":
 		return 0.145
-	return (0.13 if using_rifle else 0.29)*(0.64 if upgrades.has("rapid") else 1.0)*float({"Common":1.0,"Uncommon":0.86,"Rare":0.76,"Ultra":0.64}.get(active_weapon_rarity(),1.0))
+	return (0.13 if using_rifle else 0.29)*(0.64 if upgrades.has("rapid") else 1.0)*(0.85 if perks.has("swift") else 1.0)*float({"Common":1.0,"Uncommon":0.86,"Rare":0.76,"Ultra":0.64}.get(active_weapon_rarity(),1.0))
 
 func constrain_move(old: Vector3, target: Vector3) -> Vector3:
 	var out:=target
@@ -1908,7 +1921,7 @@ func launch_shot(muzzle: Vector3, rifle_shot: bool, mode: String="") -> void:
 	box(node,Vector3(0,0,0.24),Vector3(0.048,0.048,0.43),color)
 	var profile:=Arsenal.profile(mode)
 	var velocity:float=float(profile.get("velocity",17.0 if mode=="flame" else 34.0 if mode=="minigun" else 29.0 if rifle_shot else 21.0))
-	var damage:int=int(profile.get("damage",2 if rifle_shot or mode=="flame" else 1))+rarity_damage()
+	var damage:int=int(profile.get("damage",2 if rifle_shot or mode=="flame" else 1))+rarity_damage()+(1 if perks.has("deadeye") else 0)
 	var life:float=float(profile.get("life",0.24 if mode=="flame" else 1.25))
 	shots_in_flight.append({ "node":node,"velocity":direction*velocity,"damage":damage,"life":life,"mode":mode })
 
@@ -2288,7 +2301,7 @@ func process_wave(dt: float) -> void:
 			if night_district and is_instance_valid(upgrade_kiosk):
 				upgrade_kiosk.dismiss_wave_shop()
 			wave+=1
-			health=mini(100,health+10)
+			health=mini(max_health(),health+10)
 			start_wave()
 	if wave_cleared and has_next_district() and player.position.distance_to(exit_position())<1.06:
 		load_next_district()
@@ -2453,7 +2466,7 @@ func load_next_district() -> void:
 	stage_loader=load_layer
 	tree.root.add_child(load_layer)
 	var was_current:bool=tree.current_scene==self
-	var state: Dictionary={"hp":health,"grenades":grenades,"money":money,"pistol":pistol_ammo,"rifle":rifle_ammo,"equipped":using_rifle,"upgrades":upgrades.duplicate(),"special_ammo":special_ammo.duplicate(),"special_weapon":special_weapon,"has_rifle":weapon_collected,"rewards":chest_rewards.duplicate()}
+	var state: Dictionary={"hp":health,"grenades":grenades,"money":money,"pistol":pistol_ammo,"rifle":rifle_ammo,"equipped":using_rifle,"upgrades":upgrades.duplicate(),"special_ammo":special_ammo.duplicate(),"special_weapon":special_weapon,"has_rifle":weapon_collected,"rewards":chest_rewards.duplicate(),"perks":perks.duplicate()}
 	# Connect on the loader, not the old level: the level is freed before the
 	# loading screen fades and the completion signal is emitted.
 	load_layer.finished.connect(load_layer.finish_district.bind(tree,was_current,state),CONNECT_ONE_SHOT)
@@ -2930,7 +2943,7 @@ func movement_speed(dir_local:Vector2=Vector2.ZERO)->float:
 	if dir_local.length_squared()>0.0001:
 		var d:=dir_local.normalized()
 		factor=clampf(1.0-0.22*maxf(0.0,d.y)-0.08*absf(d.x),0.72,1.0)
-	return 3.75*factor*(SPEED_BOOST_SCALE if speed_boost_left>0.0 else 1.0)
+	return 3.75*factor*(SPEED_BOOST_SCALE if speed_boost_left>0.0 else 1.0)*(1.12 if perks.has("swift") else 1.0)
 
 func spawn_speed_pickup(at:Vector3)->void:
 	if is_instance_valid(speed_pickup):
