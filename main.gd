@@ -308,7 +308,9 @@ func build_audio() -> void:
 		add_child(rain_duck)
 	night_audio=NightAudio.new()
 	night_audio.name="NightAudio"
-	night_audio.autoplay_ambient=night_district # campaign: sting only
+	# Bloque8 completo: ambient in main loop (Minimarket Street +
+	# Night District); campaign districts sting/alarm only (hum layers).
+	night_audio.autoplay_ambient=night_district or (district==1 and wave_mode)
 	add_child(night_audio)
 
 func hero_react(cue: String, priority:=1) -> bool:
@@ -347,6 +349,11 @@ func max_health()->int:
 func hurt_player(amount: int, attacker:=Vector3.INF) -> void:
 	var before:=health
 	health=maxi(0,health-amount)
+	if health<before and is_instance_valid(night_audio):
+		if health==0:
+			night_audio.on_player_down() # endless down / death dip
+		else:
+			night_audio.duck(-3.0)
 	if health>0 and health<before:
 		flinch(attacker,amount)
 		if attacker.is_finite() and is_instance_valid(combat_feedback_hud):
@@ -2102,6 +2109,8 @@ func start_wave() -> void:
 	# Angelo 2026-12-18: every round starts with 2 grenades (top-up;
 	# bought extras above 2 survive). Co-op host logic: coop/grenades.gd.
 	grenades=maxi(grenades,2)
+	if is_instance_valid(night_audio):
+		night_audio.on_round_started("active")
 	if is_instance_valid(night_combat):
 		night_combat.start_horde(self)
 		return
@@ -2544,7 +2553,8 @@ func hit_wave_enemy(actor: Node3D, where: Vector3, damage: int, travel:=Vector3.
 	if wave_actors.is_empty() and wave_queue.is_empty():
 		if special_round>0:
 			# Guaranteed drop (director rule), fog dissipates, no district clear.
-			announce("HOUNDS CLEARED" if special_phase=="dogs" else "BOSS DOWN",2.6)
+			announce("HOUNDS CLEARED" if special_phase in ["dogs","mixed"] else "BOSS DOWN",2.6)
+			if is_instance_valid(night_audio): night_audio.on_round_cleared()
 			spawn_ammo_drop(actor.position+Vector3(0.68,0,0))
 			spawn_wave_coin(actor.position+Vector3(-0.68,0,0),50)
 			special_round=0; special_phase=""; wave_delay=-1.0
@@ -2553,9 +2563,11 @@ func hit_wave_enemy(actor: Node3D, where: Vector3, damage: int, travel:=Vector3.
 			if night_district and is_instance_valid(upgrade_kiosk):
 				upgrade_kiosk.offer_wave_shop()
 			announce("WAVE %d CLEARED" % wave,2.32)
+			if is_instance_valid(night_audio): night_audio.on_round_cleared()
 		else:
 			wave_cleared=true
 			announce("DISTRICT CLEARED" if has_next_district() else "RUN COMPLETE",3.0)
+			if is_instance_valid(night_audio): night_audio.on_round_cleared()
 			if is_instance_valid(combat_feedback_hud):
 				combat_feedback_hud.show_clear(enemies_downed,WAVES.size())
 			if has_next_district() and is_instance_valid(gate):

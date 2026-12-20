@@ -16,7 +16,7 @@ func run() -> void:
 	var na: Node = g.night_audio
 	check("night_audio_node", is_instance_valid(na))
 	check("night_audio_streams", na.ambient.stream != null and na.dog.stream != null and na.boss.stream != null)
-	check("night_audio_ambient_gate", na.ambient.playing == g.night_district)
+	check("night_audio_ambient_gate", na.ambient.playing == (g.night_district or (g.district == 1 and g.wave_mode))) # bloque8 completo
 	var info: Dictionary = g.start_special_round(5)
 	check("dogs5_alarm_audio", info.phase == "dogs" and na.dog_count == 1 and na.dog.playing)
 	na._last_event_msec = -10000 # rounds are minutes apart in real play

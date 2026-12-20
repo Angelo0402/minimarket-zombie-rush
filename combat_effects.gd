@@ -158,6 +158,8 @@ func blast(marker:MeshInstance3D,at:Vector3)->void:
 	blasts+=1
 	if is_instance_valid(game.grenade_sound):
 		game.grenade_sound.play()
+	if is_instance_valid(game.night_audio):
+		game.night_audio.duck(-5.0) # blast ducks night music hardest
 	var light:OmniLight3D=game.lamp(at+Vector3.UP*0.22,Color("#ff974f"),6.3,7.0)
 	var fade:=create_tween()
 	fade.tween_property(light,"light_energy",0.0,0.32)

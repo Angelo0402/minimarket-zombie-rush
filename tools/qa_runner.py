@@ -228,6 +228,19 @@ CHECKS = [
             "Galaxy FPS pendiente en dispositivo, cero inventado.",
         ],
     },
+    {
+        # Bloque8 Feel completo: night_audio ambient main loop, mixed
+        # alarm, intensity/duck/down/cleared/enable wiring.
+        "id": "bloque8_feel_night_audio",
+        "title": "Bloque8 Feel: night_audio completo (ambient/intensity/duck)",
+        "scripts": [
+            "tests/bloque8_night_audio_completo_smoke.gd",
+        ],
+        "manual": [
+            "Oido Angelo: ambient Minimarket Street + alarma mixed + sting.",
+            "Galaxy FPS pendiente en dispositivo, cero inventado.",
+        ],
+    },
 ]
 
 
