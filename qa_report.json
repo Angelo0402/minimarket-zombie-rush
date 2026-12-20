@@ -16,7 +16,7 @@
           "script": "tests/native_multitouch_smoke.gd",
           "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/native_multitouch_smoke.gd",
           "exit_code": 0,
-          "seconds": 6.2,
+          "seconds": 4.28,
           "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nNATIVE MULTITOUCH [true, true, true, true, true, true]\n",
           "stderr_tail": "",
           "status": "pass"
@@ -25,7 +25,7 @@
           "script": "tests/mobile_controls_smoke.gd",
           "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/mobile_controls_smoke.gd",
           "exit_code": 0,
-          "seconds": 5.29,
+          "seconds": 4.38,
           "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nMOBILE [true, true, true, true, true, true, true, true, true]\n",
           "stderr_tail": "",
           "status": "pass"
@@ -34,7 +34,7 @@
           "script": "tests/v43_dual_input_qa.gd",
           "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/v43_dual_input_qa.gd",
           "exit_code": 0,
-          "seconds": 4.9,
+          "seconds": 4.34,
           "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nDUAL_INPUT_QA {\"other_device_does_not_replace\":true,\"queued_trigger_cannot_fire_on_camera_switch\":true,\"release_restores_pad_motion\":true,\"touch_wins_temporarily\":true}\n",
           "stderr_tail": "",
           "status": "pass"
@@ -53,7 +53,7 @@
           "script": "tests/quick_camera_smoke.gd",
           "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/quick_camera_smoke.gd",
           "exit_code": 0,
-          "seconds": 3.74,
+          "seconds": 5.0,
           "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nQUICK CAMERA { \"store_layout\": true, \"store_cancel\": true, \"store_drag_out\": true, \"store_native_to_shoulder\": true, \"store_no_ghost\": true, \"store_same_state\": true, \"store_native_to_top_down\": true, \"store_native_start\": true, \"store_settings\": true, \"store_resume\": true, \"store_mouse_camera\": true, \"night_layout\": true, \"night_cancel\": true, \"night_drag_out\": true, \"night_native_to_shoulder\": true, \"night_no_ghost\": true, \"night_same_state\": true, \"night_native_to_top_down\": true, \"night_old_camera_geometry\": true, \"night_native_start\": true, \"night_settings\": true, \"night_resume\": true, \"night_mouse_camera\": true } size=(1560.0, 1560.0)\n",
           "stderr_tail": "WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details).\n   at: cleanup (core/object/object.cpp:2609)\n",
           "status": "pass"
@@ -62,7 +62,7 @@
           "script": "tests/camera_modes_settings_smoke.gd",
           "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/camera_modes_settings_smoke.gd",
           "exit_code": 0,
-          "seconds": 4.08,
+          "seconds": 6.26,
           "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nCAMERA_OPTIONS [true, true, true, true, true, true, true, true, true, true, true, true]\n",
           "stderr_tail": "",
           "status": "pass"
@@ -71,7 +71,7 @@
           "script": "tests/camera_cutaway_smoke.gd",
           "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/camera_cutaway_smoke.gd",
           "exit_code": 0,
-          "seconds": 4.98,
+          "seconds": 9.3,
           "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nCAMERA_CUTAWAY [true, true, true, true, true, true]\n",
           "stderr_tail": "",
           "status": "pass"
@@ -80,9 +80,9 @@
           "script": "tests/night_camera_switch_smoke.gd",
           "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/night_camera_switch_smoke.gd",
           "exit_code": 0,
-          "seconds": 3.5,
+          "seconds": 9.24,
           "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nNIGHT CAMERA SWITCH { &\"title_persistence\": true, &\"owns_profile\": true, &\"shoulder_forward\": true, &\"shoulder_touch\": true, &\"shoulder_cancel\": true, &\"shoulder_torch\": true, &\"shoulder_cover\": true, &\"both_available\": true, &\"top_down_live\": true, &\"top_down_touch\": true, &\"top_down_torch\": true, &\"shoulder_live\": true, &\"reload_shoulder\": true } pinned=0.1121848988533 view=(1560.0, 1560.0)\n",
-          "stderr_tail": "WARNING: 6 ObjectDB instances were leaked at exit (run with `--verbose` for details).\n   at: cleanup (core/object/object.cpp:2609)\nERROR: 1 resources still in use at exit (run with --verbose for details).\n   at: clear (core/io/resource.cpp:822)\n",
+          "stderr_tail": "WARNING: 4 ObjectDB instances were leaked at exit (run with `--verbose` for details).\n   at: cleanup (core/object/object.cpp:2609)\nERROR: 1 resources still in use at exit (run with --verbose for details).\n   at: clear (core/io/resource.cpp:822)\n",
           "status": "pass"
         }
       ]
@@ -100,7 +100,7 @@
           "script": "tests/horde_smoke.gd",
           "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/horde_smoke.gd",
           "exit_code": 0,
-          "seconds": 7.7,
+          "seconds": 12.67,
           "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nHORDE district=1 total=18 peak=5 pass=true\nHORDE district=2 total=21 peak=5 pass=true\nHORDE district=3 total=24 peak=5 pass=true\nHORDE district=4 total=27 peak=5 pass=true\nHORDE district=5 total=25 peak=5 pass=true\nHORDE district=6 total=25 peak=5 pass=true\nHORDE district=7 total=26 peak=5 pass=true\nHORDE district=8 total=27 peak=5 pass=true\n",
           "stderr_tail": "",
           "status": "pass"
@@ -109,7 +109,7 @@
           "script": "tests/night_gameplay_smoke.gd",
           "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/night_gameplay_smoke.gd",
           "exit_code": 0,
-          "seconds": 6.5,
+          "seconds": 7.39,
           "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nNIGHT GAMEPLAY { &\"title_has_only_campaign\": true, &\"title_and_phase\": true, &\"checkpoint_exists\": true, &\"ten_at_start\": true, &\"dense_bounded\": true, &\"default_loadout\": true, &\"unspent_behind_wall\": true, &\"arc_chain_3\": true, &\"streak_live\": true, &\"charge_spent_then_recovered\": true, &\"real_body_coins\": true, &\"actual_coin_pickup\": true, &\"timed_expiration\": true, &\"clean_retry\": true, &\"real_arc_gui\": true, &\"normal_pause\": true }\n",
           "stderr_tail": "WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details).\n   at: cleanup (core/object/object.cpp:2609)\n",
           "status": "pass"
@@ -127,7 +127,7 @@
           "script": "tests/pause_fps.gd",
           "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/pause_fps.gd",
           "exit_code": 0,
-          "seconds": 4.21,
+          "seconds": 5.67,
           "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nPASS: START pauses gameplay; pause-menu toggle shows/hides real FPS on resume\n",
           "stderr_tail": "",
           "status": "pass"
@@ -146,16 +146,16 @@
           "script": "tests/character_skeleton_smoke.gd",
           "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/character_skeleton_smoke.gd",
           "exit_code": 0,
-          "seconds": 4.52,
+          "seconds": 4.83,
           "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nSKELETON hero/walker/runner/brute=[true, true, true, true] pose motion=[true, true, true, true] weapons=true initial muzzle mount=true follow=true track=true\n",
-          "stderr_tail": "",
+          "stderr_tail": "WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details).\n   at: cleanup (core/object/object.cpp:2609)\n",
           "status": "pass"
         },
         {
           "script": "tests/locomotion_smoke.gd",
           "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/locomotion_smoke.gd",
           "exit_code": 0,
-          "seconds": 4.46,
+          "seconds": 3.99,
           "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nLOCOMOTION opposite=true knee=0.0..1.04947352409363 bob=0.0549724213779 no_snap=true rested=true\n",
           "stderr_tail": "",
           "status": "pass"
@@ -164,16 +164,16 @@
           "script": "tests/approved_motion_smoke.gd",
           "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/approved_motion_smoke.gd",
           "exit_code": 0,
-          "seconds": 3.23,
+          "seconds": 4.37,
           "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nAPPROVED_MOTION ok=true head_meshes=52 pose_at_hit=0.64353764057159 pose_after_recovery=0.0046001765877 flash_stopped=true lamp_stopped=true kick_stopped=true ammo=11\n",
-          "stderr_tail": "WARNING: 4 ObjectDB instances were leaked at exit (run with `--verbose` for details).\n   at: cleanup (core/object/object.cpp:2609)\nERROR: 1 resources still in use at exit (run with --verbose for details).\n   at: clear (core/io/resource.cpp:822)\n",
+          "stderr_tail": "",
           "status": "pass"
         },
         {
           "script": "tests/player_dash_smoke.gd",
           "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/player_dash_smoke.gd",
           "exit_code": 0,
-          "seconds": 4.67,
+          "seconds": 6.43,
           "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nPLAYER_DASH [layout,shoulder,overhead,shift,wall,car,divider,active,pause,resume+boost,fresh]= [true, true, true, true, true, true, true, true, true, true, true] pos=(0.6, 0.0, 26.0)\n",
           "stderr_tail": "",
           "status": "pass"
@@ -192,7 +192,7 @@
           "script": "tests/knife_smoke.gd",
           "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/knife_smoke.gd",
           "exit_code": 0,
-          "seconds": 1.03,
+          "seconds": 1.09,
           "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nKNIFE hit_damage=true\nKNIFE replay_no_double=true\nKNIFE cooldown=true\nKNIFE range_miss=true\nKNIFE arc_miss=true\nKNIFE downed_no=true\nKNIFE other_peer_ok=true\nKNIFE RESULT PASS\n",
           "stderr_tail": "",
           "status": "pass"
@@ -201,7 +201,7 @@
           "script": "tests/grenades_smoke.gd",
           "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/grenades_smoke.gd",
           "exit_code": 0,
-          "seconds": 1.5,
+          "seconds": 1.17,
           "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nGRENADE round1_all_two=true\nGRENADE grant_replay_no_stack=true\nGRENADE throw_consumes=true\nGRENADE throw_replay_once=true\nGRENADE downed_no_throw_keeps=true\nGRENADE round2_topup_two=true\nGRENADE buy_insufficient=true\nGRENADE buy_payer_only=true\nGRENADE buy_replay_once=true\nGRENADE bought_extra_survives_topup=true\nGRENADE cap_four=true\nGRENADE late_join_snapshot=true\nGRENADE RESULT PASS\n",
           "stderr_tail": "",
           "status": "pass"
@@ -210,7 +210,7 @@
           "script": "tests/zombie_attack_timeline_smoke.gd",
           "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/zombie_attack_timeline_smoke.gd",
           "exit_code": 0,
-          "seconds": 5.67,
+          "seconds": 4.64,
           "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nCONTACT kind=walker canonical_tick=487 sample_fps=30 first_sample=15 delay_ms=13.000 hits=1\nCONTACT kind=walker canonical_tick=487 sample_fps=60 first_sample=30 delay_ms=13.000 hits=1\nCONTACT kind=walker canonical_tick=487 sample_fps=120 first_sample=59 delay_ms=4.667 hits=1\nCONTACT kind=runner canonical_tick=341 sample_fps=30 first_sample=11 delay_ms=25.667 hits=1\nCONTACT kind=runner canonical_tick=341 sample_fps=60 first_sample=21 delay_ms=9.000 hits=1\nCONTACT kind=runner canonical_tick=341 sample_fps=120 first_sample=41 delay_ms=0.667 hits=1\nCONTACT kind=brute canonical_tick=744 sample_fps=30 first_sample=23 delay_ms=22.667 hits=1\nCONTACT kind=brute canonical_tick=744 sample_fps=60 first_sample=45 delay_ms=6.000 hits=1\nCONTACT kind=brute canonical_tick=744 sample_fps=120 first_sample=90 delay_ms=6.000 hits=1\nZOMBIE_TIMELINE_QA {\"begin_is_windup\":true,\"blocked_contact_only\":true,\"brute_120_fps\":true,\"brute_30_fps\":true,\"brute_60_fps\":true,\"brute_exact_and_single_jump\":true,\"contact_at_tick_487\":true,\"dead_pose_latched\":true,\"distance_rechecked_at_contact_and_latched\":true,\"flinch_cancels_contact\":true,\"no_early_contact_positive_active_pose\":true,\"no_reswing_before_cooldown\":true,\"only_one_contact_recovery_pose\":true,\"reswing_after_cooldown\":true,\"runner_120_fps\":true,\"runner_30_fps\":true,\"runner_60_fps\":true,\"runner_exact_and_single_jump\":true,\"walker_120_fps\":true,\"walker_30_fps\":true,\"walker_60_fps\":true,\"walker_exact_and_single_jump\":true}\n",
           "stderr_tail": "",
           "status": "pass"
@@ -219,18 +219,18 @@
           "script": "tests/combat_feedback_smoke.gd",
           "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/combat_feedback_smoke.gd",
           "exit_code": 1,
-          "seconds": 7.03,
+          "seconds": 5.98,
           "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nCOMBAT FEEDBACK { \"real_topdown_swing\": true, \"topdown_right\": true, \"topdown_behind\": true, \"real_shoulder_swing\": true, \"shoulder_left\": true, \"behind_lens_unflipped\": true, \"pause_hides_cue\": true, \"pad_avoided\": true, \"cue_expires\": true, \"non_directional_legacy\": true, \"street_clears\": true, \"street_recap\": true, \"recap_live_coins\": true, \"recap_expires_no_gate_lock\": true, \"final_clears\": true, \"final_recap\": false }\n",
-          "stderr_tail": "WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details).\n   at: cleanup (core/object/object.cpp:2609)\n",
+          "stderr_tail": "",
           "status": "fail"
         },
         {
           "script": "tests/armory_reload_smoke.gd",
           "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/armory_reload_smoke.gd",
           "exit_code": 0,
-          "seconds": 4.6,
+          "seconds": 4.3,
           "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nARMORY [true, true, true, true, true, true, true, true]\n",
-          "stderr_tail": "",
+          "stderr_tail": "WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details).\n   at: cleanup (core/object/object.cpp:2609)\n",
           "status": "pass"
         }
       ]
@@ -247,7 +247,7 @@
           "script": "tests/authority_smoke.gd",
           "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/authority_smoke.gd",
           "exit_code": 0,
-          "seconds": 0.79,
+          "seconds": 0.91,
           "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nAUTH board_once=true\nAUTH board_replay_same_peer=true\nAUTH request_steal_rejected=true\nAUTH door_payer_once=true\nAUTH door_replay_no_double=true\nAUTH earn_once=true\nAUTH public_no_balances=true\nAUTH private_own_only=true\nAUTH match_isolated=true\nAUTH RESULT PASS\n",
           "stderr_tail": "",
           "status": "pass"
@@ -256,7 +256,7 @@
           "script": "tests/paid_door_smoke.gd",
           "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/paid_door_smoke.gd",
           "exit_code": 0,
-          "seconds": 1.01,
+          "seconds": 1.18,
           "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nDOOR start_zero=true\nDOOR insufficient=true\nDOOR earn_once=true\nDOOR out_of_range=true\nDOOR round_no_auto_open=true\nDOOR buy_payer_only=true\nDOOR replay_no_double=true\nDOOR already_open_no_charge=true\nDOOR late_join_state=true\nDOOR spawn_4_distinct=true\nDOOR feedback_url_clean=true\nDOOR RESULT PASS\n",
           "stderr_tail": "WARNING: 1 RID of type \"Canvas\" was leaked.\n   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2733)\nWARNING: 1 ObjectDB instance was leaked at exit (run with `--verbose` for details).\n   at: cleanup (core/object/object.cpp:2609)\n",
           "status": "pass"
@@ -265,7 +265,7 @@
           "script": "tests/window_barricade_smoke.gd",
           "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/window_barricade_smoke.gd",
           "exit_code": 0,
-          "seconds": 1.0,
+          "seconds": 0.99,
           "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nWINDOW entry_outside=true\nWINDOW tear=true\nWINDOW crossing_blocks=true\nWINDOW lease_one=true\nWINDOW pay10_once=true\nWINDOW no_double=true\nWINDOW other_peer_own=true\nWINDOW full_no_pay=true\nWINDOW RESULT PASS\n",
           "stderr_tail": "",
           "status": "pass"
@@ -274,16 +274,16 @@
           "script": "tests/wall_weapon_smoke.gd",
           "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/wall_weapon_smoke.gd",
           "exit_code": 0,
-          "seconds": 5.58,
+          "seconds": 5.51,
           "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nFLINCHDBG peak=0.26691497862339 rot=(0.0, 0.0, 0.0)\nWALL_WEAPON { \"wall_exists\": true, \"no_money_no_buy\": true, \"buy_once\": true, \"repeat_no_charge\": true, \"out_of_range\": true, \"wall_no_letters\": true, \"chest_open_no_letters\": true, \"chest_claim_no_letters\": true, \"ammo_no_letters\": true, \"flinch_leans_back\": true, \"flinch_counted\": true, \"flinch_recovers\": true } PASS\n",
-          "stderr_tail": "",
+          "stderr_tail": "WARNING: 6 ObjectDB instances were leaked at exit (run with `--verbose` for details).\n   at: cleanup (core/object/object.cpp:2609)\nERROR: 2 resources still in use at exit (run with --verbose for details).\n   at: clear (core/io/resource.cpp:822)\n",
           "status": "pass"
         },
         {
           "script": "tests/round_director_smoke.gd",
           "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/round_director_smoke.gd",
           "exit_code": 0,
-          "seconds": 0.82,
+          "seconds": 1.0,
           "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nROUND r1_total_cap=true\nROUND visible_spawn_blocked=true\nROUND unseen_spawn_id=true\nROUND cap_blocks=true\nROUND drops_max3=true\nROUND dogs5=true\nROUND fog_in=true\nROUND dogs_clear_guaranteed_break=true\nROUND fog_out_5s=true\nROUND boss11=true\nROUND break_next_round=true\nROUND RESULT PASS\n",
           "stderr_tail": "",
           "status": "pass"
@@ -292,7 +292,7 @@
           "script": "tests/coop_session_smoke.gd",
           "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/coop_session_smoke.gd",
           "exit_code": 0,
-          "seconds": 1.37,
+          "seconds": 1.08,
           "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nCOOP defaults_60_60=true\nCOOP join_a=true\nCOOP dup_character=true\nCOOP bad_character=true\nCOOP bad_preset=true\nCOOP join_b=true\nCOOP look_change=true\nCOOP look_locked_ready=true\nCOOP still_lobby_one_ready=true\nCOOP early_start_2=true\nCOOP look_preserved=true\nCOOP prep_waits_all_loaded=true\nCOOP prep_after_loaded=true\nCOOP prep_running=true\nCOOP prep_done_in_match=true\nCOOP lobby_3_still_waiting=true\nCOOP timeout_start_3=true\nCOOP join_1=true\nCOOP join_2=true\nCOOP join_3=true\nCOOP join_4=true\nCOOP room_full=true\nCOOP lobby_4_three_ready=true\nCOOP early_start_4=true\nCOOP never_alone=true\nCOOP leave_frees_character=true\nCOOP dropout_loading_prep=true\nCOOP dropout_loading_abort=true\nCOOP host_left_abort=true\nCOOP loading_timeout_prep=true\nCOOP loading_timeout_abort=true\nCOOP SMOKE fails=[]\n",
           "stderr_tail": "",
           "status": "pass"
@@ -311,7 +311,7 @@
           "script": "tests/hud_layout_smoke.gd",
           "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/hud_layout_smoke.gd",
           "exit_code": 0,
-          "seconds": 4.9,
+          "seconds": 5.14,
           "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nHUD LAYOUT (1560.0, 1560.0) [true, true, true, true, true, true]\n",
           "stderr_tail": "",
           "status": "pass"
@@ -320,7 +320,7 @@
           "script": "tests/night_elite_smoke.gd",
           "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/night_elite_smoke.gd",
           "exit_code": 0,
-          "seconds": 6.9,
+          "seconds": 10.06,
           "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nNIGHT ELITES [20, 40, 60] peak=10 released=72\nNIGHT ELITE QA {\"coin_is_collectible_once\":true,\"cover_blocks_contact_120_hz\":true,\"cover_blocks_contact_30_hz\":true,\"cover_blocks_contact_60_hz\":true,\"exact_actual_release_ordinals\":true,\"native_contact_120_hz\":true,\"native_contact_30_hz\":true,\"native_contact_60_hz\":true,\"no_safe_spawn_cannot_consume_ordinal\":true,\"only_elites_have_scaled_hp_and_badge\":true,\"ordinary_openers_unchanged\":true,\"paused_scheduler_freezes\":true,\"pre_checkpoint_death_loses_all_unbanked_loot\":true,\"retry_discards_unsaved_loot\":true,\"retry_resets_spawns\":true,\"run_keeps_72_and_cap_16\":true,\"single_40_coin_and_combo\":true,\"survives_8_hp\":true}\n",
           "stderr_tail": "",
           "status": "pass"
@@ -329,7 +329,7 @@
           "script": "tests/waves_smoke.gd",
           "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/waves_smoke.gd",
           "exit_code": 1,
-          "seconds": 7.03,
+          "seconds": 6.51,
           "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nROUND 1 live=0 pistol=11 rifle=2\nROUND 2 live=0 pistol=5 rifle=0\nROUND 3 live=1 pistol=7 rifle=0\nFAIL: stage loader unavailable after wave test\n",
           "stderr_tail": "",
           "status": "fail"
@@ -338,16 +338,16 @@
           "script": "tests/gamepad_smoke.gd",
           "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/gamepad_smoke.gd",
           "exit_code": 0,
-          "seconds": 4.1,
+          "seconds": 5.52,
           "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nGAMEPAD_QA {\"camera_cancels\":true,\"cycle\":true,\"dash\":true,\"disconnect_safe\":true,\"night_projection\":true,\"no_drift\":true,\"no_held_stick_on_switch\":true,\"no_held_trigger_after_pause\":true,\"paused_and_safe\":true,\"quick_trigger_shoulder\":true,\"radial_hysteresis\":true,\"topdown_aim\":true,\"trigger_rearms\":true,\"walk_intent\":true}\n",
-          "stderr_tail": "WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details).\n   at: cleanup (core/object/object.cpp:2609)\n",
+          "stderr_tail": "",
           "status": "pass"
         },
         {
           "script": "tests/shop_interaction_smoke.gd",
           "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/shop_interaction_smoke.gd",
           "exit_code": 0,
-          "seconds": 4.1,
+          "seconds": 4.8,
           "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nANCHOR true Rect [P: (868.4849, 726.4304), S: (278.0, 62.0)] camera (3.288871, 1.423329, 8.622128) anchor projected (878.4849, 757.4304)\nDOWN 5 true rect [P: (868.4849, 726.4304), S: (278.0, 62.0)] pos (3.25, 0.0, 8.48)\nUP -1 true state false pos (3.25, 0.0, 8.48) aim -0.18 roles -1 -1\nSHOP_INTERACTION [true, true, true, true, true, true, true, true, true, true] collision 459/1473845358\n",
           "stderr_tail": "",
           "status": "pass"
@@ -384,6 +384,62 @@
           "bytes": 759
         }
       ]
+    },
+    {
+      "id": "bloque4_unificada2",
+      "title": "Bloque4: variedad 10 zombies, strafe/clock, multiplayer entry, feel wiring, GLB motion",
+      "manual": [
+        "Gameplay real GIF: variedad siluetas + strafe/backpedal + muzzle feel.",
+        "Multiplayer PRUEBA host lobby, Find Match entre redes aun no activo.",
+        "Galaxy FPS pendiente en dispositivo, cero inventado."
+      ],
+      "results": [
+        {
+          "script": "tests/zombie_variety_smoke.gd",
+          "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/zombie_variety_smoke.gd",
+          "exit_code": 0,
+          "seconds": 4.9,
+          "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nZOMBIE VARIETY { \"walker\": [\"zombie_cop\", \"zombie_chef\", \"zombie_butcher\", \"zombie_overalls\", \"zombie_grocer\", \"zombie_red_dress\"], \"runner\": [\"zombie_runner\", \"zombie_red_hoodie\"], \"brute\": [\"zombie_brute\", \"zombie_bloater\"] } { \"walker_silhouettes_6\": true, \"runner_silhouettes_2\": true, \"brute_silhouettes_2\": true, \"heights_normalized\": true, \"clips_playing\": true }\nZOMBIE VARIETY RESULT PASS\n",
+          "stderr_tail": "",
+          "status": "pass"
+        },
+        {
+          "script": "tests/strafe_backpedal_clock_smoke.gd",
+          "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/strafe_backpedal_clock_smoke.gd",
+          "exit_code": 0,
+          "seconds": 4.97,
+          "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nSTRAFE_CLOCK { \"strafe_side\": true, \"strafe_legs_sideways\": true, \"strafe_no_forward_swing\": true, \"strafe_hips_open\": true, \"backpedal_fwd\": true, \"backpedal_inverts_swing\": true, \"backpedal_leans_back\": true, \"backpedal_knee_timing\": true, \"speed_forward_full\": true, \"speed_strafe\": true, \"speed_backpedal\": true, \"speed_diag_between\": true, \"clock_full_speed\": true, \"clock_stopped_sway\": true, \"clock_recoil_slows\": true, \"clock_attack_plants\": true, \"clip_no_foot_slide\": true, \"clock_advance_proportional\": true } rates=8.0/0.96/2.565504/2.0\nSTRAFE_CLOCK RESULT PASS\n",
+          "stderr_tail": "",
+          "status": "pass"
+        },
+        {
+          "script": "tests/multiplayer_entry_smoke.gd",
+          "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/multiplayer_entry_smoke.gd",
+          "exit_code": 0,
+          "seconds": 1.13,
+          "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nMPENTRY preset_931=true\nMPENTRY preset_internet=true\nMPENTRY preset_network_state=true\nMPENTRY preset_prueba_pkg=true\nMPENTRY play_intact=true\nMPENTRY multiplayer_button=true\nMPENTRY settings_intact=true\nMPENTRY lobby_opened=true\nMPENTRY lobby_host=true\nMPENTRY lobby_phase=true\nMPENTRY lobby_back=true\nMPENTRY lobby_note_honest=true\nMPENTRY lobby_no_quit=true\nMPENTRY back_to_title=true\nMPENTRY solo_play_after_back=true\nMPENTRY peer_cleared=true\nMULTIPLAYER ENTRY RESULT PASS\n",
+          "stderr_tail": "",
+          "status": "pass"
+        },
+        {
+          "script": "tests/feel_profile_smoke.gd",
+          "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/feel_profile_smoke.gd",
+          "exit_code": 0,
+          "seconds": 1.21,
+          "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nFEEL_PROFILE [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true] errors=[]\n",
+          "stderr_tail": "",
+          "status": "pass"
+        },
+        {
+          "script": "tests/glb_zombie_motion_smoke.gd",
+          "command": "<home>/workspace/minimarket/tools/Godot_v4.8-stable_linux.x86_64 --headless --path <repo> --fixed-fps 60 --script res://tests/glb_zombie_motion_smoke.gd",
+          "exit_code": 0,
+          "seconds": 5.41,
+          "stdout_tail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nGLB MOTION { \"glb_models\": true, \"speed_from_stride\": true, \"flinch_lean\": true, \"flinch_slows_clip\": true, \"flinch_survives\": true, \"collapse_guard\": true, \"collapse_freezes_clip\": true, \"dead_stays_dead\": true, \"collapse_falls\": true, \"phase_real_delta\": true, \"phase_blocked_stops\": true }\nGLB MOTION RESULT PASS\n",
+          "stderr_tail": "",
+          "status": "pass"
+        }
+      ]
     }
   ],
   "preflight": {
@@ -396,9 +452,9 @@
     }
   },
   "summary": {
-    "total": 35,
-    "pass": 32,
+    "total": 40,
+    "pass": 37,
     "fail": 3,
-    "groups": 8
+    "groups": 9
   }
 }
