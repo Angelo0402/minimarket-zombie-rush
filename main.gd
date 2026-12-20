@@ -200,7 +200,31 @@ var rifle_mesh: Node3D
 var pistol_mesh: Node3D
 var rifle_sound: AudioStreamPlayer
 var health := 100
-var money := 0
+# Bloque8 Sesion fase 2: UNA wallet. Solo money vive en la misma
+# Authority host del coop (peer 1); no hay segundo bolsillo.
+# Lecturas/escrituras legacy `money` delegan aqui (setter = restore
+# host: checkpoint/transicion/tests). Ganar/gastar en gameplay va por
+# earn_money/spend_money: catalogo host, request unico, claim una vez.
+const Authority=preload("res://coop/authority.gd")
+const SOLO_PEER:=1
+var wallet_auth:=Authority.new("solo")
+var _money_seq:=0
+var money:int:
+	get:
+		return wallet_auth.wallet(SOLO_PEER)
+	set(v):
+		wallet_auth.restore_wallet(SOLO_PEER,v)
+
+func earn_money(amount:int,key:String="")->bool:
+	_money_seq+=1
+	var k:=key if not key.is_empty() else "earn:%d"%_money_seq
+	return bool(wallet_auth.earn(SOLO_PEER,amount,k).get("ok",false))
+
+func spend_money(action:String,price:int,claim:String="")->bool:
+	if price<=0 or not wallet_auth.register_price(action,price):
+		return false
+	_money_seq+=1
+	return bool(wallet_auth.spend(SOLO_PEER,action,"solo:%d"%_money_seq,true,claim).get("ok",false))
 var wave := 1
 var hits := 0
 var fire_cd := 0.0
@@ -1570,7 +1594,7 @@ func _process(dt: float) -> void:
 			coin.queue_free()
 			coin=null
 			coin_sound.play()
-			money+=10
+			earn_money(10)
 			health=mini(max_health(),health+15)
 			wave+=1
 			spawn_enemy()
@@ -1683,7 +1707,8 @@ func buy_upgrade(key:String) -> bool:
 	var cost:=int(Arsenal.profile(key).get("price",SHOP_COSTS.get(key,0)))
 	if cost<=0 or upgrades.has(key) or money<cost:
 		return false
-	money-=cost
+	if not spend_money("upgrade:"+key,cost,"upgrade:"+key):
+		return false
 	upgrades[key]=true
 	var capacity:=special_capacity(key)
 	if capacity>0:
@@ -2469,7 +2494,7 @@ func process_wave(dt: float) -> void:
 		token.position.y=0.39+sin(tick*4.0+float(j))*0.08
 		if can_collect_standard_coin(token):
 			var coin_value:int=int(token.get_meta("value"))
-			money+=coin_value
+			earn_money(coin_value)
 			if is_instance_valid(combat_feedback_hud):
 				combat_feedback_hud.show_cash_popup(token.position,coin_value)
 			token.queue_free()

@@ -121,6 +121,7 @@ CHECKS = [
         "scripts": [
             "tests/authority_smoke.gd",
             "tests/wallet_authority_smoke.gd",
+            "tests/solo_wallet_smoke.gd",
             "tests/paid_door_smoke.gd",
             "tests/window_barricade_smoke.gd",
             "tests/wall_weapon_smoke.gd",

@@ -72,7 +72,7 @@ func _process(_delta:float)->void:
 			game.announce("OPTIONAL  •  FIND THE TAG IN THE WEST LANE",2.35)
 	elif point.distance_to(drop_box.global_position)<=PICKUP_RANGE:
 		phase=Phase.RETURNED
-		game.money+=REWARD
+		game.earn_money(REWARD,"lost_tag:returned")
 		game.coin_sound.play()
 		game.announce("TAG RETURNED  •  +%d COINS" % REWARD,2.35)
 		return_label.text="TAG RETURNED"

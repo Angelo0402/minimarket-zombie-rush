@@ -223,7 +223,8 @@ func _crate_interact()->void:
 	if game.money<CRATE_PRICE:
 		game.announce("NEED $%d"%CRATE_PRICE,1.2)
 		return
-	game.money-=CRATE_PRICE
+	if not game.spend_money("crate",CRATE_PRICE):
+		return
 	crate_state="rolling"
 	roll_left=1.25
 	cycle_left=0.0
@@ -239,7 +240,7 @@ func _finish_roll()->void:
 		_clear_mount()
 		crate_beam.hide()
 		create_tween().tween_property(crate_lid,"rotation:x",0.0,0.25)
-		game.money+=CRATE_PRICE/2
+		game.earn_money(CRATE_PRICE/2)
 		crate_spot=(crate_spot+1)%CRATE_SPOTS.size()
 		crate.position=CRATE_SPOTS[crate_spot]
 		game.announce("EMPTY! CRATE MOVED  +$%d"%(CRATE_PRICE/2),2.2)
@@ -278,7 +279,8 @@ func _perk_interact(key:String)->void:
 	if game.money<price:
 		game.announce("NEED $%d"%price,1.2)
 		return
-	game.money-=price
+	if not game.spend_money("perk:"+key,price,"perk:"+key):
+		return
 	game.perks[key]=true
 	if key=="vital":
 		game.health=mini(game.max_health(),game.health+50)
@@ -292,7 +294,8 @@ func _trap_interact()->void:
 	if game.money<TRAP_PRICE:
 		game.announce("NEED $%d"%TRAP_PRICE,1.2)
 		return
-	game.money-=TRAP_PRICE
+	if not game.spend_money("trap",TRAP_PRICE):
+		return
 	trap_left=TRAP_SECONDS
 	trap_tick=0.0
 	trap_arcs.show()
