@@ -39,7 +39,7 @@ func _ready()->void:
 	line(items,"SURVIVE THE STREET",24,Color("#a9eaf0"))
 	play=button(items,"PLAY")
 	play.pressed.connect(start_run)
-	multiplayer_button=button(items,"MULTIPLAYER (PRUEBA)")
+	multiplayer_button=button(items,"MULTIPLAYER (LAN)")
 	multiplayer_button.pressed.connect(open_multiplayer)
 	settings_button=button(items,"SETTINGS")
 	settings_button.pressed.connect(open_settings)
@@ -81,7 +81,8 @@ func _unhandled_input(event:InputEvent)->void:
 		get_viewport().set_input_as_handled()
 		close_settings()
 
-## PRUEBA entry only: opens the isolated co-op lobby as host. Solo PLAY
+## PRUEBA entry only: opens the LAN co-op lobby panel (host or join by
+## IP/code, same Wi-Fi). Solo PLAY
 ## (start_run/main.tscn) is untouched; lobby BACK returns here with no peer.
 ## Cross-WiFi Find Match still needs Angelo's service decision — not faked.
 func open_multiplayer()->void:
