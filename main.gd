@@ -2183,6 +2183,11 @@ func process_wave(dt: float) -> void:
 				stride=clampf(actor.position.distance_to(pos_before)/maxf(dt,0.0001)/maxf(float(actor.get_meta("speed")),0.01),0.0,1.0)
 			ZombieMotion.animate(actor,kind,stride,-1.0,recoil,dt)
 			continue
+		if actor.get_meta("investigating",false):
+			# Corner was remembered for the alarm parking goal, not the
+			# player: forget it so the chase picks its own shortest route.
+			actor.remove_meta(EnemyCover.NEXT_CORNER)
+			actor.remove_meta(&"cover_last")
 		actor.set_meta("investigating",false)
 		actor.set_meta("parked_car",-1)
 		if attack>=0.0:

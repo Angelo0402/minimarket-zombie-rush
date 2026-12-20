@@ -81,12 +81,20 @@ func run() -> void:
 			g.advance_shots(0.75)
 			# Side reserves may enter behind cover. Advance their real pursuit
 			# instead of repeating a stationary, obstructed shot indefinitely.
+			# 1 s per miss: a car alarm (7 s) plus the corner route around
+			# the car must be able to finish inside the shot budget.
 			if g.wave_actors.has(target) and int(target.get_meta("hp"))==before_hp:
 				misses+=1
 				if g.top_down and round_number==3 and not went_around and misses>=3:
 					went_around=step_to_clear_car(g)
 					ok=ok and went_around
-				for step in range(18):
+				elif not g.top_down and round_number==3 and not went_around and misses>=6:
+					# Shoulder: a real player repositions instead of shooting
+					# the car forever (each graze re-triggers its alarm and
+					# parks the brute). Move to the clear west lane.
+					g.player.position=Vector3(-7.6,0,19.2)
+					went_around=true
+				for step in range(60):
 					g.process_wave(1.0/60.0)
 			else:
 				misses=0
@@ -97,7 +105,8 @@ func run() -> void:
 		if round_number<3:
 			for i in range(145):
 				g.process_wave(1.0/60.0)
-	ok=ok and g.wave_cleared and g.gate_message.text.begins_with("SERVICE YARD")
+	# No floating letters on objects (Angelo): gate opens green, text stays empty.
+	ok=ok and g.wave_cleared and g.gate_message.text=="" and g.gate_message.modulate==Color("#86ffb4")
 	if g.drops.is_empty():
 		print("FAIL: no physical coin drop")
 		quit(1)

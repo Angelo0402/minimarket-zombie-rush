@@ -28,7 +28,18 @@ static func first_solid(g:Node3D,origin:Vector3,target:Vector3)->AABB:
 	var t:=INF
 	if segment.length_squared()<=0.000001:
 		return best
-	for raw:AABB in g.map_boxes:
+	var solids:Array[AABB]=[]
+	solids.assign(g.map_boxes)
+	# Cars block movement and sight, so they are cover too: without them a
+	# chaser pressed on a car flank gets no corner detour and the side-step
+	# fallback fights the wall slide forever (waves_smoke brute, bloque4).
+	for car:Dictionary in g.cars:
+		# Pad past constrain_move's 0.30 car margin: with only BODY_RADIUS
+		# (0.24) a chaser pressed on the flank never reaches the solid, so
+		# no detour is remembered and it oscillates in place.
+		var volume:AABB=car.volume
+		solids.append(AABB(volume.position-Vector3(0.12,0,0.12),volume.size+Vector3(0.24,0,0.24)))
+	for raw:AABB in solids:
 		# Grow just the horizontal footprint; a floor or canopy is not a wall.
 		var body:=AABB(raw.position-Vector3(BODY_RADIUS,0,BODY_RADIUS),raw.size+Vector3(BODY_RADIUS*2,0,BODY_RADIUS*2))
 		if body.has_point(a):
@@ -61,6 +72,13 @@ static func remember_turn(g:Node3D,actor:Node3D,blocked:AABB,goal:Vector3)->Vect
 		for z in [blocked.position.z-CORNER_PAD,blocked.end.z+CORNER_PAD]:
 			var q:=Vector3(x,from.y,z)
 			if q.distance_to(from)<CORNER_PAD or first_solid(g,from,q).has_volume():
+				continue
+			# A chaser pressed inside the grown footprint passes the
+			# penetration test toward far-side corners, but the straight
+			# line crosses the solid itself: reject those corners.
+			var shrink:=Vector3(minf(0.30,blocked.size.x*0.4),0,minf(0.30,blocked.size.z*0.4))
+			var core:=AABB(blocked.position+shrink,blocked.size-shrink*2.0)
+			if core.intersects_segment(from+Vector3.UP*WAIST,q+Vector3.UP*WAIST)!=null:
 				continue
 			if q.distance_to(g.constrain_move(q,q))>0.02:
 				continue
