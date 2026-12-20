@@ -87,7 +87,10 @@ func run()->void:
 	tests["recap_expires_no_gate_lock"]=not hud.recap_active and g.wave_cleared
 	g.queue_free()
 	await process_frame
-	var final:Node=(load("res://levels/rooftop_relay.tscn") as PackedScene).instantiate()
+	# Final district comes from the campaign catalog: Rooftop Relay stopped
+	# being last when Night District was appended (district 9, 72 defeats).
+	var catalog:=preload("res://levels/campaign_catalog.gd")
+	var final:Node=(load(catalog.path_at(catalog.LEVELS.size())) as PackedScene).instantiate()
 	root.add_child(final)
 	final.set_process(false)
 	await process_frame
@@ -95,6 +98,6 @@ func run()->void:
 	tests["final_clears"]=finish_waves(final)
 	var outro=final.combat_feedback_hud
 	outro._process(0.0)
-	tests["final_recap"]=outro.recap_active and outro.recap_eliminations==27 and outro.recap_waves==3 and outro.recap_coins==91 and final.banner.text=="RUN COMPLETE"
+	tests["final_recap"]=outro.recap_active and outro.recap_eliminations==72 and outro.recap_waves==3 and outro.recap_coins==91 and final.banner.text=="RUN COMPLETE"
 	print("COMBAT FEEDBACK ",tests)
 	quit(1 if tests.values().has(false) else 0)
