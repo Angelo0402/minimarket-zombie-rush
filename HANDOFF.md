@@ -188,3 +188,10 @@ Private owner Library links may require the owner's session. They are not public
 - Chief: ETC2 + MR size_limit1024 + ensure_tangents=false aplicados tambien a los 7 zombies nuevos (consistencia opt/unificada). QA manifest +grupo bloque4 (5 smokes); baseline QA35 comparable intacto.
 - QA Godot 4.8: 37/40 total; QA35 baseline 32/35 identico a bloque3 (crowd timeout flaky, combat_feedback final_recap=false y waves stage-loader preexistentes, mismas firmas); grupo bloque4 5/5 PASS. Galaxy FPS pendiente, cero inventado.
 - GIF gameplay real fuera repo: minimarket-bloque4-unificada2-PRUEBA.gif (hombro, 10 siluetas, strafe/backpedal, 3 disparos feel; capture PASS 152 frames). No merge main/Dot, no APK sin ok Angelo. Knife dano3 one-hit = decision Angelo pendiente.
+
+## Arte bloque5 — HUD limpio, sin top-down/CAMERA (PRUEBA, 2026-12-20)
+- Branch `muse/arte-hud-b5` desde bloque4-unificada2 `b10e831`. No merge main/APK.
+- Top-down eliminado de la superficie: Settings sin "Camera view/Top-Down", botón CAMERA fuera, pref legacy `top_down=true` ignorada, `set_camera_mode(true)` queda en hombro. Código overhead muerto queda en main/top_down_trial para que Gameplay lo borre sin romper merge.
+- MIC/MUTED ocupa el slot de CAMERA (Angelo); gamepad Back = mic. Transporte de voz = asiento Sesión, aquí solo estado visible.
+- HUD HD limpio: barra roja sin corazón (mobile + night), placas cristal oscuro START/MIC/KNIFE/GRENADE/DASH/WEAPON, un solo estilo.
+- Prueba: `tests/arte_b5_hud_smoke.gd` 9/9, hud_layout + hud_polish PASS, captura gameplay real title PLAY→calle `tests/arte_b5_capture.gd` PASS 152 frames (hombro forzado, MUTED visible, granadas 2, 3 tiros). GIF fuera del repo.

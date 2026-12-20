@@ -6,8 +6,8 @@ const TEXT_DIM:=Color("#a8b7b4")
 const SHADOW:=Color("#0c141adb")
 const PLATE:=Color("#111a20ae")
 const MONEY_COLOR:=Color("#f3d263")
-const HEALTH_COLOR:=Color("#70d688")
-const HEALTH_SHADE:=Color("#408c5b")
+const HEALTH_COLOR:=Color("#ef344c") # red bar, no hearts (Angelo)
+const HEALTH_SHADE:=Color("#a21b38")
 # Low health must not read as a tiny green sliver: red fill + border + LOW
 # label + tinted number (redundant signals, not color alone). PRUEBA.
 const LOW_HEALTH_THRESHOLD:=25
@@ -45,7 +45,7 @@ var hidden_by_mode:bool
 var icons:Dictionary={}
 var panel_style:StyleBoxFlat
 func _load_icons()->void:
-	for n in ["heart","coin","bullet","grenade","dash","swap","bolt","flame"]:
+	for n in ["coin","bullet","grenade","dash","swap","bolt","flame"]:
 		var path:String="res://hud_hd/"+String(n)+".png"
 		if ResourceLoader.exists(path):
 			icons[n]=load(path)
@@ -189,12 +189,6 @@ func gun(at:Vector2,key:String,scale_value:float=1.0,tint:Color=INK)->void:
 	poly(at+Vector2(2,3),GUN_POLYGONS[family],SHADOW,scale_value)
 	poly(at,GUN_POLYGONS[family],tint,scale_value)
 
-func heart(at:Vector2)->void:
-	var points:=[Vector2(0,3),Vector2(4,0),Vector2(10,0),Vector2(14,4),Vector2(18,0),Vector2(24,0),Vector2(28,4),Vector2(28,11),Vector2(14,24),Vector2(0,11)]
-	poly(at+Vector2(1,3),points,SHADOW)
-	poly(at,points,HEALTH_COLOR)
-	draw_line(at+Vector2(3,6),at+Vector2(8,3),Color("#c4f6d2"),2)
-
 func coin(at:Vector2)->void:
 	var points:=[Vector2(5,0),Vector2(15,0),Vector2(20,5),Vector2(20,15),Vector2(15,20),Vector2(5,20),Vector2(0,15),Vector2(0,5)]
 	poly(at+Vector2(1,2),points,SHADOW)
@@ -230,9 +224,7 @@ func _draw()->void:
 	if not draw_icon("coin",Rect2(left-4,top-6,36,36)):
 		coin(Vector2(left,top+1))
 	word(digits(cash),left+38,top+24,34,MONEY_COLOR)
-	if not draw_icon("heart",Rect2(left-6,top+36,40,38)):
-		heart(Vector2(left-3,top+42))
-	var health_bar:=Rect2(left+38,top+44,188,20)
+	var health_bar:=Rect2(left,top+44,226,20)
 	var low:=is_low_health(hp)
 	draw_rect(health_bar.grow(2.0),SHADOW)
 	draw_rect(health_bar,Color("#1e3528"))
