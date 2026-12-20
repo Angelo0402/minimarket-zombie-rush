@@ -14,7 +14,10 @@ var boards:=3
 var revision:=0
 var lease_peer:=0
 var crossing:=false
-var wallets:={}
+# SINGLE wallet (bloque7): +$10 lands in the shared match authority.
+const Authority:=preload("res://coop/authority.gd")
+var authority=Authority.new("coop-barricade-standalone")
+var window_id:="" # host sets unique per window; default instance id
 var committed:={}
 var entry_point:=Vector3(0,0,-3.2) # spawn fuera del mapa, frente a ventana
 var board_nodes:Array[Node3D]=[]
@@ -73,7 +76,9 @@ func _sync_board(i:int)->void:
 	else:
 		board.visible=false
 
-func wallet(peer:int)->int: return int(wallets.get(peer,0))
+func bind_authority(auth)->void: authority=auth
+
+func wallet(peer:int)->int: return authority.wallet(peer)
 
 func try_acquire(peer:int)->bool:
 	if crossing or boards>=MAX_BOARDS or lease_peer!=0 or peer<=0: return false
@@ -97,9 +102,15 @@ func commit(peer:int)->Dictionary:
 	if crossing: return {"ok":false,"reason":"crossing"}
 	if boards>=MAX_BOARDS: return {"ok":false,"reason":"full"}
 	if lease_peer!=peer: return {"ok":false,"reason":"no_lease"}
+	# Authority claims board:<window>:<boards>:<revision> once and
+	# pays fixed BOARD_PAY into the shared pocket; a second window
+	# instance with the same window_id/revision cannot double-pay.
+	var wid:=window_id if window_id!="" else str(get_instance_id())
+	var claim:="board:%s:%d:%d"%[wid,boards,revision]
+	var paid:Dictionary=authority.commit_board(peer,claim,claim)
+	if not paid.get("ok",false): return paid
 	committed[key]=true; boards+=1; revision+=1; lease_peer=0
-	wallets[peer]=wallet(peer)+REPAIR_PAY
-	return {"ok":true,"boards":boards,"revision":revision,"peer":peer,"balance":wallet(peer),"pay":REPAIR_PAY}
+	return {"ok":true,"boards":boards,"revision":revision,"peer":peer,"balance":wallet(peer),"pay":int(paid["pay"])}
 
 ## Reparacion visual completa: sube del piso, clava 4, cobra al final.
 func repair(peer:int)->bool:
