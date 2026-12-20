@@ -30,13 +30,27 @@ func configure(g:Node3D, env:WorldEnvironment)->void:
 	if is_instance_valid(env) and env.environment!=null:
 		var profile:=env.environment
 		profile.background_mode=Environment.BG_COLOR
-		profile.background_color=Color("#0b111a")
+		profile.background_color=Color("#070d18")
 		profile.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
-		profile.ambient_light_color=Color("#748ca9")
-		profile.ambient_light_energy=0.27
+		profile.ambient_light_color=Color("#5f7fa8")
+		profile.ambient_light_energy=0.34
 		profile.fog_enabled=true
-		profile.fog_light_color=Color("#111d2b")
-		profile.fog_density=0.010
+		profile.fog_light_color=Color("#0d1828")
+		profile.fog_density=0.0085
+		# HD night grade: filmic tonemap + gentle glow on practicals/neon,
+		# no shadow maps (60fps Galaxy gate). Glow threshold keeps HUD clean.
+		profile.tonemap_mode=Environment.TONE_MAPPER_ACES
+		profile.tonemap_exposure=1.12
+		profile.tonemap_white=1.0
+		profile.glow_enabled=true
+		profile.glow_intensity=0.55
+		profile.glow_strength=0.85
+		profile.glow_bloom=0.08
+		profile.glow_blend_mode=Environment.GLOW_BLEND_MODE_SOFTLIGHT
+		profile.adjustment_enabled=true
+		profile.adjustment_brightness=1.03
+		profile.adjustment_contrast=1.08
+		profile.adjustment_saturation=1.14
 	_build_torch()
 	_build_rain()
 	var anchors:Array[Vector3]=[Vector3(-6.2,0.0,7.9),Vector3(6.5,0.0,16.9)]
@@ -66,7 +80,7 @@ func _build_torch()->void:
 	torch.position=Vector3(0.05,1.27,-0.26)
 	torch.rotation_degrees.x=-18.0
 	torch.light_color=Color("#b3daff")
-	torch.light_energy=2.30
+	torch.light_energy=2.65
 	torch.spot_range=MAX_TORCH
 	torch.spot_angle=26.0
 	torch.spot_attenuation=1.10
@@ -105,7 +119,7 @@ func _build_fire(anchor:Vector3,seed:float)->void:
 	var pool:=OmniLight3D.new()
 	pool.position=anchor+Vector3(0.0,0.74,0.0)
 	pool.light_color=Color("#ff974c")
-	pool.light_energy=3.10
+	pool.light_energy=3.35
 	pool.omni_range=5.3
 	pool.omni_attenuation=1.15
 	pool.light_specular=1.0

@@ -78,6 +78,7 @@ var listener: AudioListener3D
 var last_chatter: Node3D
 const ZombieAttackTimeline=preload("res://zombie_attack_timeline.gd")
 const ZombieMotion=preload("res://zombie_motion.gd")
+const Locomotion=preload("res://character_locomotion.gd")
 const ROUTE_DIVIDER:=Rect2(11.53,16.6,0.27,5.2)
 const ALARM_DURATION:=7.0
 const ALARM_COOLDOWN:=2.5
@@ -298,6 +299,7 @@ func flinch(attacker:Vector3,amount:int)->void:
 	if not is_instance_valid(player):
 		return
 	flinch_count+=1
+	player.set_meta("flinch_until_ms",Time.get_ticks_msec()+460)
 	var body:Node3D=player.get_node_or_null("Body")
 	if body==null:
 		return
@@ -712,6 +714,7 @@ func build_room() -> void:
 	preload("res://lighting/shop_reference_light.gd").apply(self)
 
 func character(actor: Node3D, zombie: bool, kind: String="walker") -> void:
+	actor.set_meta("is_zombie",zombie)
 	var skin:=mat(Color("#85af4b") if zombie else Color("#f2af7d"))
 	var cloth:=mat(Color("#ea8c48") if kind=="runner" else Color("#8d435e") if kind=="brute" else Color("#76505d") if zombie else Color("#315bb4"))
 	var trousers:=mat(Color("#43364d") if zombie else Color("#263555"))
@@ -766,19 +769,41 @@ func character(actor: Node3D, zombie: bool, kind: String="walker") -> void:
 			weapon.reparent(arms[1],true)
 	for side in [-1,1]:
 		var side_float:=float(side)
+		var sfx:="L" if side==-1 else "R"
 		var arm:=arms[0 if side==-1 else 1]
+		var fore:=Node3D.new()
+		fore.name="Forearm"+sfx
+		arm.add_child(fore)
+		var hand:=Node3D.new()
+		hand.name="Hand"+sfx
+		fore.add_child(hand)
 		if zombie:
+			fore.position=Vector3(0,-0.20,0)
+			hand.position=Vector3(0,-0.20,0)
 			box(arm,Vector3(0,-0.06,0),Vector3(0.25,0.20,0.27) if kind=="brute" else Vector3(0.19,0.18,0.22),cloth)
-			box(arm,Vector3(0,-0.29,0),Vector3(0.21,0.32,0.22) if kind=="brute" else Vector3(0.17,0.31,0.18),skin)
-			box(arm,Vector3(0,-0.46,0.024),Vector3(0.23,0.16,0.25) if kind=="brute" else Vector3(0.19,0.15,0.20),skin)
+			box(fore,Vector3(0,-0.09,0),Vector3(0.21,0.32,0.22) if kind=="brute" else Vector3(0.17,0.31,0.18),skin)
+			box(hand,Vector3(0,-0.06,0.024),Vector3(0.23,0.16,0.25) if kind=="brute" else Vector3(0.19,0.15,0.20),skin)
 		else:
-			box(arm,Vector3.ZERO,Vector3(0.19,0.24,0.49),skin)
+			fore.position=Vector3(0,0,-0.24)
+			hand.position=Vector3(0,0,-0.17)
+			box(arm,Vector3(0,0,-0.12),Vector3(0.19,0.24,0.25),skin)
+			box(fore,Vector3(0,0,-0.08),Vector3(0.17,0.21,0.18),skin)
+			box(hand,Vector3(0,0,-0.04),Vector3(0.16,0.19,0.10),skin)
 		var leg:=Node3D.new()
-		leg.name="LegL" if side==-1 else "LegR"
+		leg.name="Leg"+sfx
 		leg.position=Vector3(side_float*0.16,0.65,0)
 		actor.add_child(leg)
-		box(leg,Vector3(0,-0.22,0),Vector3(0.25,0.46,0.28),trousers)
-		box(leg,Vector3(0,-0.51,0.033 if zombie else -0.033),Vector3(0.27,0.18,0.35),dark)
+		var shin:=Node3D.new()
+		shin.name="Shin"+sfx
+		shin.position=Vector3(0,-0.29,0)
+		leg.add_child(shin)
+		var foot:=Node3D.new()
+		foot.name="Foot"+sfx
+		foot.position=Vector3(0,-0.26,0)
+		shin.add_child(foot)
+		box(leg,Vector3(0,-0.14,0),Vector3(0.25,0.30,0.28),trousers)
+		box(shin,Vector3(0,-0.11,0),Vector3(0.23,0.24,0.26),trousers)
+		box(foot,Vector3(0,0.04,0.033 if zombie else -0.033),Vector3(0.27,0.18,0.35),dark)
 	var rig:Skeleton3D=preload("res://character_skeleton.gd").attach_to(actor,body,head,arms[0],arms[1])
 	preload("res://levels/reference_character_art.gd").apply(self,rig,zombie,kind)
 
@@ -1341,7 +1366,7 @@ func _process(dt: float) -> void:
 			equip(true)
 			coin_sound.play()
 	refresh()
-	walk(player,1.0 if dashing else v.length())
+	walk(player,1.0 if dashing else v.length(),dt,dashing)
 	move_camera(dt)
 	muzzle_sprite.tick(dt)
 	advance_shots(dt)
@@ -1388,7 +1413,7 @@ func _process(dt: float) -> void:
 				step=door_target-enemy.position
 			enemy.position=constrain_move(enemy.position,enemy.position+step.normalized()*(1.05+wave*0.12)*dt*(0.32 if enemy_recoil>0.06 else 1.0))
 			enemy.rotation.y=atan2(step.x,step.z)
-			walk(enemy,0.72)
+			walk(enemy,0.72,dt)
 		elif attack_cd<=0.0:
 			attack_cd=0.85
 			hurt_player(15,enemy.global_position)
@@ -1411,9 +1436,8 @@ func _process(dt: float) -> void:
 			spawn_enemy()
 			refresh()
 
-func walk(a: Node3D, amount: float) -> void:
-	a.get_node("LegL").rotation.x=sin(tick*10.0)*amount*0.55
-	a.get_node("LegR").rotation.x=-sin(tick*10.0)*amount*0.55
+func walk(a: Node3D, amount: float, dt: float=1.0/60.0, running: bool=false) -> void:
+	Locomotion.animate(a,amount,dt,running)
 
 func build_street() -> void:
 	var asphalt:=mat(Color("#313951"),0.50)

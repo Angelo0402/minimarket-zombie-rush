@@ -96,3 +96,19 @@ static func animate(z: Node3D, kind: String, stride: float, progress: float, rec
 	arm_r.rotation.z=lerpf(arm_r.rotation.z,0.22 if brute else 0.10,blend)
 	leg_l.rotation.x=lerpf(leg_l.rotation.x,leg,blend)
 	leg_r.rotation.x=lerpf(leg_r.rotation.x,-leg,blend)
+	# Knee/elbow/ankle follow-through: bends only in swing, lag on arms.
+	for sfx in ["L","R"]:
+		var ph:=p if sfx=="L" else p+PI
+		var shin:Node3D=z.get_node_or_null("Leg"+sfx+"/Shin"+sfx)
+		if shin:
+			var knee:=maxf(0.0,-cos(ph))*stride*(1.0 if run else 0.55 if brute else 0.68)
+			if progress>=0.0: knee*=0.25
+			shin.rotation.x=lerpf(shin.rotation.x,knee,blend)
+		var foot:Node3D=z.get_node_or_null("Leg"+sfx+"/Shin"+sfx+"/Foot"+sfx)
+		if foot:
+			foot.rotation.x=lerpf(foot.rotation.x,-sin(ph)*stride*0.30,blend)
+		var fore:Node3D=body.get_node_or_null("Arm"+sfx+"/Forearm"+sfx)
+		if fore:
+			var elbow:=-0.35-stride*0.30+sin(ph-0.7)*stride*0.22
+			if progress>=0.0: elbow=-0.55+0.45*smoothstep(0.0,0.5,progress)
+			fore.rotation.x=lerpf(fore.rotation.x,elbow,blend)

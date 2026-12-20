@@ -163,3 +163,12 @@ Private owner Library links may require the owner's session. They are not public
 - Flinch already in d102f9c verified in real gameplay capture with knife.
 - Proof Godot 4.8: knife smoke 7/7, capture knife=1 hits=1 zombie hp 3->1 player 100->88 flinch>=1, QA runner 11/11. GIF gameplay real delivered to Angelo, not in repo.
 - Pending: knife sound CC0, RPC wiring, Galaxy FPS. No merge/APK/main/Dot.
+
+## Muse round 2026-12-19 night ET — esqueleto completo + locomoción + noche HD (PRUEBA, rama muse/visual-skeleton-night-hd)
+- Angelo reactivó Minimarket, seis agentes. Roles: Dot sistemas/gameplay, Muse gráficas/luz/ambiente/esqueleto. Rama separada desde 60771e5, worktree propio; main/Dot/rama v49 intactos, dirty ajeno sin tocar. Rollback = borrar rama. Merge solo QA gameplay + GIF real + ok Angelo.
+- Rig 7→15 huesos conservando nombres/paths/mounts: Forearm/Hand y Shin/Foot cuelgan de Arm/Leg drivers. Mesh split en character(): brazo player/zombie y pierna en segmentos, silueta Dot igual, arma/muzzle intactos. Detalles reference art zapato/mano siguen Foot/Hand mounts.
+- Locomoción nueva character_locomotion.gd: fase por distancia, piernas opuestas, rodilla solo swing, tobillo, bob/roll/yaw cuerpo, contra-rotación cabeza, blend parada sin snap, run=dash, idle respiración. Brazos player en mira con micro-sway/lag codo. Zombie: rodilla/codo/tobillo follow-through, timeline ataque intacto. Flinch protegido por ventana temporal.
+- Noche HD: ACES tonemap + glow suave + contraste/saturación en Night District y calle minimarket, ambiente/fog ajustados, torch/pools más energía. Sin shadow maps (gate 60fps Galaxy).
+- Evidencia real Godot 4.8: character_skeleton 15 huesos PASS hero/walker/runner/brute, locomotion_smoke PASS (opposite, knee 0..1.05, bob, no_snap, rested), approved_motion/knife/grenades/authority/round_director/wall_weapon PASS, qa_runner 11/11 PASS. GIF gameplay real calle noche walk/dash/parada entregado a Angelo fuera de repo (PRUEBA). Galaxy FPS pendiente, cero inventado. APK no compilado: espera veredicto Angelo del GIF.
+- Auditorías seis asientos (resumen): co-op aislado no jugable (sin botón, driver 25s, loopback, 4 wallets, INTERNET ausente en preset), dirty knife/flinch/no-letras sin cerrar (daño 3 one-hit decide Angelo, test night_ammo roto), perf hotspots draw calls/map_boxes scans/refresh x2. Handoff Dot copy-paste entregado a Angelo.
+- Next: Angelo veredicto GIF → APK PRUEBA gate; Dot sistemas; merge una versión con ok.

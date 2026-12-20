@@ -6,7 +6,7 @@ func _initialize()->void:
 
 func check_actor(actor:Node3D)->bool:
 	var rig:Skeleton3D=actor.get_node("CharacterSkeleton")
-	if rig.get_bone_count()!=7:
+	if rig.get_bone_count()!=15:
 		return false
 	for key in ["Spine","Leg_L","Leg_R"]:
 		if rig.get_bone_parent(rig.find_bone(key))!=rig.find_bone("Pelvis"):
@@ -14,7 +14,16 @@ func check_actor(actor:Node3D)->bool:
 	for key in ["Head","Arm_L","Arm_R"]:
 		if rig.get_bone_parent(rig.find_bone(key))!=rig.find_bone("Spine"):
 			return false
-	for key in ["Spine","Head","Arm_L","Arm_R","Leg_L","Leg_R"]:
+	for side in ["L","R"]:
+		if rig.get_bone_parent(rig.find_bone("Forearm_"+side))!=rig.find_bone("Arm_"+side):
+			return false
+		if rig.get_bone_parent(rig.find_bone("Hand_"+side))!=rig.find_bone("Forearm_"+side):
+			return false
+		if rig.get_bone_parent(rig.find_bone("Shin_"+side))!=rig.find_bone("Leg_"+side):
+			return false
+		if rig.get_bone_parent(rig.find_bone("Foot_"+side))!=rig.find_bone("Shin_"+side):
+			return false
+	for key in ["Spine","Head","Arm_L","Arm_R","Leg_L","Leg_R","Forearm_L","Forearm_R","Hand_L","Hand_R","Shin_L","Shin_R","Foot_L","Foot_R"]:
 		var attachment:BoneAttachment3D=rig.get_node("Visual_"+key)
 		if attachment.bone_idx!=rig.find_bone(key) or attachment.get_child_count()==0:
 			return false
