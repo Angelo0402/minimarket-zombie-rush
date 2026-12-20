@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://cspd0qf61e4xa"
+
+[deps]
+
+files=["res://docs/kino-round-budget-reference.provisional.translation", "res://docs/kino-round-budget-reference.provisional.translation", "res://docs/kino-round-budget-reference.provisional.translation", "res://docs/kino-round-budget-reference.provisional.translation"]
+
+source_file="res://docs/kino-round-budget-reference.csv"
+dest_files=["res://docs/kino-round-budget-reference.provisional.translation", "res://docs/kino-round-budget-reference.provisional.translation", "res://docs/kino-round-budget-reference.provisional.translation", "res://docs/kino-round-budget-reference.provisional.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

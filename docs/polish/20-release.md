@@ -1,0 +1,10 @@
+# Zombie Rush | Ronda 20 · Segundo corte de QA
+
+**Pasó la prueba de partida en Godot local. No hay APK, GIF real ni resultado de FPS en Galaxy.**
+
+- Se probó el código exacto de `a0277353bdcfb5fa8b72e959bd68fdd0ae02d346`. Este corte solo agrega documentación. La rama local es `dot/polish-30`; Muse y main intactas y sin merge.
+- Dos procesos desde menú, localhost (no dos teléfonos): jugaron las rondas 1–5, abrieron Mercer y eliminaron 34 enemigos, incluidos los ocho perros. Una sola caja dorada rellenó de 9 a 12 a ambos sin cambiar vida ni dinero. Una activación de alarma; la niebla volvió a su base tras cinco segundos. Los dos volvieron al menú. La primera corrida se abortó antes del primer disparo por sincronización del guion de QA; la repetición esperó el comprobante real y terminó con ambos procesos en 0. No se cambió el juego.
+- Solo: se recorrió calle y minimarket, se probaron piernas y cámara, se ganó y pagó $40 una sola vez y se cruzó y regresó por Mercer. Pruebas separadas de flinch, recarga y reparación pasaron. El recorte estricto inferior izquierdo del arma se omitió en el viewport cuadrado sin imagen; no se marca como aprobado.
+- La exportación exacta de Android terminó en 1: no hay plantillas 4.8, JDK completo, SDK (platform-tools) ni firma de prueba configurada. No se produjo un APK; no existen cifras MB, MD5 ni prueba ZIP de APK. El ZIP sellado de código fuente es solo un respaldo.
+- No hay salida gráfica: se puede repetir la partida en Godot, pero no grabarla aquí. Para cerrar esta entrega, hace falta una máquina gráfica con el SDK, JDK, plantillas y firma autorizados. Grabar desde la misma versión: entrada y salida del minimarket → Mercer/norte → ronda de perros. Medir 60 FPS en el Galaxy físico por separado. Probar co-op real de teléfono a teléfono por separado, sin confundirlo con localhost.
+- Rollback: volver al ZIP sellado de ronda 19, SHA256 `a167790a93d224dd3a3783c3f35c0e1467f5cbd4399c6f0d3bb022e5c76f3e9f`. Siguiente: revisión de las rondas 5, 10 y 15 de los perros.
