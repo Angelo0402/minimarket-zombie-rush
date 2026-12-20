@@ -1387,7 +1387,7 @@ func _process(dt: float) -> void:
 	var pos_before_move:=player.position
 	var dashing:=player_dash.step(self,dt)
 	if not dashing:
-		player.position=constrain_move(player.position,player.position+movement_world(v)*movement_speed()*dt)
+		player.position=constrain_move(player.position,player.position+movement_world(v)*movement_speed(v)*dt)
 	if is_instance_valid(day_exteriors):
 		day_exteriors.refresh_zone(player.position.z)
 	if is_instance_valid(rifle_drop):
@@ -1402,7 +1402,13 @@ func _process(dt: float) -> void:
 			equip(true)
 			coin_sound.play()
 	refresh()
-	walk(player,1.0 if dashing else v.length(),dt,dashing,Vector2(player.position.x-pos_before_move.x,player.position.z-pos_before_move.z).length())
+	# Gait direction from real displacement in facing space: strafe,
+	# backpedal, wall-slide and dash all animate along actual travel.
+	var moved_local:=Basis(Vector3.UP,-yaw)*(player.position-pos_before_move)
+	var move_local:=Vector2(moved_local.x,moved_local.z)
+	if move_local.length_squared()<0.000001:
+		move_local=v
+	walk(player,1.0 if dashing else v.length(),dt,dashing,Vector2(player.position.x-pos_before_move.x,player.position.z-pos_before_move.z).length(),move_local)
 	move_camera(dt)
 	muzzle_sprite.tick(dt)
 	advance_shots(dt)
@@ -1474,8 +1480,8 @@ func _process(dt: float) -> void:
 			spawn_enemy()
 			refresh()
 
-func walk(a: Node3D, amount: float, dt: float=1.0/60.0, running: bool=false, distance_delta: float=-1.0) -> void:
-	Locomotion.animate(a,amount,dt,running,distance_delta)
+func walk(a: Node3D, amount: float, dt: float=1.0/60.0, running: bool=false, distance_delta: float=-1.0, move_local: Vector2=Vector2(0,-1)) -> void:
+	Locomotion.animate(a,amount,dt,running,distance_delta,move_local)
 
 func build_street() -> void:
 	var asphalt:=mat(Color("#313951"),0.50)
@@ -2888,8 +2894,14 @@ func build_route_guides() -> void:
 		box(self,Vector3(11.665,0.81,z),Vector3(0.25,0.065,0.22),orange)
 
 
-func movement_speed()->float:
-	return 3.75*(SPEED_BOOST_SCALE if speed_boost_left>0.0 else 1.0)
+func movement_speed(dir_local:Vector2=Vector2.ZERO)->float:
+	# Shooter locomotion: backpedal is slower, strafe a touch slower,
+	# forward full speed (no-arg call keeps the legacy 3.75).
+	var factor:=1.0
+	if dir_local.length_squared()>0.0001:
+		var d:=dir_local.normalized()
+		factor=clampf(1.0-0.22*maxf(0.0,d.y)-0.08*absf(d.x),0.72,1.0)
+	return 3.75*factor*(SPEED_BOOST_SCALE if speed_boost_left>0.0 else 1.0)
 
 func spawn_speed_pickup(at:Vector3)->void:
 	if is_instance_valid(speed_pickup):

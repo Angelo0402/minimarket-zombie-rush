@@ -174,3 +174,10 @@ Private owner Library links may require the owner's session. They are not public
 - Next: Angelo veredicto GIF → APK PRUEBA gate; Dot sistemas; merge una versión con ok.
 
 - CC0 zombies PRUEBA: grocer/red_dress/cop GLB Polyy.AI CC0, Shamble/Reach loop, GIF gameplay real fuera repo. Laos Sketchfab pago $190 no usado, codzombies IP no copiada. Merge espera QA+ok Angelo.
+
+## Muse bloque3 Gameplay 2026-12-19 night ET — strafe/backpedal + zombie clock velocidad (PRUEBA, rama muse/bloque3-gameplay-strafe-clock sobre e0f8db6)
+- Locomoción direccional: gait desde desplazamiento real en espacio de mira (strafe/backpedal/wall-slide/dash). Strafe = swing lateral piernas opuestas + caderas abiertas + lean al strafe + cabeza contra-yaw (mira quieta). Backpedal = ciclo sagital y rodilla invertidos + lean atrás. Dirección suavizada, sin snap. Default forward = comportamiento legacy.
+- Velocidad direccional: forward 3.75, strafe -8%, backpedal -22%, diagonal interpolado (movement_speed(dir), sin arg = 3.75 legacy).
+- Zombie clock por velocidad real: anim_clock_rate = base(kind) * (0.12+0.88*stride) * (1-0.5*recoil); ataque planta pies (0.25). Antes cadencia fija = foot-slide al frenar/bloquear. Clip GLB misma ley (piso 0.30→0.12, sin slide en sitio).
+- Evidencia Godot 4.8: strafe_backpedal_clock_smoke 18/18 PASS (rates walker 8.0/0.96/2.57 recoil/2.0 ataque), locomotion/glb_zombie_motion/motion/approved_motion/character_skeleton/speed_pickup/zombie_attack_timeline/player_dash PASS. Capture gameplay real PASS 158 frames (max_side=1.0, min_fwd=-1.0, clock_rates vivos [8,8,0.96,15.5,8]), GIF fuera repo minimarket-strafe-backpedal-clock-PRUEBA.gif.
+- No merge/APK/main/Dot. Galaxy FPS pendiente. Rollback = borrar rama.
