@@ -38,6 +38,8 @@ func _ready()->void:
 	line(items,"SURVIVE THE STREET",24,Color("#a9eaf0"))
 	play=button(items,"PLAY")
 	play.pressed.connect(start_run)
+	var multiplayer_button=button(items,"MULTIPLAYER (LAN)")
+	multiplayer_button.pressed.connect(func()->void: get_tree().change_scene_to_file("res://coop/coop_lobby.tscn"))
 	settings_button=button(items,"SETTINGS")
 	settings_button.pressed.connect(open_settings)
 	settings=SettingsPanel.new()
