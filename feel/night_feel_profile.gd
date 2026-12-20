@@ -1,5 +1,7 @@
 extends RefCounted
-## Night feel profile (bloque2 Feel/Sonido) — ISOLATED, not wired into main.
+## Night feel profile (bloque2 Feel/Sonido) — muzzle WIRED bloque3 via
+## muzzle_flash_vfx.trigger(weapon_name); rain presets not wired (no CC0
+## rain loop asset in repo yet; depot_wind ambient stays as shipped).
 ## Pure data + deterministic helpers: muzzle flash/light/kick/shake/sound per
 ## weapon, plus rain presets. No nodes, no RNG state, no per-frame allocation
 ## beyond the returned Dictionary (call once per shot / preset change).

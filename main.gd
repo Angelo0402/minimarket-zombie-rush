@@ -36,8 +36,8 @@ var knife_cd:=0.0
 var knife_count:=0
 var knife_hits:=0
 var knife_mesh:Node3D
-const KNIFE_RANGE:=1.9
-const KNIFE_DAMAGE:=2
+const KNIFE_RANGE:=1.65
+const KNIFE_DAMAGE:=3
 var opening:Node3D
 var intro_playing:=false
 var chest:Node3D
@@ -315,7 +315,7 @@ func flinch(attacker:Vector3,amount:int)->void:
 	if is_instance_valid(flinch_tween):
 		flinch_tween.kill()
 	# immediate snap so first rendered frame already recoils
-	body.rotation=Vector3(-local.z*0.38*strength,0,local.x*0.30*strength)
+	body.rotation=Vector3(local.z*0.38*strength,0,-local.x*0.30*strength)
 	body.position=Vector3(local.x*0.11,0.04,local.z*0.11)*strength
 	var head:Node3D=body.get_node_or_null("Head")
 	var arm_l:Node3D=body.get_node_or_null("ArmL")
@@ -323,16 +323,16 @@ func flinch(attacker:Vector3,amount:int)->void:
 	if head: head.rotation=Vector3.ZERO
 	flinch_tween=create_tween().bind_node(body).set_parallel()
 	# lean back away from hit + twist, arms throw up, head snaps
-	flinch_tween.tween_property(body,"rotation:x",-local.z*0.55*strength,0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	flinch_tween.tween_property(body,"rotation:z",local.x*0.45*strength,0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	flinch_tween.tween_property(body,"rotation:x",local.z*0.55*strength,0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	flinch_tween.tween_property(body,"rotation:z",-local.x*0.45*strength,0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	flinch_tween.tween_property(body,"position",Vector3(local.x*0.16,0.05,local.z*0.16)*strength,0.09)
 	if head:
-		flinch_tween.tween_property(head,"rotation:x",-local.z*0.5*strength,0.09)
-		flinch_tween.tween_property(head,"rotation:z",local.x*0.4*strength,0.09)
+		flinch_tween.tween_property(head,"rotation:x",local.z*0.5*strength,0.09)
+		flinch_tween.tween_property(head,"rotation:z",-local.x*0.4*strength,0.09)
 	if arm_l:
-		flinch_tween.tween_property(arm_l,"rotation:x",-0.9*strength,0.09)
+		flinch_tween.tween_property(arm_l,"rotation:x",0.9*strength,0.09)
 	if arm_r:
-		flinch_tween.tween_property(arm_r,"rotation:x",-0.7*strength,0.09)
+		flinch_tween.tween_property(arm_r,"rotation:x",0.7*strength,0.09)
 	flinch_tween.chain().set_parallel()
 	flinch_tween.tween_property(body,"rotation",Vector3.ZERO,0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	flinch_tween.tween_property(body,"position",Vector3.ZERO,0.32)
@@ -1718,7 +1718,7 @@ func knife_swing()->void:
 		if not is_instance_valid(actor): continue
 		var to:=actor.position-player.position; to.y=0.0
 		var d:=to.length()
-		if d<=best_d and d>0.01 and forward.dot(to.normalized())>=0.35:
+		if d<=best_d and d>0.01 and forward.dot(to.normalized())>=0.64 and nearest_contact(player.position+Vector3.UP,actor.position+Vector3.UP,true).kind==0:
 			best=actor; best_d=d
 	if best:
 		knife_hits+=1
@@ -1809,8 +1809,6 @@ func emit_round(mode:String,rifle_shot:bool)->void:
 				return
 		pistol_ammo-=1
 	var player_sound:=flame_sound if mode=="flame" else rifle_sound if rifle_shot or mode=="minigun" or (Arsenal.CATALOG.has(mode) and mode!="smg") else fire_sound
-	player_sound.pitch_scale=(1.09 if mode=="minigun" else 0.985)+float(ammo%4)*0.009
-	player_sound.play()
 	var muzzle_z:float=-0.83 if not mode.is_empty() else -0.70 if rifle_shot else -0.49
 	light_flash.position=player.position+Basis(Vector3.UP,yaw)*Vector3(0.43,1.03,muzzle_z)
 	var center:=player.position+Vector3.UP*1.03
@@ -1822,7 +1820,11 @@ func emit_round(mode:String,rifle_shot:bool)->void:
 	var safe_depth:=maxf(0.0,center.distance_to(block.point)-0.025)
 	light_flash.position=tip if block.kind==0 else center+(tip-center).normalized()*safe_depth
 	var visual_mount:Node3D=(special_meshes.get(mode) as Node3D) if not mode.is_empty() else rifle_mesh if rifle_shot else pistol_mesh
-	muzzle_sprite.trigger(light_flash.global_position,player,yaw,visual_mount)
+	# Feel por arma: flash/light/kick + pitch/volume from one profile.
+	var feel:Dictionary=muzzle_sprite.trigger(light_flash.global_position,player,yaw,visual_mount,mode if not mode.is_empty() else "rifle" if rifle_shot else "pistol")
+	player_sound.pitch_scale=float(feel.pitch)
+	player_sound.volume_db=(-9.0 if player_sound==flame_sound else -5.3 if player_sound==rifle_sound else -5.0)+float(feel.volume_db)
+	player_sound.play()
 	launch_shot(light_flash.position,rifle_shot,mode)
 	if (not mode.is_empty() and int(special_ammo[mode])==0) or (rifle_shot and rifle_ammo==0):
 		equip(false)
@@ -2810,7 +2812,7 @@ func refresh_night_ammo_labels()->void:
 	var right:=camera.global_basis.x.normalized()
 	var up:=camera.global_basis.y.normalized()
 	var candidates:Array[Dictionary]=[]
-	var max_caption:="MAX AMMO ×%d"%ammo_drops.size()
+	var max_caption:=""
 	var measured:=ThemeDB.fallback_font.get_string_size(max_caption,HORIZONTAL_ALIGNMENT_LEFT,-1,51)
 	var half_world:=Vector2(maxf(1.22,measured.x*0.5*0.0065+0.025),maxf(0.21,measured.y*0.5*0.0065+0.025))
 	for crate:Node3D in ammo_drops:
@@ -2852,7 +2854,7 @@ func refresh_night_ammo_labels()->void:
 			clusters.append({"label":entry.label,"rect":entry.rect,"count":1})
 	for group:Dictionary in clusters:
 		var shown:Label3D=group.label
-		var caption:String="MAX AMMO ×%d"%group.count if group.count>1 else "MAX AMMO"
+		var caption:String=""
 		if shown.text!=caption:
 			shown.text=caption
 		shown.show()

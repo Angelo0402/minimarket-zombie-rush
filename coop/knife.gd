@@ -1,9 +1,9 @@
 extends RefCounted
 ## Knife authority PRUEBA: host validates range/arc/cooldown/downed.
 ## Starting kit CoD Zombies Mobile loop, third person. Original.
-const RANGE := 1.9
-const ARC_DOT := 0.35
-const DAMAGE := 2
+const RANGE := 1.65
+const ARC_DOT := 0.64
+const DAMAGE := 3
 const COOLDOWN := 0.55
 var _last: Dictionary = {}
 var _seen: Dictionary = {}

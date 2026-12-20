@@ -162,6 +162,24 @@ CHECKS = [
             "Galaxy: FPS con GLB pendiente en dispositivo, cero inventado.",
         ],
     },
+    {
+        # Bloque4 unificada2: grupos 1-8 = QA35 baseline comparable;
+        # este grupo suma los smokes b3 integrados (total 40).
+        "id": "bloque4_unificada2",
+        "title": "Bloque4: variedad 10 zombies, strafe/clock, multiplayer entry, feel wiring, GLB motion",
+        "scripts": [
+            "tests/zombie_variety_smoke.gd",
+            "tests/strafe_backpedal_clock_smoke.gd",
+            "tests/multiplayer_entry_smoke.gd",
+            "tests/feel_profile_smoke.gd",
+            "tests/glb_zombie_motion_smoke.gd",
+        ],
+        "manual": [
+            "Gameplay real GIF: variedad siluetas + strafe/backpedal + muzzle feel.",
+            "Multiplayer PRUEBA host lobby, Find Match entre redes aun no activo.",
+            "Galaxy FPS pendiente en dispositivo, cero inventado.",
+        ],
+    },
 ]
 
 

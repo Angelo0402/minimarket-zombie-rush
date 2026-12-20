@@ -5,6 +5,7 @@ var items: VBoxContainer
 var settings
 var settings_button:Button
 var play: Button
+var multiplayer_button:Button
 
 func _ready()->void:
 	var background:=ColorRect.new()
@@ -38,6 +39,8 @@ func _ready()->void:
 	line(items,"SURVIVE THE STREET",24,Color("#a9eaf0"))
 	play=button(items,"PLAY")
 	play.pressed.connect(start_run)
+	multiplayer_button=button(items,"MULTIPLAYER (PRUEBA)")
+	multiplayer_button.pressed.connect(open_multiplayer)
 	settings_button=button(items,"SETTINGS")
 	settings_button.pressed.connect(open_settings)
 	settings=SettingsPanel.new()
@@ -77,6 +80,18 @@ func _unhandled_input(event:InputEvent)->void:
 	if is_instance_valid(settings) and settings.visible and event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		close_settings()
+
+## PRUEBA entry only: opens the isolated co-op lobby as host. Solo PLAY
+## (start_run/main.tscn) is untouched; lobby BACK returns here with no peer.
+## Cross-WiFi Find Match still needs Angelo's service decision — not faked.
+func open_multiplayer()->void:
+	multiplayer_button.disabled=true
+	get_tree().set_meta("coop_from_menu",true)
+	var err:=get_tree().change_scene_to_file("res://coop/coop_lobby.tscn")
+	if err!=OK:
+		get_tree().remove_meta("coop_from_menu")
+		multiplayer_button.disabled=false
+		push_error("Multiplayer lobby failed to open: %d" % err)
 
 func start_run()->void:
 	play.disabled=true

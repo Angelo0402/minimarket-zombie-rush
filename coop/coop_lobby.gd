@@ -31,6 +31,9 @@ var avatars: Array = []
 var map_loading := false
 var map_ready_seen := false
 var drop_mode := "" # "" | "client" | "host" (test driver)
+var from_menu := false # true when opened from title MULTIPLAYER (PRUEBA)
+var back_button: Button
+var note_label: Label
 
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -44,6 +47,10 @@ func _ready() -> void:
 			prep_seconds = float(arg.trim_prefix("--prep-seconds="))
 		elif arg.begins_with("--drop="):
 			drop_mode = arg.trim_prefix("--drop=")
+	if get_tree().has_meta("coop_from_menu") and bool(get_tree().get_meta("coop_from_menu")):
+		from_menu = true
+		role = "host"
+		get_tree().remove_meta("coop_from_menu")
 	session = Session.new(lobby_seconds, prep_seconds)
 	_build_room()
 	if role == "host":
@@ -164,7 +171,7 @@ func _process(delta: float) -> void:
 	if finished or role == "capture":
 		return
 	elapsed += delta
-	if elapsed > 25.0:
+	if elapsed > 25.0 and not from_menu:
 		_finish({"ok": false, "error": "timeout", "phase": session.phase})
 		return
 	if role == "host":
@@ -196,6 +203,14 @@ func _process(delta: float) -> void:
 
 func _finish(result: Dictionary) -> void:
 	if finished:
+		return
+	# From the phone menu a lobby/network failure must never look like a
+	# crash (930 lesson): keep lobby + BACK on screen, never quit the game.
+	if from_menu:
+		finished = true
+		if status_label != null:
+			status_label.text = "CO-OP LOBBY (PRUEBA)" if bool(result.get("ok", false)) else "MULTIPLAYER UNAVAILABLE - TAP BACK"
+		print("COOP MENU RESULT ", JSON.stringify(result))
 		return
 	finished = true
 	result["clean_exit"] = true
@@ -251,6 +266,22 @@ func _build_room() -> void:
 	status_label = _label(layer, Vector2(40, 24), 44)
 	seats_label = _label(layer, Vector2(40, 90), 30)
 	timer_label = _label(layer, Vector2(40, 470), 34)
+	if from_menu:
+		note_label = _label(layer, Vector2(40, 545), 24)
+		note_label.text = "HOST PRUEBA: esperando jugador. Find Match entre redes aun no activo."
+		back_button = Button.new()
+		back_button.text = "BACK"
+		back_button.position = Vector2(40, 610)
+		back_button.custom_minimum_size = Vector2(220, 64)
+		back_button.add_theme_font_size_override("font_size", 28)
+		back_button.pressed.connect(_back_to_title)
+		layer.add_child(back_button)
+		back_button.grab_focus()
+
+func _back_to_title() -> void:
+	# Clear the peer so solo PLAY after BACK starts with no network state.
+	multiplayer.multiplayer_peer = null
+	get_tree().change_scene_to_file("res://menu/title.tscn")
 
 func _label(layer: CanvasLayer, pos: Vector2, size: int) -> Label:
 	var l := Label.new()

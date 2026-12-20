@@ -172,4 +172,4 @@ func _sync() -> void:
 		peers.sort()
 		for p in peers:
 			parts.append("P%d x%d" % [int(p), count(int(p))])
-		label.text = "GRENADES  " + ("  ".join(parts) if parts else "x2")
+		label.text = ""
