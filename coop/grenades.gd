@@ -12,9 +12,13 @@ const ROUND_GRANT := 2
 const BUY_PRICE := 250 # fixture only
 const MAX_CARRY := 4 # fixture cap, anti-hoard
 
+const Authority := preload("res://coop/authority.gd")
+const BUY_ACTION := "grenade_extra"
+
 var counts := {} # peer -> int
-var wallets := {} # peer -> int (own pocket; unify w/ paid_door later)
-var receipts := {}
+# SINGLE wallet (bloque7): delegates to the shared match authority.
+var authority = Authority.new("coop-grenades-standalone")
+var receipts := {} # throw receipts only, keyed peer+request
 var granted_rounds := {} # "peer:round" -> true
 var downed := {}
 var active := 0 # live projectiles, capped
@@ -54,21 +58,25 @@ func _ready() -> void:
 	add_child(boom)
 	_sync()
 
+func _init() -> void:
+	authority.register_price(BUY_ACTION, BUY_PRICE)
+
+## Host binds the one match wallet; grenade price enters its catalog.
+func bind_authority(auth) -> void:
+	authority = auth
+	authority.register_price(BUY_ACTION, BUY_PRICE)
+
 func count(peer: int) -> int:
 	return int(counts.get(peer, 0))
 
 func wallet(peer: int) -> int:
-	return int(wallets.get(peer, 0))
+	return authority.wallet(peer)
 
+## Host-internal credit into the shared pocket; earn key once-only
+## across systems (old code shared one receipts dict across earn/
+## buy/throw, so an earn key could replay as a free buy receipt).
 func earn(peer: int, amount: int, key: String) -> Dictionary:
-	if receipts.has(key):
-		return (receipts[key] as Dictionary).duplicate()
-	var r := {"ok": peer > 0 and amount > 0}
-	if r.ok:
-		wallets[peer] = wallet(peer) + amount
-		r["balance"] = wallet(peer)
-	receipts[key] = r.duplicate()
-	return r
+	return authority.earn(peer, amount, key)
 
 ## Round start: top-up every roster peer to at least 2, once per
 ## peer+round. Late joiner calls grant_round for current round once.
@@ -90,8 +98,17 @@ func set_downed(peer: int, is_downed: bool) -> void:
 	downed[peer] = is_downed # count kept, revive gives no refill
 
 func throw_grenade(peer: int, request_id: String) -> Dictionary:
-	if receipts.has(request_id):
-		return (receipts[request_id] as Dictionary).duplicate()
+	# Receipt binds peer+request: another peer replaying the id gets
+	# request_not_yours, never the thrower's ok receipt.
+	if peer <= 0 or request_id.is_empty() or request_id.length() > 96:
+		return _deny(peer, "bad_request")
+	var rk := JSON.stringify([peer, "throw", request_id])
+	for k in receipts:
+		var parts: Array = JSON.parse_string(k)
+		if parts[2] == request_id and int(parts[0]) != peer:
+			return _deny(peer, "request_not_yours")
+	if receipts.has(rk):
+		return (receipts[rk] as Dictionary).duplicate()
 	var r: Dictionary
 	if bool(downed.get(peer, false)):
 		r = _deny(peer, "downed")
@@ -111,26 +128,28 @@ func throw_grenade(peer: int, request_id: String) -> Dictionary:
 			boom.scale = Vector3.ONE * 0.4
 		grenade_thrown.emit(peer, count(peer))
 		r = {"ok": true, "peer": peer, "left": count(peer)}
-	receipts[request_id] = r.duplicate()
+	if r.get("ok", false):
+		receipts[rk] = r.duplicate()
+		while receipts.size() > 8192:
+			receipts.erase(receipts.keys()[0])
 	_sync()
 	return r
 
 func buy_extra(peer: int, request_id: String, in_range: bool) -> Dictionary:
-	if receipts.has(request_id):
-		return (receipts[request_id] as Dictionary).duplicate()
-	var r: Dictionary
+	var prior: Dictionary = authority.receipt_for(peer, BUY_ACTION, request_id)
+	if not prior.is_empty():
+		if prior.get("ok", false):
+			prior["count"] = count(peer)
+		return prior
 	if not in_range:
-		r = _deny(peer, "out_of_range")
-	elif count(peer) >= MAX_CARRY:
-		r = _deny(peer, "full")
-	elif wallet(peer) < BUY_PRICE:
-		r = _deny(peer, "insufficient")
-	else:
-		wallets[peer] = wallet(peer) - BUY_PRICE # payer only
-		counts[peer] = count(peer) + 1
-		r = {"ok": true, "peer": peer, "count": count(peer),
-			"price": BUY_PRICE, "balance": wallet(peer)}
-	receipts[request_id] = r.duplicate()
+		return _deny(peer, "out_of_range")
+	if count(peer) >= MAX_CARRY:
+		return _deny(peer, "full")
+	var r: Dictionary = authority.spend(peer, BUY_ACTION, request_id, true)
+	if not r.get("ok", false):
+		return _deny(peer, String(r.get("reason", "insufficient")))
+	counts[peer] = count(peer) + 1 # payer only, debited by authority
+	r["count"] = count(peer)
 	_sync()
 	return r
 
@@ -144,17 +163,21 @@ func _deny(peer: int, reason: String) -> Dictionary:
 func resolve_explosion() -> void:
 	active = maxi(0, active - 1)
 
+## Public snapshot: counts only, NO balances (bloque7 privacy fix).
 func snapshot() -> Dictionary:
+	return {"counts": counts.duplicate(true)}
+
+## HOST persistence only. Never broadcast.
+func host_snapshot() -> Dictionary:
 	return {"counts": counts.duplicate(true),
-		"wallets": wallets.duplicate(true)}
+		"wallets": authority.host_snapshot()["wallets"]}
 
 func apply_snapshot(data: Dictionary) -> void:
 	counts = {}
 	for k in (data.get("counts", {}) as Dictionary):
 		counts[int(k)] = int(data["counts"][k])
-	wallets = {}
-	for k in (data.get("wallets", {}) as Dictionary):
-		wallets[int(k)] = int(data["wallets"][k])
+	if data.has("wallets"): # host restore path only
+		authority.apply_host_snapshot(data)
 	_sync()
 
 func _process(delta: float) -> void:

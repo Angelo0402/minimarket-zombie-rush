@@ -6,6 +6,7 @@ signal map_ready
 
 const PaidDoor := preload("res://coop/paid_door.gd")
 const Grenades := preload("res://coop/grenades.gd")
+const Authority := preload("res://coop/authority.gd")
 # Squad spawn: one shared staging marker, 4 collision-safe offsets,
 # same spot for everyone (Dot staging rule). No duplicates on retry.
 const SPAWN_CENTER := Vector3(0, 0, 3.2)
@@ -16,12 +17,18 @@ const SPAWN_OFFSETS: Array[Vector3] = [
 var ready_emitted := false
 var paid_door: Node3D
 var grenades: Node3D
+# ONE wallet for the match (bloque7): door + grenades (+ barricades
+# when placed) all bind this instance. Host sets match_id from the
+# session before adding the map to the tree.
+var match_id := "coop-map"
+var authority
 var spawn_markers: Array[MeshInstance3D] = []
 
 static func spawn_position(seat_index: int) -> Vector3:
 	return SPAWN_CENTER + SPAWN_OFFSETS[clampi(seat_index, 0, 3)]
 
 func _ready() -> void:
+	authority = Authority.new(match_id)
 	var cam := Camera3D.new()
 	cam.position = Vector3(0.6, 2.2, 6.0)
 	cam.look_at_from_position(cam.position, Vector3(0, 1.2, 0))
@@ -70,9 +77,11 @@ func _ready() -> void:
 	# One paid progression gate in the back wall line. Host logic in
 	# paid_door.gd; rounds never auto-open it.
 	paid_door = PaidDoor.new()
+	paid_door.bind_authority(authority)
 	paid_door.position = Vector3(0, 0, -5.7)
 	add_child(paid_door)
 	grenades = Grenades.new()
+	grenades.bind_authority(authority)
 	grenades.position = Vector3(-3.4, 0, -3.4)
 	add_child(grenades)
 	await get_tree().physics_frame

@@ -10,11 +10,13 @@ signal door_opened(door_id: String, payer: int)
 signal buy_denied(peer: int, reason: String)
 
 const DEFAULT_PRICE := 500 # fixture only, Angelo tunes by playing
+const Authority := preload("res://coop/authority.gd")
 
 var doors := {} # id -> {price:int, open:bool, payer:int}
-var wallets := {} # peer -> int, starts $0 (Angelo rule)
-var receipts := {} # request_id -> Dictionary (idempotent replay)
-var earned_keys := {} # earn idempotency keys (last-hit / repair pay)
+# SINGLE wallet (bloque7): no local wallets/receipts/earned dicts.
+# Standalone default is its own Authority; coop_map binds the shared
+# match authority so door/grenades/barricade spend the SAME pocket.
+var authority = Authority.new("coop-door-standalone")
 var door_node: MeshInstance3D
 var label: Label3D
 var cash_player: AudioStreamPlayer
@@ -24,6 +26,12 @@ var denied_cue_count := 0
 func _init() -> void:
 	add_door("gate_a", DEFAULT_PRICE)
 
+## Host binds the one match wallet; door prices enter its catalog.
+func bind_authority(auth) -> void:
+	authority = auth
+	for door_id in doors:
+		authority.register_price("door:" + door_id, int(doors[door_id]["price"]))
+
 func _ready() -> void:
 	cash_player = AudioStreamPlayer.new()
 	cash_player.stream = load("res://audio/cashin_coins.ogg")
@@ -32,41 +40,38 @@ func _ready() -> void:
 
 func add_door(door_id: String, price: int) -> void:
 	doors[door_id] = {"price": maxi(0, price), "open": false, "payer": 0}
+	authority.register_price("door:" + door_id, maxi(0, price))
 
 func wallet(peer: int) -> int:
-	return int(wallets.get(peer, 0))
+	return authority.wallet(peer)
 
-## Host credits a pocket: last-hit kill pay, board repair +$10, etc.
-## key makes it once-only (same kill/repair never pays twice).
+## Host credits the shared pocket (host-internal, never RPC-exposed).
+## Same earn key via any system pays once total.
 func earn(peer: int, amount: int, key: String) -> Dictionary:
-	if peer <= 0 or amount <= 0:
-		return {"ok": false, "reason": "bad_earn"}
-	if earned_keys.has(key):
-		return {"ok": false, "reason": "already_earned", "balance": wallet(peer)}
-	earned_keys[key] = true
-	wallets[peer] = wallet(peer) + amount
-	return {"ok": true, "peer": peer, "amount": amount, "balance": wallet(peer)}
+	return authority.earn(peer, amount, key)
 
-## The buy. in_range/eligible is decided host-side (distance to door).
+## The buy: intent only. Price from authority catalog, in_range is
+## computed host-side, receipt binds peer+action+request (a replay
+## by another peer is rejected, never returns the payer's receipt).
 func buy(peer: int, door_id: String, request_id: String, in_range: bool) -> Dictionary:
-	if receipts.has(request_id):
-		return (receipts[request_id] as Dictionary).duplicate()
-	var r := _buy_once(peer, door_id, in_range)
-	receipts[request_id] = r.duplicate()
-	return r
-
-func _buy_once(peer: int, door_id: String, in_range: bool) -> Dictionary:
+	var action := "door:" + door_id
+	var prior: Dictionary = authority.receipt_for(peer, action, request_id)
+	if not prior.is_empty():
+		if prior.get("ok", false):
+			prior["door"] = door_id
+			prior["payer"] = peer
+		return prior
 	if not doors.has(door_id):
 		return _deny(peer, "no_door")
 	var d: Dictionary = doors[door_id]
 	if bool(d["open"]):
 		return _deny(peer, "already_open")
 	if not in_range:
-		return _deny(peer, "out_of_range")
-	var price := int(d["price"])
-	if wallet(peer) < price:
-		return _deny(peer, "insufficient", price)
-	wallets[peer] = wallet(peer) - price # only payer debited
+		return _deny(peer, "out_of_range", int(d["price"]))
+	var r: Dictionary = authority.spend(peer, action, request_id, true, action)
+	if not r.get("ok", false):
+		return _deny(peer, String(r.get("reason", "insufficient")), int(d["price"]))
+	var price := int(r["price"])
 	d["open"] = true
 	d["payer"] = peer
 	_sync_visual()
@@ -88,16 +93,23 @@ func on_round_advanced(_round_no: int) -> void:
 func is_open(door_id: String) -> bool:
 	return doors.has(door_id) and bool(doors[door_id]["open"])
 
-## Late-join / reconnect snapshot: doors + wallets, no receipts needed
-## client-side; host keeps receipts for replay protection.
+## Public snapshot: doors only, NO balances (bloque7 privacy fix;
+## old snapshot broadcast every wallet to every peer).
 func snapshot() -> Dictionary:
-	return {"doors": doors.duplicate(true), "wallets": wallets.duplicate(true)}
+	return {"doors": doors.duplicate(true)}
+
+## HOST persistence only: doors + authority wallets. Never broadcast;
+## a late joiner gets snapshot() + authority.private_snapshot(peer).
+func host_snapshot() -> Dictionary:
+	return {"doors": doors.duplicate(true),
+		"wallets": authority.host_snapshot()["wallets"]}
 
 func apply_snapshot(data: Dictionary) -> void:
 	doors = (data.get("doors", {}) as Dictionary).duplicate(true)
-	wallets = {}
-	for k in (data.get("wallets", {}) as Dictionary):
-		wallets[int(k)] = int(data["wallets"][k])
+	for door_id in doors:
+		authority.register_price("door:" + door_id, int(doors[door_id].get("price", DEFAULT_PRICE)))
+	if data.has("wallets"): # host restore path only
+		authority.apply_host_snapshot(data)
 	_sync_visual()
 
 # --- visual: readable steel gate, price in English, slides open ---

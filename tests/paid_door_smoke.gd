@@ -23,10 +23,12 @@ func _initialize() -> void:
 	check("replay_no_double", replay.ok and d.wallet(1) == 100)
 	d.earn(2, 900, "kill:2")
 	check("already_open_no_charge", not d.buy(2, "gate_a", "r4", true).ok and d.wallet(2) == 900)
-	# Late-join snapshot: door open + wallets travel.
+	# Public snapshot: door state only, balances never broadcast.
+	check("public_no_wallets", not JSON.stringify(d.snapshot()).contains("wallet"))
+	# Host snapshot: door open + wallets travel (host persistence).
 	var late = PaidDoor.new()
 	root.add_child(late)
-	late.apply_snapshot(JSON.parse_string(JSON.stringify(d.snapshot())))
+	late.apply_snapshot(JSON.parse_string(JSON.stringify(d.host_snapshot())))
 	check("late_join_state", late.is_open("gate_a") and late.wallet(1) == 100 and late.wallet(2) == 900)
 	# Squad spawn: 4 distinct offsets, shared staging.
 	var seen := {}
