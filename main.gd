@@ -454,6 +454,7 @@ func _ready() -> void:
 			build_exit()
 			preload("res://lighting/street_wet_look.gd").apply(self, env)
 			preload("res://levels/street_facade.gd").new().build(self)
+			preload("res://levels/cc0_props.gd").apply(self)
 	elif district==2:
 		build_service_lot()
 		build_local_gate()
