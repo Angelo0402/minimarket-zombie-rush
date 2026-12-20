@@ -7,15 +7,21 @@ extends RefCounted
 static func _joint(a:Node3D,path:String)->Node3D:
 	return a.get_node_or_null(path) as Node3D
 
-static func animate(a:Node3D,amount:float,dt:float,running:bool)->void:
+static func animate(a:Node3D,amount:float,dt:float,running:bool,distance_delta:float=-1.0)->void:
 	var zombie:bool=bool(a.get_meta("is_zombie",false))
 	var target:=clampf(amount,0.0,1.0)
+	# Real moved distance wins: pushing a wall (delta 0) stops the legs,
+	# dash/boost distance speeds the phase. -1 keeps the legacy estimate.
+	if distance_delta>=0.0 and distance_delta<0.0001:
+		target=0.0
 	var blend:=float(a.get_meta("loco_blend",0.0))
 	blend=move_toward(blend,target,dt*7.0)
 	a.set_meta("loco_blend",blend)
-	var speed:=3.75*target*(1.9 if running else 1.0)
 	var phase:=float(a.get_meta("loco_phase",0.0))
-	if blend>0.001:
+	if distance_delta>=0.0:
+		phase+=distance_delta/0.62*PI*0.5*(1.25 if running else 1.0)
+	elif blend>0.001:
+		var speed:=3.75*target*(1.9 if running else 1.0)
 		phase+=speed*dt/0.62*PI*0.5*(1.25 if running else 1.0)
 	a.set_meta("loco_phase",phase)
 	var amp:=blend*(1.0 if running else 0.72)

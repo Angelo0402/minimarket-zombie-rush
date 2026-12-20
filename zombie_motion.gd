@@ -24,7 +24,9 @@ static func animate(z: Node3D, kind: String, stride: float, progress: float, rec
 	var p:float=float(z.get_meta("anim_clock",0.0))
 	p+=dt*(15.5 if kind=="runner" else 6.1 if kind=="brute" else 8.0)
 	z.set_meta("anim_clock",p)
-	if not z.has_node("LegL"): return
+	if not z.has_node("LegL"):
+		_animate_glb(z,kind,stride,progress,recoil,dt)
+		return
 	var body:Node3D=z.get_node("Body")
 	var head:Node3D=body.get_node("Head")
 	var arm_l:Node3D=body.get_node("ArmL")
@@ -113,3 +115,47 @@ static func animate(z: Node3D, kind: String, stride: float, progress: float, rec
 			var elbow:=-0.35-stride*0.30+sin(ph-0.7)*stride*0.22
 			if progress>=0.0: elbow=-0.55+0.45*smoothstep(0.0,0.5,progress)
 			fore.rotation.x=lerpf(fore.rotation.x,elbow,blend)
+
+## GLB zombies have no LegL/Body/Head driver nodes: the model root ("Body")
+## carries the flinch lean and the AnimationPlayer speed follows the real
+## stride/recoil, so a hit visibly staggers instead of shambing through it.
+static func _animate_glb(z: Node3D, kind: String, stride: float, progress: float, recoil: float, dt: float) -> void:
+	var body:=z.get_node_or_null("Body") as Node3D
+	if body==null:
+		return
+	var ap:=z.get_meta("glb_anim_player",null) as AnimationPlayer
+	if not is_instance_valid(ap):
+		ap=body.find_child("AnimationPlayer",true,false) as AnimationPlayer
+		z.set_meta("glb_anim_player",ap)
+	if bool(z.get_meta("collapsed",false)):
+		if ap:
+			ap.speed_scale=0.0
+		z.set_meta("glb_anim_speed",0.0)
+		return
+	var base_pos:Vector3=z.get_meta("glb_base_pos",body.position)
+	z.set_meta("glb_base_pos",base_pos)
+	var direction: Vector2=z.get_meta("impact_direction",Vector2(0,-1))
+	var side:=direction.x*recoil
+	var back:=direction.y*recoil
+	var attack_lean:=0.0
+	if progress>=0.0:
+		var spans:=attack_shape(kind)
+		var wind:=smoothstep(0.0,spans.x,progress)
+		var strike:=smoothstep(spans.x,spans.x+spans.y,progress)
+		var recover:=smoothstep(spans.x+spans.y,spans.x+spans.y+spans.z,progress)
+		# Windup rocks back, strike lunges forward (mirrors blocky tilt).
+		attack_lean=-0.14*wind*(1.0-strike)+(0.30 if kind=="brute" else 0.20)*strike*(1.0-recover)
+	var blend:=minf(1.0,dt*(19.0 if progress>=0.0 else 13.0))
+	if recoil>0.07:
+		blend=maxf(blend,minf(dt*29.0,1.0))
+	body.rotation=body.rotation.lerp(Vector3(back*0.85+attack_lean,side*0.35,-side*0.75),blend)
+	body.position=body.position.lerp(base_pos+Vector3(side*0.22,-recoil*0.10,back*0.28+attack_lean*0.35),blend)
+	z.set_meta("glb_lean",body.rotation.x)
+	if ap:
+		var base_speed:=1.7 if kind=="runner" else 0.85 if kind=="brute" else 1.15
+		var stride_factor:=0.55 if progress>=0.0 else clampf(stride,0.0,1.0)
+		var speed:=base_speed*(0.30+0.70*stride_factor)
+		if recoil>0.07:
+			speed*=1.0-0.55*clampf(recoil,0.0,1.0)
+		ap.speed_scale=speed
+		z.set_meta("glb_anim_speed",speed)
