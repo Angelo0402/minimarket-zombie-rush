@@ -721,6 +721,8 @@ func character(actor: Node3D, zombie: bool, kind: String="walker") -> void:
 		if scene:
 			var model=scene.instantiate()
 			model.name="Body"
+			actor.set_meta("is_glb",true)
+			actor.set_meta("glb_base_pos",model.position)
 			model.scale=Vector3.ONE*(0.78 if kind=="brute" else 0.94 if kind=="runner" else 1.0)
 			actor.add_child(model)
 			var ap=model.find_child("AnimationPlayer",true,false) as AnimationPlayer
@@ -824,16 +826,33 @@ func character(actor: Node3D, zombie: bool, kind: String="walker") -> void:
 	preload("res://levels/reference_character_art.gd").apply(self,rig,zombie,kind)
 
 func collapse_limbs(fallen: Node3D, fall: Tween) -> void:
-	var body:Node3D=fallen.get_node("Body")
-	var head:Node3D=body.get_node("Head")
-	var left:Node3D=body.get_node("ArmL")
-	var right:Node3D=body.get_node("ArmR")
+	# GLB zombies have no Head/ArmL/LegL drivers: guard every node, freeze
+	# the shamble clip, and crumple the model root instead of crashing.
+	fallen.set_meta("collapsed",true)
+	var body:=fallen.get_node_or_null("Body") as Node3D
+	if body==null:
+		return
+	var ap:=body.find_child("AnimationPlayer",true,false) as AnimationPlayer
+	if ap:
+		ap.pause()
+		ap.speed_scale=0.0
+		fallen.set_meta("glb_anim_speed",0.0)
 	fall.tween_property(body,"rotation",Vector3(-0.12,0.13,-0.17),0.43)
-	fall.tween_property(head,"rotation:z",0.24,0.42)
-	fall.tween_property(left,"rotation",Vector3(-0.38,0.0,-0.95),0.46)
-	fall.tween_property(right,"rotation",Vector3(-0.27,0.0,0.89),0.45)
-	fall.tween_property(fallen.get_node("LegL"),"rotation:x",0.28,0.47)
-	fall.tween_property(fallen.get_node("LegR"),"rotation:x",-0.11,0.47)
+	var head:=body.get_node_or_null("Head") as Node3D
+	if head:
+		fall.tween_property(head,"rotation:z",0.24,0.42)
+	var left:=body.get_node_or_null("ArmL") as Node3D
+	if left:
+		fall.tween_property(left,"rotation",Vector3(-0.38,0.0,-0.95),0.46)
+	var right:=body.get_node_or_null("ArmR") as Node3D
+	if right:
+		fall.tween_property(right,"rotation",Vector3(-0.27,0.0,0.89),0.45)
+	var leg_l:=fallen.get_node_or_null("LegL") as Node3D
+	if leg_l:
+		fall.tween_property(leg_l,"rotation:x",0.28,0.47)
+	var leg_r:=fallen.get_node_or_null("LegR") as Node3D
+	if leg_r:
+		fall.tween_property(leg_r,"rotation:x",-0.11,0.47)
 
 func spawn_enemy() -> void:
 	enemy=Node3D.new()
@@ -1365,6 +1384,7 @@ func _process(dt: float) -> void:
 			aim(pad_aim*minf(dt,0.05)*590.0)
 	var v:=movement_input()
 	update_speed_boost(dt)
+	var pos_before_move:=player.position
 	var dashing:=player_dash.step(self,dt)
 	if not dashing:
 		player.position=constrain_move(player.position,player.position+movement_world(v)*movement_speed()*dt)
@@ -1382,7 +1402,7 @@ func _process(dt: float) -> void:
 			equip(true)
 			coin_sound.play()
 	refresh()
-	walk(player,1.0 if dashing else v.length(),dt,dashing)
+	walk(player,1.0 if dashing else v.length(),dt,dashing,Vector2(player.position.x-pos_before_move.x,player.position.z-pos_before_move.z).length())
 	move_camera(dt)
 	muzzle_sprite.tick(dt)
 	advance_shots(dt)
@@ -1427,9 +1447,11 @@ func _process(dt: float) -> void:
 			if (enemy.position.z>DOOR_Z)!=(player.position.z>DOOR_Z):
 				var door_target:=Vector3(0,0,DOOR_Z+(-0.60 if player.position.z<DOOR_Z else 0.60))
 				step=door_target-enemy.position
+			var enemy_before:=enemy.position
 			enemy.position=constrain_move(enemy.position,enemy.position+step.normalized()*(1.05+wave*0.12)*dt*(0.32 if enemy_recoil>0.06 else 1.0))
 			enemy.rotation.y=atan2(step.x,step.z)
-			walk(enemy,0.72,dt)
+			var enemy_stride:=clampf(enemy.position.distance_to(enemy_before)/maxf(dt,0.0001)/1.24,0.0,1.0)
+			ZombieMotion.animate(enemy,"walker",enemy_stride,-1.0,enemy_recoil,dt)
 		elif attack_cd<=0.0:
 			attack_cd=0.85
 			hurt_player(15,enemy.global_position)
@@ -1452,8 +1474,8 @@ func _process(dt: float) -> void:
 			spawn_enemy()
 			refresh()
 
-func walk(a: Node3D, amount: float, dt: float=1.0/60.0, running: bool=false) -> void:
-	Locomotion.animate(a,amount,dt,running)
+func walk(a: Node3D, amount: float, dt: float=1.0/60.0, running: bool=false, distance_delta: float=-1.0) -> void:
+	Locomotion.animate(a,amount,dt,running,distance_delta)
 
 func build_street() -> void:
 	var asphalt:=mat(Color("#313951"),0.50)
@@ -2119,6 +2141,7 @@ func process_wave(dt: float) -> void:
 			last_chatter=who
 		groan_cd=1.68
 	for actor in wave_actors:
+		var pos_before:=actor.position
 		var recoil:=move_toward(float(actor.get_meta("recoil")),0.0,dt*2.1)
 		actor.set_meta("recoil",recoil)
 		actor.rotation.x=0.0
@@ -2156,6 +2179,8 @@ func process_wave(dt: float) -> void:
 				stride=0.42 if recoil>0.15 else 1.0
 			else:
 				actor.rotation.y=lerp_angle(actor.rotation.y,atan2(toward_car.x,toward_car.z),minf(dt*10.0,1.0))
+			if stride>0.0:
+				stride=clampf(actor.position.distance_to(pos_before)/maxf(dt,0.0001)/maxf(float(actor.get_meta("speed")),0.01),0.0,1.0)
 			ZombieMotion.animate(actor,kind,stride,-1.0,recoil,dt)
 			continue
 		actor.set_meta("investigating",false)
@@ -2207,6 +2232,7 @@ func process_wave(dt: float) -> void:
 			step_around_cars(actor,velocity.normalized(),velocity.length()*dt*(0.34 if recoil>0.06 else 1.0), actor.position+steer)
 			actor.rotation.y=lerp_angle(actor.rotation.y,atan2(heading.x,heading.z),minf(dt*15.0,1.0))
 			stride=0.32 if recoil>0.06 else 1.0
+			stride=clampf(actor.position.distance_to(pos_before)/maxf(dt,0.0001)/maxf(float(actor.get_meta("speed")),0.01),0.0,1.0)
 		ZombieMotion.animate(actor,kind,stride,attack,recoil,dt)
 	update_ammo_drops(dt)
 	for j in range(drops.size()-1,-1,-1):

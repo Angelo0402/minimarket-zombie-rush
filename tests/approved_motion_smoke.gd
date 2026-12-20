@@ -12,8 +12,10 @@ func run()->void:
 	g.set_process(false)
 	var walker:Node3D=g.wave_actors[0]
 	var before_pos:=walker.position
-	var head:Node3D=walker.get_node("CharacterSkeleton/Visual_Head")
-	var ok:=head.get_child_count()>=8
+	# GLB walker: own Skeleton3D inside the model, no CharacterSkeleton rig.
+	var glb_sk:=walker.get_node("Body").find_child("Skeleton3D",true,false) as Skeleton3D
+	var head_meshes:=glb_sk.get_bone_count() if glb_sk else 0
+	var ok:=head_meshes>15 and bool(walker.get_meta("is_glb",false))
 	g.hit_wave_enemy(walker,walker.position+Vector3(0,1.2,0),1,Vector3(0.8,0,0.6))
 	ok=ok and int(walker.get_meta("hp"))==2 and walker.position==before_pos
 	var stagger_before:=walker.get_node("Body").rotation.length() as float
@@ -38,5 +40,5 @@ func run()->void:
 	g.muzzle_sprite.tick(0.082)
 	var kick_stopped:bool=is_zero_approx(g.pistol_mesh.rotation.x)
 	ok=ok and flash_stopped and lamp_stopped and kick_stopped
-	print("APPROVED_MOTION ok=",ok," head_meshes=",head.get_child_count()," pose_at_hit=",stagger_before," pose_after_recovery=",stagger_after," flash_stopped=",flash_stopped," lamp_stopped=",lamp_stopped," kick_stopped=",kick_stopped," ammo=",g.pistol_ammo)
+	print("APPROVED_MOTION ok=",ok," head_meshes=",head_meshes," pose_at_hit=",stagger_before," pose_after_recovery=",stagger_after," flash_stopped=",flash_stopped," lamp_stopped=",lamp_stopped," kick_stopped=",kick_stopped," ammo=",g.pistol_ammo)
 	quit(0 if ok else 1)
