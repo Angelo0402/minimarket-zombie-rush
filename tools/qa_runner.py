@@ -180,6 +180,24 @@ CHECKS = [
             "Galaxy FPS pendiente en dispositivo, cero inventado.",
         ],
     },
+    {
+        # Bloque5 unificada3: gameplay QA fixes + LAN join + props CC0
+        # + opt ETC2 + rain duck (capture viewport, no headless).
+        "id": "bloque5_unificada3",
+        "title": "Bloque5: cover/alarm/recap, LAN join, props CC0, ETC2 10 zombies",
+        "scripts": [
+            "tests/enemy_cover_navigation_smoke.gd",
+            "tests/lan_join_smoke.gd",
+            "tests/cc0_props_smoke.gd",
+            "tests/opt_etc2_probe.gd",
+        ],
+        "manual": [
+            "Gameplay real GIF: props CC0 + zombies + disparo hombro.",
+            "Rain duck: tests/rain_duck_capture.gd Xvfb (audio, no headless).",
+            "LAN 2 instancias: tests/lan_two_instance.sh codigo+IP.",
+            "Galaxy FPS pendiente en dispositivo, cero inventado.",
+        ],
+    },
 ]
 
 

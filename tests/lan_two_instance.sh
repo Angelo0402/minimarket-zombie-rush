@@ -23,7 +23,7 @@ run_pair() { # label join_arg extra_client_args...
 		--role=host --announce="$TMP/announce.json" --out="$TMP/host.json" \
 		>"$TMP/host_$label.log" 2>&1 &
 	local host_pid=$!
-	for _ in $(seq 1 50); do [ -f "$TMP/announce.json" ] && break; sleep 0.2; done
+	for _ in $(seq 1 50); do [ -s "$TMP/announce.json" ] && python3 -c "import json,sys;sys.exit(0 if json.load(open(sys.argv[1])).get('code') else 1)" "$TMP/announce.json" 2>/dev/null && break; sleep 0.2; done
 	if [ "$join_arg" = "@CODE@" ]; then
 		join_arg="$(python3 -c "import json;print(json.load(open('$TMP/announce.json'))['code'])")"
 		note "$label host_code=$join_arg"

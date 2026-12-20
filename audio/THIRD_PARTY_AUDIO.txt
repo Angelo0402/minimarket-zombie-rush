@@ -22,3 +22,10 @@ hammer_nails.wav
 "Hammering a nail into a plank" by LiezelDippenaar, Freesound #707525, CC0.
 https://freesound.org/people/LiezelDippenaar/sounds/707525/
 Trimmed public preview 0.98-2.95s, mono 22050Hz, faded tail.
+
+rain_loop.ogg
+"Rain (loopable)" by Ylmir, OpenGameArt, CC0 1.0.
+https://opengameart.org/content/rain-loopable
+https://creativecommons.org/publicdomain/zero/1.0/
+Downloaded without login (Rain OGG.zip, file 1.ogg, 27s loop).
+Changes: re-encoded Vorbis q4 only (550049 -> 391168 bytes); levels untouched.

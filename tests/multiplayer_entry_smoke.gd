@@ -1,6 +1,6 @@
 extends SceneTree
-## MULTIPLAYER (PRUEBA) entry smoke: title button -> isolated host lobby
-## (seats/timer/BACK, no quit) -> BACK -> title with PLAY intact (solo
+## MULTIPLAYER (LAN) entry smoke: title button -> LAN panel idle
+## (host/join IP-code, BACK, no quit, no auto-host) -> BACK -> title PLAY intact (solo
 ## untouched). Also gates export preset 931 + INTERNET permission.
 ## Optional arg: frame output dir for visual check.
 var fails: Array[String] = []
@@ -40,7 +40,7 @@ func run() -> void:
 		await process_frame
 	shot("1_title.png")
 	check("play_intact", is_instance_valid(title.play) and title.play.text == "PLAY" and not title.play.disabled)
-	check("multiplayer_button", is_instance_valid(title.multiplayer_button) and title.multiplayer_button.text == "MULTIPLAYER (PRUEBA)")
+	check("multiplayer_button", is_instance_valid(title.multiplayer_button) and title.multiplayer_button.text == "MULTIPLAYER (LAN)")
 	check("settings_intact", is_instance_valid(title.settings_button) and title.settings_button.text == "SETTINGS")
 
 	title.multiplayer_button.pressed.emit()
@@ -55,8 +55,9 @@ func run() -> void:
 	shot("2_lobby.png")
 	check("lobby_opened", is_instance_valid(lobby))
 	if is_instance_valid(lobby):
-		check("lobby_host", lobby.role == "host")
-		check("lobby_phase", lobby.session.phase == "lobby" and lobby.session.seats.size() == 1)
+		check("lobby_idle_no_autohost", lobby.mode == "idle" and lobby.role == "menu")
+		check("lobby_panel", is_instance_valid(lobby.panel) and is_instance_valid(lobby.host_btn) and is_instance_valid(lobby.join_btn) and is_instance_valid(lobby.join_edit))
+		check("lobby_phase", lobby.session.seats.is_empty())
 		check("lobby_back", is_instance_valid(lobby.back_button) and lobby.back_button.text == "BACK")
 		check("lobby_note_honest", is_instance_valid(lobby.note_label) and lobby.note_label.text.contains("aun no activo"))
 		check("lobby_no_quit", not lobby.finished)

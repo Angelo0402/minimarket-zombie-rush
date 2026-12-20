@@ -60,6 +60,8 @@ const CAMPAIGN_WAVE_CUES := {
 const EXIT_X := 14.08
 const EXIT_Z := 17.05
 const ZombieVoices=preload("res://zombie_voices.gd")
+const RainDuck=preload("res://feel/rain_duck.gd")
+var rain_duck:Node
 var voices: Node3D
 const HERO_EFFORTS := {"grunt":["real_grunt"],"pant":["real_pant"]}
 const WORLD_AUDIO: StringName=&"World SFX"
@@ -254,6 +256,10 @@ func build_audio() -> void:
 	loop.loop_end=roundi(loop.get_length()*loop.mix_rate)
 	hum.stream=loop
 	hum.play()
+	if night_district:
+		rain_duck=RainDuck.new()
+		rain_duck.name="RainDuck"
+		add_child(rain_duck)
 
 func hero_react(cue: String, priority:=1) -> bool:
 	if not hero_clips.has(cue) or tick<float(hero_cooldowns.get(cue,0.0)):
@@ -1826,6 +1832,8 @@ func emit_round(mode:String,rifle_shot:bool)->void:
 	player_sound.pitch_scale=float(feel.pitch)
 	player_sound.volume_db=(-9.0 if player_sound==flame_sound else -5.3 if player_sound==rifle_sound else -5.0)+float(feel.volume_db)
 	player_sound.play()
+	if is_instance_valid(rain_duck):
+		rain_duck.duck()
 	launch_shot(light_flash.position,rifle_shot,mode)
 	if (not mode.is_empty() and int(special_ammo[mode])==0) or (rifle_shot and rifle_ammo==0):
 		equip(false)
