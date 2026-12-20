@@ -21,8 +21,17 @@ static func animate(z: Node3D, kind: String, stride: float, progress: float, rec
 	if kick>0.03 and progress<0.0:
 		stride=minf(stride,0.08+0.36*stumble)
 	recoil=maxf(recoil,kick)
+	# Clock follows real speed (bloque3): stride is actual/nominal speed
+	# from main, so a recoil-slowed, blocked or investigating zombie
+	# shambles slower instead of foot-sliding at full cadence. Attack
+	# plants the feet (slow clock), idle keeps a faint sway floor.
+	var base_rate:=15.5 if kind=="runner" else 6.1 if kind=="brute" else 8.0
+	var clock_factor:=0.25 if progress>=0.0 else 0.12+0.88*clampf(stride,0.0,1.0)
+	clock_factor*=1.0-0.5*clampf(recoil,0.0,1.0)
+	var clock_rate:=base_rate*clock_factor
+	z.set_meta("anim_clock_rate",clock_rate)
 	var p:float=float(z.get_meta("anim_clock",0.0))
-	p+=dt*(15.5 if kind=="runner" else 6.1 if kind=="brute" else 8.0)
+	p+=dt*clock_rate
 	z.set_meta("anim_clock",p)
 	if not z.has_node("LegL"):
 		_animate_glb(z,kind,stride,progress,recoil,dt)
@@ -154,7 +163,9 @@ static func _animate_glb(z: Node3D, kind: String, stride: float, progress: float
 	if ap:
 		var base_speed:=1.7 if kind=="runner" else 0.85 if kind=="brute" else 1.15
 		var stride_factor:=0.55 if progress>=0.0 else clampf(stride,0.0,1.0)
-		var speed:=base_speed*(0.30+0.70*stride_factor)
+		# Same speed law as the blocky clock: stopped = faint sway only,
+		# no 30% in-place foot slide.
+		var speed:=base_speed*(0.12+0.88*stride_factor)
 		if recoil>0.07:
 			speed*=1.0-0.55*clampf(recoil,0.0,1.0)
 		ap.speed_scale=speed
