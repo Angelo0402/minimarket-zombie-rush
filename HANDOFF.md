@@ -174,3 +174,4 @@ Private owner Library links may require the owner's session. They are not public
 - Next: Angelo veredicto GIF → APK PRUEBA gate; Dot sistemas; merge una versión con ok.
 
 - CC0 zombies PRUEBA: grocer/red_dress/cop GLB Polyy.AI CC0, Shamble/Reach loop, GIF gameplay real fuera repo. Laos Sketchfab pago $190 no usado, codzombies IP no copiada. Merge espera QA+ok Angelo.
+- Bloque3 Arte PRUEBA (rama muse/arte-zombies-b3, base e0f8db6 + licencias 5101f11): +7 zombies Polyy CC0 (chef/butcher/overalls walker, runner/red_hoodie runner, brute/bloater brute) = 10/16, pools por tipo con altura normalizada y ciclo secuencial de siluetas, Drag alterna en walker. Licencia documentada en assets/ASSET_LICENSES.md (ZIP itch gratis sin login, SHA256, 6 restantes listados). zombie_variety_smoke PASS 6/2/2 siluetas, glb_motion + skeleton PASS. GIF gameplay real fuera repo. Sin Sketchfab pago/IP/login. Merge espera QA+ok Angelo; peso zombies ~78MB, compresión texturas = Optimización.

@@ -716,22 +716,35 @@ func build_room() -> void:
 func character(actor: Node3D, zombie: bool, kind: String="walker") -> void:
 	actor.set_meta("is_zombie",zombie)
 	if zombie:
-		var paths=["res://assets/zombies/zombie_grocer.glb","res://assets/zombies/zombie_red_dress.glb","res://assets/zombies/zombie_cop.glb"]
-		var scene:PackedScene=load(paths[abs(actor.get_instance_id())%paths.size()])
+		# Polyy.AI CC0 pools by kind: [path, model height m, height factor].
+		# Silhouette variety per role; heights from pack README, normalized
+		# to one target height per kind so short models stay stocky, not tiny.
+		var pools:={
+			"walker":[["zombie_grocer",1.85,1.0],["zombie_red_dress",1.65,0.96],["zombie_cop",1.80,1.0],["zombie_chef",1.85,1.0],["zombie_butcher",1.85,1.0],["zombie_overalls",1.25,0.92]],
+			"runner":[["zombie_runner",1.80,1.0],["zombie_red_hoodie",1.30,0.98]],
+			"brute":[["zombie_brute",1.95,1.0],["zombie_bloater",1.75,0.96]],
+		}
+		var pool:Array=pools.get(kind,pools["walker"])
+		# Sequential spawns cycle the pool: horde shows every silhouette.
+		var pick:Array=pool[horde_spawned%pool.size()]
+		var scene:PackedScene=load("res://assets/zombies/%s.glb"%pick[0])
 		if scene:
 			var model=scene.instantiate()
 			model.name="Body"
 			actor.set_meta("is_glb",true)
+			actor.set_meta("glb_model",pick[0])
 			actor.set_meta("glb_base_pos",model.position)
-			model.scale=Vector3.ONE*(0.78 if kind=="brute" else 0.94 if kind=="runner" else 1.0)
+			var target_h:=2.25 if kind=="brute" else 1.62 if kind=="runner" else 1.78
+			var kind_scale:=1.54 if kind=="brute" else 0.91 if kind=="runner" else 1.0
+			model.scale=Vector3.ONE*(target_h*float(pick[2])/(kind_scale*float(pick[1])))
 			actor.add_child(model)
 			var ap=model.find_child("AnimationPlayer",true,false) as AnimationPlayer
 			if ap:
-				var clip="Zombie Reach" if kind=="runner" else "Zombie Shamble"
+				var clip:="Zombie Reach" if kind=="runner" else "Zombie Drag" if kind=="walker" and horde_spawned%3==2 else "Zombie Shamble"
 				if ap.has_animation(clip):
 					ap.get_animation(clip).loop_mode=Animation.LOOP_LINEAR
 					ap.play(clip)
-					ap.speed_scale=1.7 if kind=="runner" else 1.15
+					ap.speed_scale=1.7 if kind=="runner" else 0.85 if kind=="brute" else 1.15
 			return
 	var skin:=mat(Color("#85af4b") if zombie else Color("#f2af7d"))
 	var cloth:=mat(Color("#ea8c48") if kind=="runner" else Color("#8d435e") if kind=="brute" else Color("#76505d") if zombie else Color("#315bb4"))
