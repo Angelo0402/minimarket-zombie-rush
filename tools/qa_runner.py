@@ -5,6 +5,14 @@ Repeatable, gameplay-untouching checks:
   1. move + fire at the same time (two fingers / multitouch)
   2. camera switch mid-run + wall corners / doorframes
   3. dense Night District wave + FPS record
+  4. skeleton 15 bones + walk/run locomotion (bloque c33fcd3)
+  5. combat: knife/flinch, grenades, attack timeline, reload
+  6. coop economy: authority, paid door, barricade, wall weapon,
+     round director, session seats
+  7. HUD layout + night elite/waves + gamepad + shop
+  8. CC0 GLB zombie assets present + license (bloque a374e8c);
+     capture scripts need a viewport, so they stay manual/GIF-only
+     and are never run headless here.
 
 It reuses the existing tests/ smoke scripts. Default is a dry run
 (discovery only). Pass --run to actually invoke Godot headless.
@@ -32,7 +40,9 @@ import sys
 import time
 from pathlib import Path
 
-# Existing smoke tests in the repo (v0.49 manifest), grouped by check.
+# Existing smoke tests in the repo, grouped by check. Bloque 2
+# (Chief/QA): groups 4-8 cover the skeleton/locomotion, combat,
+# coop-economy, HUD/night and CC0 GLB blocks on top of v0.49.
 CHECKS = [
     {
         "id": "move_fire_two_fingers",
@@ -74,6 +84,82 @@ CHECKS = [
             "Galaxy S26 Ultra: 5-10 min de juego antes de medir, contador visible,",
             "sin grabar durante la medición. Anotar versión, cámara, ajustes,",
             "FPS sostenidos y caídas. Meta 60 sostenidos; 120 es extra.",
+        ],
+    },
+    {
+        "id": "skeleton_locomotion_bloque",
+        "title": "Skeleton 15 huesos + locomoción walk/run",
+        "scripts": [
+            "tests/character_skeleton_smoke.gd",
+            "tests/locomotion_smoke.gd",
+            "tests/approved_motion_smoke.gd",
+            "tests/player_dash_smoke.gd",
+        ],
+        "manual": [
+            "Gameplay real: piernas/brazos caminan, rodilla/codo doblan,",
+            "parada sin snap. GIF real antes de APK, no fixture.",
+        ],
+    },
+    {
+        "id": "combat_bloque",
+        "title": "Combate: cuchillo/flinch, granadas, timeline, recarga",
+        "scripts": [
+            "tests/knife_smoke.gd",
+            "tests/grenades_smoke.gd",
+            "tests/zombie_attack_timeline_smoke.gd",
+            "tests/combat_feedback_smoke.gd",
+            "tests/armory_reload_smoke.gd",
+        ],
+        "manual": [
+            "Galaxy: cuchillo inicio, granadas 2, flinch al golpear.",
+            "Verificar: sin letras grandes flotantes.",
+        ],
+    },
+    {
+        "id": "coop_economy_bloque",
+        "title": "Coop/economía: autoridad, puerta, tablas, pared, rondas",
+        "scripts": [
+            "tests/authority_smoke.gd",
+            "tests/paid_door_smoke.gd",
+            "tests/window_barricade_smoke.gd",
+            "tests/wall_weapon_smoke.gd",
+            "tests/round_director_smoke.gd",
+            "tests/coop_session_smoke.gd",
+        ],
+        "manual": [
+            "Verificar: $10/tabla una vez, puerta pagada una vez,",
+            "dinero propio por jugador, lobby separado 2-4.",
+        ],
+    },
+    {
+        "id": "hud_night_bloque",
+        "title": "HUD + noche: layout, élite, oleadas, gamepad, tienda",
+        "scripts": [
+            "tests/hud_layout_smoke.gd",
+            "tests/night_elite_smoke.gd",
+            "tests/waves_smoke.gd",
+            "tests/gamepad_smoke.gd",
+            "tests/shop_interaction_smoke.gd",
+        ],
+        "manual": [
+            "Galaxy: barra roja sin corazones, pistola baja, HUD legible.",
+            "Gamepad: sin prompts de teclado ni cursor.",
+        ],
+    },
+    {
+        "id": "cc0_glb_zombies_bloque",
+        "title": "Zombies CC0 GLB: assets + licencia (a374e8c)",
+        "scripts": [],
+        "files": [
+            "assets/zombies/zombie_grocer.glb",
+            "assets/zombies/zombie_red_dress.glb",
+            "assets/zombies/zombie_cop.glb",
+            "assets/zombies/LICENSE-CC0.txt",
+        ],
+        "manual": [
+            "Gameplay real (GIF): grocer/red dress/cop shamble en calle.",
+            "Capture tests/cc0_zombie_capture.gd es viewport/GIF, no headless.",
+            "Galaxy: FPS con GLB pendiente en dispositivo, cero inventado.",
         ],
     },
 ]
@@ -187,14 +273,31 @@ def main() -> int:
             entry["results"].append(result)
             if result["status"] != "pass":
                 failed = True
+        for rel in check.get("files", []):
+            path = root / rel
+            size = path.stat().st_size if path.is_file() else 0
+            status = "pass" if size > 0 else "missing"
+            if status != "pass":
+                failed = True
+            entry["results"].append(
+                {"script": rel, "status": status, "bytes": size})
         report["checks"].append(entry)
 
+    results = [r for c in report["checks"] for r in c["results"]]
+    report["summary"] = {
+        "total": len(results),
+        "pass": sum(r["status"] == "pass" for r in results),
+        "fail": sum(r["status"] not in ("pass", "discovered (dry-run)")
+                    for r in results),
+        "groups": len(report["checks"]),
+    }
     out = root / args.out
     out.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
     for check in report["checks"]:
         print(f"[{check['id']}] {check['title']}")
         for r in check["results"]:
             print(f"  {r['status']:>20}  {r['script']}")
+    print(f"summary: {report['summary']}")
     print(f"device_fps: {report['device_fps']}")
     print(f"report: {out}")
     return 1 if failed else 0
