@@ -188,3 +188,11 @@ Private owner Library links may require the owner's session. They are not public
 - Chief: ETC2 + MR size_limit1024 + ensure_tangents=false aplicados tambien a los 7 zombies nuevos (consistencia opt/unificada). QA manifest +grupo bloque4 (5 smokes); baseline QA35 comparable intacto.
 - QA Godot 4.8: 37/40 total; QA35 baseline 32/35 identico a bloque3 (crowd timeout flaky, combat_feedback final_recap=false y waves stage-loader preexistentes, mismas firmas); grupo bloque4 5/5 PASS. Galaxy FPS pendiente, cero inventado.
 - GIF gameplay real fuera repo: minimarket-bloque4-unificada2-PRUEBA.gif (hombro, 10 siluetas, strafe/backpedal, 3 disparos feel; capture PASS 152 frames). No merge main/Dot, no APK sin ok Angelo. Knife dano3 one-hit = decision Angelo pendiente.
+
+## Muse bloque5 Feel 2026-12-20 — knife/reload/dry audio + limiter bus (PRUEBA, rama muse/bloque5-feel-audio-prueba sobre b10e831)
+- Knife ya suena: whoosh en cada swing (pitch 0.94-1.06), thud humedo solo al conectar. Antes: mudo.
+- Dry click + reload: gatillo pistola vacia = click seco + swap de mag (0.15s head en el clip pa que se lea); quick_reload = reload pitch 1.35 sin click y sigue disparando; especial vacia = click seco y cae a pistola; refill/Max Ammo = reload. Mecanica intacta (sin lockout nuevo: tiempo de reload = decision Angelo jugando).
+- Limiter bus: AudioEffectLimiter en Master (ceiling -1 dB, threshold -4, soft clip), idempotente en build_audio, cubre World SFX + voz heroe. Horda+disparos ya no clippean duro en bocina de telefono.
+- Clips 100% originales procedurales $0 (audio/make_feel_audio.py, stdlib): knife_whoosh 0.24s, knife_hit 0.20s, dry_click 0.11s, reload 0.80s, peak 0.82. Cero licencia de terceros.
+- Evidencia Godot 4.8: tests/feel_audio_smoke.gd 16/16 PASS (streams/bus, limiter unico+ceiling+idempotente, whoosh/hit en escena real con zombie en arco, dry/reload pistola, quick_reload sin dry y dispara, dry especial, refill). Regresion knife/feel_profile/voices PASS exit 0. Prueba audible fuera repo: minimarket-bloque5-feel-audio-PRUEBA.mp3 (secuencia clips reales, 8.94s, peak -0.9 dB; stack 6 disparos+hit simulado +8.9 dB -> -1.03 dB con ceiling, simulacion tanh, no render del motor). Galaxy pendiente, cero inventado.
+- No merge main/Dot, no APK sin ok Angelo. Rollback = borrar rama.
