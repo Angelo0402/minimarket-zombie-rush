@@ -198,6 +198,14 @@ var tick := 0.0
 var aim_desktop := false
 var fire_sound: AudioStreamPlayer
 var coin_sound: AudioStreamPlayer
+var knife_whoosh_sound: AudioStreamPlayer
+var knife_hit_sound: AudioStreamPlayer
+var dry_click_sound: AudioStreamPlayer
+var reload_sound: AudioStreamPlayer
+var knife_whoosh_count:=0
+var knife_hit_sound_count:=0
+var dry_click_count:=0
+var reload_sound_count:=0
 var groan_cd := 0.35
 var map_boxes: Array[AABB] = []
 var minimarket_slice: RefCounted
@@ -221,7 +229,27 @@ func arcade_glow(color: Color) -> StandardMaterial3D:
 	m.albedo_color=color
 	return m
 
+# Master limiter: horde + gunshots + voices stack past 0 dB and clip harsh
+# on phone speakers. One limiter on Master covers every bus (World SFX and
+# hero voice both end there). Idempotent: scene reloads never stack a second.
+func ensure_master_limiter() -> void:
+	for i in range(AudioServer.get_bus_effect_count(0)):
+		if AudioServer.get_bus_effect(0,i) is AudioEffectLimiter:
+			return
+	var limiter:=AudioEffectLimiter.new()
+	limiter.ceiling_db=-1.0
+	limiter.threshold_db=-4.0
+	limiter.soft_clip_db=2.0
+	limiter.soft_clip_ratio=10.0
+	AudioServer.add_bus_effect(0,limiter)
+
+func play_feel(p: AudioStreamPlayer, pitch:=1.0) -> void:
+	if is_instance_valid(p):
+		p.pitch_scale=pitch
+		p.play()
+
 func build_audio() -> void:
+	ensure_master_limiter()
 	world_bus=AudioServer.get_bus_index(WORLD_AUDIO)
 	if world_bus<0:
 		AudioServer.add_bus()
@@ -250,6 +278,10 @@ func build_audio() -> void:
 	coin_sound=make_sound("res://audio/coin.wav",-2.5)
 	grenade_sound=make_sound("res://audio/grenade_arcade.wav",-3.0)
 	flame_sound=make_sound("res://audio/arcade_flame.wav",-9.0)
+	knife_whoosh_sound=make_sound("res://audio/knife_whoosh.wav",-7.0)
+	knife_hit_sound=make_sound("res://audio/knife_hit.wav",-4.0)
+	dry_click_sound=make_sound("res://audio/dry_click.wav",-6.0)
+	reload_sound=make_sound("res://audio/reload.wav",-5.0)
 	var ambient_path:=Campaign.ambient_at(district)
 	var hum:=make_sound(ambient_path,-25.0 if district>=3 else -23.0)
 	hum.set_meta("ambient_source",ambient_path)
@@ -1712,6 +1744,8 @@ func knife_swing()->void:
 		return
 	knife_cd=0.55
 	knife_count+=1
+	knife_whoosh_count+=1
+	play_feel(knife_whoosh_sound,randf_range(0.94,1.06))
 	var forward:=Basis(Vector3.UP,yaw)*Vector3.FORWARD
 	# blade mesh, no letters
 	if not is_instance_valid(knife_mesh):
@@ -1745,6 +1779,8 @@ func knife_swing()->void:
 			best=actor; best_d=d
 	if best:
 		knife_hits+=1
+		knife_hit_sound_count+=1
+		play_feel(knife_hit_sound,randf_range(0.95,1.05))
 		hit_wave_enemy(best,best.position+Vector3.UP*1.0,KNIFE_DAMAGE,forward)
 	refresh()
 
@@ -1817,6 +1853,8 @@ func fire() -> void:
 func emit_round(mode:String,rifle_shot:bool)->void:
 	if not mode.is_empty():
 		if int(special_ammo.get(mode,0))<=0:
+			dry_click_count+=1
+			play_feel(dry_click_sound)
 			equip(false)
 			refresh()
 			return
@@ -1825,11 +1863,18 @@ func emit_round(mode:String,rifle_shot:bool)->void:
 		rifle_ammo-=1
 	else:
 		if pistol_ammo<=0:
+			# Empty trigger: dry click, then mag swap. quick_reload swaps
+			# fast enough to keep firing (pitch up), no dry click.
 			pistol_ammo=PISTOL_CAPACITY
+			reload_sound_count+=1
 			if not upgrades.has("quick_reload"):
+				dry_click_count+=1
+				play_feel(dry_click_sound)
+				play_feel(reload_sound)
 				equip(false)
 				refresh()
 				return
+			play_feel(reload_sound,1.35)
 		pistol_ammo-=1
 	var player_sound:=flame_sound if mode=="flame" else rifle_sound if rifle_shot or mode=="minigun" or (Arsenal.CATALOG.has(mode) and mode!="smg") else fire_sound
 	var muzzle_z:float=-0.83 if not mode.is_empty() else -0.70 if rifle_shot else -0.49
@@ -2902,6 +2947,8 @@ func refill_owned_ammo()->bool:
 	for key in special_keys():
 		if upgrades.has(key):
 			special_ammo[key]=special_capacity(key)
+	reload_sound_count+=1
+	play_feel(reload_sound,1.1)
 	sync_weapon()
 	return true
 

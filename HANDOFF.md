@@ -206,3 +206,11 @@ Private owner Library links may require the owner's session. They are not public
 - MIC/MUTED ocupa el slot de CAMERA (Angelo); gamepad Back = mic. Transporte de voz = asiento Sesión, aquí solo estado visible.
 - HUD HD limpio: barra roja sin corazón (mobile + night), placas cristal oscuro START/MIC/KNIFE/GRENADE/DASH/WEAPON, un solo estilo.
 - Prueba: `tests/arte_b5_hud_smoke.gd` 9/9, hud_layout + hud_polish PASS, captura gameplay real title PLAY→calle `tests/arte_b5_capture.gd` PASS 152 frames (hombro forzado, MUTED visible, granadas 2, 3 tiros). GIF fuera del repo.
+
+## Muse bloque5 Feel 2026-12-20 — knife/reload/dry audio + limiter bus (PRUEBA, rama muse/bloque5-feel-audio-prueba sobre b10e831)
+- Knife ya suena: whoosh en cada swing (pitch 0.94-1.06), thud humedo solo al conectar. Antes: mudo.
+- Dry click + reload: gatillo pistola vacia = click seco + swap de mag (0.15s head en el clip pa que se lea); quick_reload = reload pitch 1.35 sin click y sigue disparando; especial vacia = click seco y cae a pistola; refill/Max Ammo = reload. Mecanica intacta (sin lockout nuevo: tiempo de reload = decision Angelo jugando).
+- Limiter bus: AudioEffectLimiter en Master (ceiling -1 dB, threshold -4, soft clip), idempotente en build_audio, cubre World SFX + voz heroe. Horda+disparos ya no clippean duro en bocina de telefono.
+- Clips 100% originales procedurales $0 (audio/make_feel_audio.py, stdlib): knife_whoosh 0.24s, knife_hit 0.20s, dry_click 0.11s, reload 0.80s, peak 0.82. Cero licencia de terceros.
+- Evidencia Godot 4.8: tests/feel_audio_smoke.gd 16/16 PASS (streams/bus, limiter unico+ceiling+idempotente, whoosh/hit en escena real con zombie en arco, dry/reload pistola, quick_reload sin dry y dispara, dry especial, refill). Regresion knife/feel_profile/voices PASS exit 0. Prueba audible fuera repo: minimarket-bloque5-feel-audio-PRUEBA.mp3 (secuencia clips reales, 8.94s, peak -0.9 dB; stack 6 disparos+hit simulado +8.9 dB -> -1.03 dB con ceiling, simulacion tanh, no render del motor). Galaxy pendiente, cero inventado.
+- No merge main/Dot, no APK sin ok Angelo. Rollback = borrar rama.
