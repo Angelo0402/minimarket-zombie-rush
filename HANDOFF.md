@@ -226,3 +226,6 @@ Mutual opt-in after the actual first round. Host selects the admitted target and
 ## Validación combinada final
 - Con el mismo código visual Firehound verificado, dos instancias completaron otra partida desde título y preparación real. Compraron Mercer y abatieron ocho perros. Caja dorada única, aparecida tras el último perro y recogida caminando, sin pre-recargas.
 - Ambos siguieron vivos. Cargadores 9→12 y 8→12, una vez; dinero $260 y $40, vida y mapa sin cambio al recoger. Sin ronda 6. Registro `proof/dev_d1_round_five_ammo_final_firehound.log`, ambos exit 0. No video ni Android.
+
+## Visual R05/40
+Added a developer-only playable comparison checkpoint through the real title and D1. The normal save flow, camera, map, gameplay and Muse branch were not modified. Native Godot verified door and window framing, live movement and unchanged collision/gate state. The hero height and cooler framing still differ from the reference; graphical comparison and device testing remain unverified. See `docs/visual/R05_COMPARISON.md` for reproduction and measured coordinates. Next: R06 player mesh and proportions.
