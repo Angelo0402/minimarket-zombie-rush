@@ -76,6 +76,30 @@ Alternativa sin login ya integrada: Polyy CC0 (arriba). Vinish.dev zombies CC BY
 sin login pero 60k–91k tris c/u: demasiado pesado para horda móvil, solo jefe si acaso.
 https://vinish.dev/free-3d-models/zombies
 
+## Props ambiente minimarket (bloque 4 Arte, PRUEBA)
+
+### Poly Haven — modelos CC0
+- Fuente: https://polyhaven.com (licencia: https://polyhaven.com/license —
+  "every asset is CC0. Use it for anything, commercial included, with no
+  attribution required"). Descargados 2026-12-19 EST vía API pública
+  (https://api.polyhaven.com, md5 verificado por archivo contra la API).
+- Formato: glTF 1k (diffuse 1024px; normal/ARM reducidos a 512px localmente
+  para peso móvil — único cambio). Total en repo: 7.29 MB, 7 modelos.
+- Integrados en `assets/props/`, colocados por `levels/cc0_props.gd`
+  (8 interior + 9 exterior noche):
+
+| Carpeta | Página | SHA256 (.gltf) |
+|---|---|---|
+| cardboard_box_01 | https://polyhaven.com/a/cardboard_box_01 | 6038bcc5bba5a08a5f6643a265977e37e3d14553e62981e144c33a89f10b78e1 |
+| plastic_crate_01 | https://polyhaven.com/a/plastic_crate_01 | 42556fc8e39e5834ebf474dff79d4c0524fd3074be6c86c0c6704a10be8b3756 |
+| wooden_crate_01 | https://polyhaven.com/a/wooden_crate_01 | fd9c6073acfc671e12b64666053f2805ae33aff5d3dbbcfe5c97c08c06644927 |
+| metal_trash_can | https://polyhaven.com/a/metal_trash_can | ccdc55ecfe43db2174c9257891e92551882a874564bb9a7908cafc5268b46c0c |
+| Barrel_01 | https://polyhaven.com/a/Barrel_01 | e084945dedd6a3379c6f3e97842cac89df7169797707e123a5e5b42c135d6888 |
+| trashbag | https://polyhaven.com/a/trashbag | 22202e1ec48d924577584dce6751d5ab198fd7c0aee44602e9a7317b5b60a4a7 |
+| korean_fire_extinguisher_01 | https://polyhaven.com/a/korean_fire_extinguisher_01 | 565f9e41909165c2bead24b722746e29ba55e8eb5e541f61fe0d1ef7e66d2ecf |
+
+- Crédito opcional (no obligatorio por CC0): "Props by Poly Haven (polyhaven.com), CC0."
+
 ## Audio (referencia, ya documentado en su carpeta)
 Créditos y licencias de audio viven en `audio/THIRD_PARTY_AUDIO.txt`,
 `audio/RECORDED_AUDIO_CREDITS.txt`, `audio/LICENSE_kenney_rpg-audio.txt` y
