@@ -1,4 +1,5 @@
 extends RefCounted
+const Palette = preload("res://art/materials/night_palette.gd")
 ## Night minimarket production dressing. All locations sit inside cooler or
 ## shelf footprints; the flat floor wear doesn't participate in collision.
 static func build(game:Node3D)->void:
@@ -10,14 +11,14 @@ static func build(game:Node3D)->void:
 	var satin:Array=[]
 	var paper:Array=[]
 	var wires:Array=[]
-	var ice:=Color("#b6c8cd")
-	var steel:=Color("#455563")
-	var ink:=Color("#354556")
-	var whisper:=Color("#a1b2b4")
-	var ochre:=Color("#b89c70")
-	var gold:=Color("#bc9562")
-	var red:=Color("#96574c")
-	var tape:=Color("#607f76")
+	var ice:=Palette.COLD_HIGHLIGHT
+	var steel:=Palette.PAINTED_STEEL
+	var ink:=Palette.RECESS
+	var whisper:=Palette.PAPER_CREAM
+	var ochre:=Palette.PAPER_OCHRE
+	var gold:=Palette.SAFETY_AMBER
+	var red:=Palette.SAFETY_RED
+	var tape:=Palette.MUTED_TEAL
 	for bay in range(6):
 		var z:=5.2-float(bay)*1.95
 		# Clips/stickers are affixed to jamb, not hovering in front of stock.
@@ -41,7 +42,7 @@ static func build(game:Node3D)->void:
 		for flake in range(4):
 			var yy:=1.53+.128*float(flake)
 			var zz:=z+.09+.127*float(flake)
-			var tint:=Color("#526a78").lerp(Color("#718693"),.20*float((bay+flake)%3))
+			var tint:=Palette.REFLECTION_LOW.lerp(Palette.REFLECTION_HIGH,.20*float((bay+flake)%3))
 			_piece(wires,Vector3(-4.961,yy,zz),Vector3(.009,.10,.009+.003*(flake%2)),tint,-.42,Vector3.RIGHT)
 		# Maintenance chips and drips tight to existing toe kick, out of travel routes.
 		for f in range(3):
@@ -71,9 +72,9 @@ static func build(game:Node3D)->void:
 		for i in range(4):
 			_piece(paper,Vector3(4.69+float(i)*.056,.11,z+.019),Vector3(.027,.074,.009),gold,.44)
 	var box:=BoxMesh.new()
-	_batch(root,"AisleHardwareAndWear",box,satin,.26,.56)
-	_batch(root,"AisleTicketsAndArt",box,paper,0.0,.84)
-	_batch(root,"AisleGlassReflectionFragments",box,wires,.23,.48)
+	_batch(root,"AisleHardwareAndWear",box,satin,Palette.PAINTED_HARDWARE)
+	_batch(root,"AisleTicketsAndArt",box,paper,Palette.PRINTED_PAPER)
+	_batch(root,"AisleGlassReflectionFragments",box,wires,Palette.GLASS_REFLECTION_ACCENT)
 
 static func _mark(items:Array,z:float,y:float,kind:int)->void:
 	var pattern:=["0011100","0111110","1111111","0011100","0001000"] if kind==0 else ["0011000","0111101","1111111","0111101","0011000"] if kind==1 else ["0100010","1110111","1111111","0111110","0011100"]
@@ -86,11 +87,11 @@ static func _mark(items:Array,z:float,y:float,kind:int)->void:
 static func _piece(items:Array,p:Vector3,size:Vector3,tint:Color,angle:=0.0,axis:=Vector3.BACK)->void:
 	items.append([Transform3D(Basis(axis,angle)*Basis.from_scale(size),p),tint])
 
-static func _batch(root:Node3D,label:String,shape:Mesh,items:Array,metal:float,roughness:float)->void:
+static func _batch(root:Node3D,label:String,shape:Mesh,items:Array,surface:Vector2)->void:
 	var material:=StandardMaterial3D.new()
 	material.vertex_color_use_as_albedo=true
-	material.metallic=metal
-	material.roughness=roughness
+	material.metallic=surface.x
+	material.roughness=surface.y
 	var mesh:=MultiMesh.new()
 	mesh.transform_format=MultiMesh.TRANSFORM_3D
 	mesh.use_colors=true
