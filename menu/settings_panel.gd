@@ -1,6 +1,7 @@
 extends VBoxContainer
 
 const Settings=preload("res://menu/control_settings.gd")
+const MenuStyle=preload("res://menu/menu_style.gd")
 signal back_requested
 
 var game:Node
@@ -22,6 +23,7 @@ func _ready()->void:
 	slider.max_value=3.0
 	slider.step=0.05
 	slider.custom_minimum_size.y=47
+	MenuStyle.style_slider(slider,Color("#ffcd72"))
 	add_child(slider)
 	slider.value_changed.connect(update_sensitivity)
 	invert_horizontal=add_invert("Invert horizontal look","invert_look_x")
@@ -55,6 +57,7 @@ func make_button(parent:Container,text:String,points:int)->Button:
 	var b:=Button.new()
 	b.text=text
 	b.add_theme_font_size_override("font_size",points)
+	MenuStyle.style_button(b)
 	parent.add_child(b)
 	return b
 
@@ -63,6 +66,7 @@ func add_invert(text:String,key:String)->CheckButton:
 	b.text=text
 	b.custom_minimum_size.y=45
 	b.add_theme_font_size_override("font_size",22)
+	MenuStyle.style_button(b)
 	add_child(b)
 	b.toggled.connect(update_invert.bind(key))
 	return b

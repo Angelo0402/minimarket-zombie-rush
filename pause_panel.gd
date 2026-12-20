@@ -4,6 +4,7 @@ signal paused
 const SettingsPanel=preload("res://menu/settings_panel.gd")
 const WardrobePanel=preload("res://wardrobe/wardrobe_panel.gd")
 const ControlSettings=preload("res://menu/control_settings.gd")
+const MenuStyle=preload("res://menu/menu_style.gd")
 var pause_items:VBoxContainer
 var settings_button:Button
 var settings_panel
@@ -92,6 +93,7 @@ func _ready() -> void:
 	scrim.add_child(center)
 	var card:=PanelContainer.new()
 	card.custom_minimum_size=Vector2(412,195)
+	MenuStyle.style_card(card)
 	center.add_child(card)
 	var margin:=MarginContainer.new()
 	for side in ["left","right","top","bottom"]:
@@ -104,24 +106,29 @@ func _ready() -> void:
 	var title:=Label.new()
 	title.text="PAUSED"
 	title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size",27)
+	title.add_theme_font_size_override("font_size",30)
+	title.add_theme_color_override("font_color",Color("#ffcd72"))
+	MenuStyle.style_label(title)
 	stack.add_child(title)
 	resume_button=Button.new()
 	resume_button.text="Resume"
 	resume_button.custom_minimum_size.y=52
 	resume_button.add_theme_font_size_override("font_size",23)
+	MenuStyle.style_button(resume_button,true)
 	stack.add_child(resume_button)
 	resume_button.pressed.connect(toggle_pause)
 	settings_button=Button.new()
 	settings_button.text="Settings"
 	settings_button.custom_minimum_size.y=52
 	settings_button.add_theme_font_size_override("font_size",23)
+	MenuStyle.style_button(settings_button,false)
 	stack.add_child(settings_button)
 	settings_button.pressed.connect(open_settings)
 	wardrobe_button=Button.new()
 	wardrobe_button.text="Wardrobe"
 	wardrobe_button.custom_minimum_size.y=52
 	wardrobe_button.add_theme_font_size_override("font_size",23)
+	MenuStyle.style_button(wardrobe_button,false)
 	stack.add_child(wardrobe_button)
 	wardrobe_button.pressed.connect(open_wardrobe)
 	if OS.is_debug_build():
@@ -135,17 +142,20 @@ func _ready() -> void:
 		report_button.text="Report a Bug"
 		report_button.custom_minimum_size.y=50
 		report_button.pressed.connect(save_report)
+		MenuStyle.style_button(report_button)
 		stack.add_child(report_button)
 		copy_report=Button.new()
 		copy_report.text="Copy Diagnostics"
 		copy_report.custom_minimum_size.y=45
 		copy_report.pressed.connect(copy_diagnostics)
+		MenuStyle.style_button(copy_report)
 		stack.add_child(copy_report)
 		copy_report.hide()
 		preview_button=Button.new()
 		preview_button.text="View Saved Screenshot"
 		preview_button.custom_minimum_size.y=45
 		preview_button.pressed.connect(func(): preview_card.show())
+		MenuStyle.style_button(preview_button)
 		stack.add_child(preview_button)
 		preview_button.hide()
 		preview_card=ColorRect.new()
@@ -161,6 +171,7 @@ func _ready() -> void:
 		var close_preview:=Button.new()
 		close_preview.text="Back to Pause Menu"
 		close_preview.position=Vector2(24,10)
+		MenuStyle.style_button(close_preview)
 		close_preview.pressed.connect(preview_card.hide)
 		preview_card.add_child(close_preview)
 		preview_card.hide()
@@ -232,20 +243,8 @@ func handle_game_hud_pointer(event:InputEvent)->bool:
 	return true
 
 static func style_hud_button(b:Button)->void:
-	# Clean HD plate: dark glass, thin cyan edge, no chunky default theme.
-	for state in ["normal","hover","pressed","focus"]:
-		var st:=StyleBoxFlat.new()
-		st.bg_color=Color("#101c26d9") if state!="pressed" else Color("#1d3448e6")
-		st.border_color=Color("#9fd8e8aa")
-		st.set_border_width_all(2)
-		st.set_corner_radius_all(14)
-		st.shadow_color=Color(0,0,0,0.45)
-		st.shadow_size=6
-		st.shadow_offset=Vector2(0,3)
-		b.add_theme_stylebox_override(state,st)
-	b.add_theme_color_override("font_color",Color("#f7faf4"))
-	b.add_theme_color_override("font_hover_color",Color.WHITE)
-	b.add_theme_color_override("font_pressed_color",Color("#ffe49e"))
+	# Clean HD plate, shared with title/pause/wardrobe (menu_style.gd).
+	MenuStyle.style_button(b)
 
 func toggle_mic()->void:
 	# Angelo: mic mute lives where CAMERA was. Voice transport is the

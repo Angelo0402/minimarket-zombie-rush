@@ -1,6 +1,7 @@
 extends Control
 
 const SettingsPanel=preload("res://menu/settings_panel.gd")
+const MenuStyle=preload("res://menu/menu_style.gd")
 var items: VBoxContainer
 var settings
 var settings_button:Button
@@ -20,8 +21,18 @@ func _ready()->void:
 		still.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		add_child(still)
 		still.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var shade:=ColorRect.new()
-	shade.color=Color(0.04,0.06,0.12,0.39)
+	var shade:=TextureRect.new()
+	var grad:=Gradient.new()
+	grad.set_color(0,Color(0.03,0.05,0.11,0.82))
+	grad.set_color(1,Color(0.03,0.05,0.11,0.05))
+	var grad_tex:=GradientTexture2D.new()
+	grad_tex.gradient=grad
+	grad_tex.fill_from=Vector2(0,0.5)
+	grad_tex.fill_to=Vector2(1,0.5)
+	shade.texture=grad_tex
+	shade.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	shade.stretch_mode=TextureRect.STRETCH_SCALE
+	shade.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	add_child(shade)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var outer:=MarginContainer.new()
@@ -37,12 +48,18 @@ func _ready()->void:
 	line(items,"MINIMARKET",62,Color("#ffcd72"))
 	line(items,"ZOMBIE RUSH",69,Color("#fafff1"))
 	line(items,"SURVIVE THE STREET",24,Color("#a9eaf0"))
-	play=button(items,"PLAY")
+	var rule:=ColorRect.new()
+	rule.color=Color("#ffcd72")
+	rule.custom_minimum_size=Vector2(132,5)
+	rule.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	items.add_child(rule)
+	play=button(items,"PLAY",true)
 	play.pressed.connect(start_run)
 	multiplayer_button=button(items,"MULTIPLAYER (LAN)")
 	multiplayer_button.pressed.connect(open_multiplayer)
 	settings_button=button(items,"SETTINGS")
 	settings_button.pressed.connect(open_settings)
+	line(items,"WARDROBE IN PAUSE  •  LAN CO-OP",16,Color("#a9c6d4"))
 	settings=SettingsPanel.new()
 	outer.add_child(settings)
 	settings.back_requested.connect(close_settings)
@@ -59,11 +76,13 @@ func line(parent:Container, value:String, size:int, color:Color)->Label:
 	parent.add_child(label)
 	return label
 
-func button(parent:Container,label_text:String)->Button:
+func button(parent:Container,label_text:String,primary:bool=false)->Button:
 	var b:=Button.new()
 	b.text=label_text
+	b.alignment=HORIZONTAL_ALIGNMENT_LEFT
 	b.custom_minimum_size=Vector2(386,66)
 	b.add_theme_font_size_override("font_size",27)
+	MenuStyle.style_button(b,primary)
 	parent.add_child(b)
 	return b
 

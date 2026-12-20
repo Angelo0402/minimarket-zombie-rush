@@ -2,6 +2,7 @@ extends HBoxContainer
 
 const Profile=preload("res://wardrobe/wardrobe_profile.gd")
 const Fit=preload("res://wardrobe/wardrobe_fit.gd")
+const MenuStyle=preload("res://menu/menu_style.gd")
 const PRESET_PATH := "user://wardrobe_presets.cfg"
 const PALETTE:Array[String]=["#242c38","#5c795d","#b36b48","#f1c36e","#537eaf","#cfc1a4"]
 
@@ -53,7 +54,10 @@ func _ready()->void:
 	holder.stretch=true
 	holder.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	holder.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
-	left.add_child(holder)
+	var frame:=PanelContainer.new()
+	MenuStyle.style_card(frame)
+	frame.add_child(holder)
+	left.add_child(frame)
 	preview=SubViewport.new()
 	preview.own_world_3d=true
 	preview.render_target_update_mode=SubViewport.UPDATE_DISABLED
@@ -64,7 +68,7 @@ func _ready()->void:
 	var world:=WorldEnvironment.new()
 	world.environment=Environment.new()
 	world.environment.background_mode=Environment.BG_COLOR
-	world.environment.background_color=Color("#142337")
+	world.environment.background_color=Color("#0d1622")
 	world.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	world.environment.ambient_light_color=Color("#e6edf7")
 	world.environment.ambient_light_energy=0.79
@@ -73,12 +77,50 @@ func _ready()->void:
 	light.rotation_degrees=Vector3(-31,-37,0)
 	light.light_energy=0.94
 	preview_root.add_child(light)
+	var rim:=OmniLight3D.new()
+	rim.position=Vector3(-1.6,1.9,1.4)
+	rim.light_color=Color("#7fd8e8")
+	rim.light_energy=1.6
+	rim.omni_range=5.0
+	preview_root.add_child(rim)
+	var fill:=OmniLight3D.new()
+	fill.position=Vector3(1.5,1.2,-1.8)
+	fill.light_color=Color("#ffcd72")
+	fill.light_energy=0.7
+	fill.omni_range=5.0
+	preview_root.add_child(fill)
+	var pedestal:=MeshInstance3D.new()
+	var disc:=CylinderMesh.new()
+	disc.top_radius=0.58
+	disc.bottom_radius=0.66
+	disc.height=0.07
+	pedestal.mesh=disc
+	pedestal.position.y=0.035
+	var disc_mat:=StandardMaterial3D.new()
+	disc_mat.albedo_color=Color("#16283a")
+	disc_mat.metallic=0.35
+	disc_mat.roughness=0.4
+	pedestal.material_override=disc_mat
+	preview_root.add_child(pedestal)
+	var ring:=MeshInstance3D.new()
+	var torus:=TorusMesh.new()
+	torus.inner_radius=0.57
+	torus.outer_radius=0.65
+	ring.mesh=torus
+	ring.position.y=0.075
+	var ring_mat:=StandardMaterial3D.new()
+	ring_mat.albedo_color=Color("#ffcd72")
+	ring_mat.emission_enabled=true
+	ring_mat.emission=Color("#ffcd72")
+	ring_mat.emission_energy_multiplier=0.8
+	ring.material_override=ring_mat
+	preview_root.add_child(ring)
 	var camera:=Camera3D.new()
 	camera.projection=Camera3D.PROJECTION_ORTHOGONAL
-	camera.size=2.50
-	camera.position=Vector3(0,1.25,-4.2)
+	camera.size=2.05
+	camera.position=Vector3(0,1.15,-4.2)
 	preview_root.add_child(camera)
-	camera.look_at(Vector3(0,0.93,0))
+	camera.look_at(Vector3(0,0.88,0))
 	camera.current=true
 	turn_button=button(left,"TURN PREVIEW",36)
 	turn_button.pressed.connect(turn_preview)
@@ -99,6 +141,7 @@ func _ready()->void:
 		var slot:=button(slots,Profile.NAMES[i],46)
 		slot.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		slot.toggle_mode=true
+		MenuStyle.style_selected_toggle(slot)
 		slot.pressed.connect(select_slot.bind(i))
 		slot_buttons.append(slot)
 	var styles:=HBoxContainer.new()
@@ -122,13 +165,7 @@ func _ready()->void:
 		swatch.custom_minimum_size.x=51.0
 		swatch.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		swatch.tooltip_text=hex.to_upper()
-		for tone:String in ["normal","hover","pressed","focus"]:
-			var tile:=StyleBoxFlat.new()
-			tile.bg_color=Color(hex)
-			tile.border_color=Color("#cbd8de") if tone=="normal" else Color.WHITE
-			tile.set_border_width_all(2)
-			tile.set_corner_radius_all(4)
-			swatch.add_theme_stylebox_override(tone,tile)
+		_paint_swatch(swatch,Color(hex),false)
 		swatch.pressed.connect(apply_swatch.bind(Color(hex)))
 		swatches.append(swatch)
 	for i:int in range(3):
@@ -143,6 +180,7 @@ func _ready()->void:
 		slider.step=1
 		slider.custom_minimum_size.y=29.0
 		slider.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		MenuStyle.style_slider(slider,Color(["#ff8a75","#7ed492","#7ab8ff"][i]))
 		row.add_child(slider)
 		slider.value_changed.connect(custom_channel.bind(i))
 		slider.drag_ended.connect(func(changed:bool):
@@ -168,6 +206,7 @@ func _ready()->void:
 	preset_name.placeholder_text="New outfit name"
 	preset_name.max_length=24
 	preset_name.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	MenuStyle.style_line_edit(preset_name)
 	save_row.add_child(preset_name)
 	preset_name.text_submitted.connect(func(_value:String): save_preset())
 	preset_save=button(save_row,"SAVE CURRENT",44)
@@ -176,11 +215,28 @@ func _ready()->void:
 	message.clip_text=true
 	hide()
 
+func _paint_swatch(swatch:Button,hex:Color,selected:bool)->void:
+	for tone:String in ["normal","hover","pressed","focus"]:
+		var tile:=StyleBoxFlat.new()
+		tile.bg_color=hex
+		if selected:
+			tile.border_color=Color.WHITE # white ring reads on every swatch, incl. gold
+			tile.set_border_width_all(4)
+		else:
+			tile.border_color=Color("#cbd8de") if tone=="normal" else Color.WHITE
+			tile.set_border_width_all(2)
+		tile.set_corner_radius_all(10)
+		tile.shadow_color=Color(0,0,0,0.45)
+		tile.shadow_size=4
+		tile.shadow_offset=Vector2(0,2)
+		swatch.add_theme_stylebox_override(tone,tile)
+
 func button(parent:Container,text_value:String,h:float)->Button:
 	var n:=Button.new()
 	n.text=text_value
 	n.custom_minimum_size.y=h
 	n.add_theme_font_size_override("font_size",20)
+	MenuStyle.style_button(n)
 	parent.add_child(n)
 	return n
 
@@ -189,6 +245,7 @@ func add_label(parent:Container,text_value:String,font_size:int,tint:Color)->Lab
 	n.text=text_value
 	n.add_theme_font_size_override("font_size",font_size)
 	n.add_theme_color_override("font_color",tint)
+	MenuStyle.style_label(n)
 	parent.add_child(n)
 	return n
 
@@ -235,6 +292,9 @@ func refresh_labels()->void:
 	mode_line.text="CUSTOM  •  YOUR PICKS" if state.manual else "AUTO  •  LOCATION OUTFIT"
 	for i:int in range(3):
 		sliders[i].set_value_no_signal(round(float(color[i])*255.0))
+	for i:int in range(swatches.size()):
+		_paint_swatch(swatches[i],Color(PALETTE[i]),
+			Color(PALETTE[i]).is_equal_approx(color))
 	if not preset_ids.is_empty():
 		refresh_presets()
 
@@ -292,7 +352,7 @@ func rebuild_preview()->void:
 	preview_fit=null
 	var source:Skeleton3D=game.player.get_node("CharacterSkeleton") as Skeleton3D
 	preview_actor=Node3D.new()
-	preview_actor.position=Vector3.ZERO
+	preview_actor.position=Vector3(0,0.07,0) # feet on the pedestal disc
 	preview_actor.rotation.y=turn_y
 	preview_root.add_child(preview_actor)
 	# Snapshot real bone-attachment poses without duplicating BoneAttachment3D
