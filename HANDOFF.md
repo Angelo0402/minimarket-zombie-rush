@@ -172,3 +172,5 @@ Private owner Library links may require the owner's session. They are not public
 - Evidencia real Godot 4.8: character_skeleton 15 huesos PASS hero/walker/runner/brute, locomotion_smoke PASS (opposite, knee 0..1.05, bob, no_snap, rested), approved_motion/knife/grenades/authority/round_director/wall_weapon PASS, qa_runner 11/11 PASS. GIF gameplay real calle noche walk/dash/parada entregado a Angelo fuera de repo (PRUEBA). Galaxy FPS pendiente, cero inventado. APK no compilado: espera veredicto Angelo del GIF.
 - Auditorías seis asientos (resumen): co-op aislado no jugable (sin botón, driver 25s, loopback, 4 wallets, INTERNET ausente en preset), dirty knife/flinch/no-letras sin cerrar (daño 3 one-hit decide Angelo, test night_ammo roto), perf hotspots draw calls/map_boxes scans/refresh x2. Handoff Dot copy-paste entregado a Angelo.
 - Next: Angelo veredicto GIF → APK PRUEBA gate; Dot sistemas; merge una versión con ok.
+
+- CC0 zombies PRUEBA: grocer/red_dress/cop GLB Polyy.AI CC0, Shamble/Reach loop, GIF gameplay real fuera repo. Laos Sketchfab pago $190 no usado, codzombies IP no copiada. Merge espera QA+ok Angelo.

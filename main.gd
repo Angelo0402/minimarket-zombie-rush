@@ -715,6 +715,22 @@ func build_room() -> void:
 
 func character(actor: Node3D, zombie: bool, kind: String="walker") -> void:
 	actor.set_meta("is_zombie",zombie)
+	if zombie:
+		var paths=["res://assets/zombies/zombie_grocer.glb","res://assets/zombies/zombie_red_dress.glb","res://assets/zombies/zombie_cop.glb"]
+		var scene:PackedScene=load(paths[abs(actor.get_instance_id())%paths.size()])
+		if scene:
+			var model=scene.instantiate()
+			model.name="Body"
+			model.scale=Vector3.ONE*(0.78 if kind=="brute" else 0.94 if kind=="runner" else 1.0)
+			actor.add_child(model)
+			var ap=model.find_child("AnimationPlayer",true,false) as AnimationPlayer
+			if ap:
+				var clip="Zombie Reach" if kind=="runner" else "Zombie Shamble"
+				if ap.has_animation(clip):
+					ap.get_animation(clip).loop_mode=Animation.LOOP_LINEAR
+					ap.play(clip)
+					ap.speed_scale=1.7 if kind=="runner" else 1.15
+			return
 	var skin:=mat(Color("#85af4b") if zombie else Color("#f2af7d"))
 	var cloth:=mat(Color("#ea8c48") if kind=="runner" else Color("#8d435e") if kind=="brute" else Color("#76505d") if zombie else Color("#315bb4"))
 	var trousers:=mat(Color("#43364d") if zombie else Color("#263555"))

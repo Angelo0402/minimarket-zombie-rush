@@ -24,6 +24,7 @@ static func animate(z: Node3D, kind: String, stride: float, progress: float, rec
 	var p:float=float(z.get_meta("anim_clock",0.0))
 	p+=dt*(15.5 if kind=="runner" else 6.1 if kind=="brute" else 8.0)
 	z.set_meta("anim_clock",p)
+	if not z.has_node("LegL"): return
 	var body:Node3D=z.get_node("Body")
 	var head:Node3D=body.get_node("Head")
 	var arm_l:Node3D=body.get_node("ArmL")
