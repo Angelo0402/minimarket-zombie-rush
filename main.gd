@@ -599,7 +599,9 @@ func _ready() -> void:
 	fx=CombatEffects.new()
 	fx.game=self
 	add_child(fx)
-	if wave_mode:
+	if wave_mode and district==1 and get_tree().has_meta("endless_run"):
+		start_endless(1) # menu ENDLESS: director rounds, specials auto
+	elif wave_mode:
 		start_wave()
 	else:
 		spawn_enemy()
@@ -2720,6 +2722,22 @@ func hit_wave_enemy(actor: Node3D, where: Vector3, damage: int, travel:=Vector3.
 		return
 	ZombieAttackTimeline.mark_dead(actor)
 	wave_actors.erase(actor)
+	if actor.get_meta("kind","")=="dog" and not actor.get_meta("ember_popped",false):
+		# Hellhound rule (Angelo/Dot): small fire pop on death, once —
+		# 2 damage if the player is close, 0 if far. No letters.
+		actor.set_meta("ember_popped",true)
+		var ember:=MeshInstance3D.new()
+		var ball:=SphereMesh.new()
+		ball.radius=0.34; ball.height=0.68; ball.radial_segments=12; ball.rings=8
+		ember.mesh=ball
+		ember.material_override=mat(Color("#ff6a1f"),0.4,2.4)
+		ember.position=actor.position+Vector3.UP*0.45
+		add_child(ember)
+		var pop:=create_tween().bind_node(ember)
+		pop.tween_property(ember,"scale",Vector3.ONE*2.6,0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		pop.tween_callback(ember.queue_free)
+		if player.position.distance_to(actor.position)<=2.3:
+			hurt_player(2,actor.global_position)
 	zombie_voice(actor,"fall",0.11)
 	last_fallen=actor
 	var elite:bool=is_instance_valid(night_combat) and actor.get_meta(&"night_elite",false)

@@ -241,6 +241,19 @@ CHECKS = [
             "Galaxy FPS pendiente en dispositivo, cero inventado.",
         ],
     },
+    {
+        # Bloque8 gameplay: menu ENDLESS entry + hellhound rounds/ember.
+        "id": "bloque8_gameplay",
+        "title": "Bloque8: boton ENDLESS menu, hellhounds 5/10/15, ember pop",
+        "scripts": [
+            "tests/bloque8_endless_menu_hellhound_smoke.gd",
+            "tests/bloque7_endless_revive_smoke.gd",
+        ],
+        "manual": [
+            "Gameplay real GIF: menu ENDLESS -> ronda1 -> perros5 niebla -> ember pop.",
+            "Galaxy FPS pendiente en dispositivo, cero inventado.",
+        ],
+    },
 ]
 
 
