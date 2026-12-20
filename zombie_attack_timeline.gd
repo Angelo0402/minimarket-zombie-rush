@@ -13,7 +13,9 @@ const DEAD:="dead"
 const TIMING: Dictionary={
 	"walker":Vector4i(370,180,380,117),
 	"runner":Vector4i(250,140,310,91),
-	"brute":Vector4i(640,160,510,104)
+	"brute":Vector4i(640,160,510,104),
+	"dog":Vector4i(210,120,260,70),
+	"boss":Vector4i(640,160,510,104)
 }
 
 static func timing(kind:String)->Vector4i:

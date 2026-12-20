@@ -62,3 +62,18 @@ func register_drop(guaranteed:=false)->bool:
 	if special_drops<MAX_SPECIAL_DROPS: special_drops+=1
 	return true
 func collect_drop()->void: special_drops=maxi(0,special_drops-1)
+# Bloque6 polish: one source for special-round presentation + actor stats.
+# main.gd consumes these; campaign walker/runner/brute values mirror main.
+static func phase_for(r:int)->String:
+	return "dogs" if r in [5,10,15] else "boss" if r==11 else "active"
+static func fog_target_for(phase:String)->float:
+	return 1.0 if phase=="dogs" else 0.38 if phase=="boss" else 0.0
+static func cue_for(r:int)->String:
+	return "HOUNDS IN THE FOG" if phase_for(r)=="dogs" else "BOSS" if r==11 else ""
+static func stats_for(kind:String)->Dictionary:
+	match kind:
+		"dog": return {"hp":2,"speed":3.05,"damage":9,"reach":0.98,"coins":15,"recoil":0.62}
+		"boss": return {"hp":16,"speed":1.02,"damage":27,"reach":1.92,"coins":100,"recoil":0.18}
+		"brute": return {"hp":8,"speed":0.87,"damage":23,"reach":1.40,"coins":25,"recoil":0.32}
+		"runner": return {"hp":2,"speed":2.52,"damage":8,"reach":1.02,"coins":10,"recoil":0.52}
+		_: return {"hp":3,"speed":1.24,"damage":12,"reach":0.92,"coins":10,"recoil":0.47}

@@ -6,6 +6,7 @@ static func attack_shape(kind:String)->Vector3:
 	return Timeline.attack_shape(kind)
 
 static func animate(z: Node3D, kind: String, stride: float, progress: float, recoil: float, dt: float) -> void:
+	if kind=="boss": kind="brute" # boss reuses brute pose/timing, bigger scale
 	# Preview-approved 0.94 s recovery changes pose only, never the collision root,
 	# locomotion, attack timing, damage, or the gameplay recoil state.
 	var age:=float(z.get_meta("vfx_stagger_age",1.0))+dt
@@ -25,7 +26,7 @@ static func animate(z: Node3D, kind: String, stride: float, progress: float, rec
 	# from main, so a recoil-slowed, blocked or investigating zombie
 	# shambles slower instead of foot-sliding at full cadence. Attack
 	# plants the feet (slow clock), idle keeps a faint sway floor.
-	var base_rate:=15.5 if kind=="runner" else 6.1 if kind=="brute" else 8.0
+	var base_rate:=19.0 if kind=="dog" else 15.5 if kind=="runner" else 6.1 if kind=="brute" else 8.0
 	var clock_factor:=0.25 if progress>=0.0 else 0.12+0.88*clampf(stride,0.0,1.0)
 	clock_factor*=1.0-0.5*clampf(recoil,0.0,1.0)
 	var clock_rate:=base_rate*clock_factor
@@ -33,6 +34,9 @@ static func animate(z: Node3D, kind: String, stride: float, progress: float, rec
 	var p:float=float(z.get_meta("anim_clock",0.0))
 	p+=dt*clock_rate
 	z.set_meta("anim_clock",p)
+	if kind=="dog":
+		_animate_dog(z,stride,progress,recoil,p)
+		return
 	if not z.has_node("LegL"):
 		_animate_glb(z,kind,stride,progress,recoil,dt)
 		return
@@ -170,3 +174,23 @@ static func _animate_glb(z: Node3D, kind: String, stride: float, progress: float
 			speed*=1.0-0.55*clampf(recoil,0.0,1.0)
 		ap.speed_scale=speed
 		z.set_meta("glb_anim_speed",speed)
+
+static func _animate_dog(z: Node3D, stride: float, progress: float, recoil: float, p: float) -> void:
+	# Gallop: front pair vs back pair, body bob/pitch, head lunge on strike.
+	var body:Node3D=z.get_node_or_null("Body")
+	if body==null: return
+	var s:=clampf(stride,0.0,1.0)
+	var lunge:=0.0
+	if progress>=0.0:
+		var spans:=attack_shape("dog")
+		lunge=smoothstep(0.0,spans.x,progress)*(1.0-smoothstep(spans.x+spans.y,spans.x+spans.y+spans.z,progress))
+	body.position.y=absf(sin(p))*0.07*s+lunge*0.10-recoil*0.05
+	body.position.z=lunge*0.22-recoil*0.18
+	body.rotation.x=sin(p)*0.10*s-lunge*0.28+recoil*0.35
+	var head:Node3D=body.get_node_or_null("Head")
+	if head: head.rotation.x=-0.12*s-lunge*0.35+sin(p*0.5)*0.05
+	var tail:Node3D=body.get_node_or_null("Tail")
+	if tail: tail.rotation.y=sin(p*1.7)*0.45
+	for pair in [["LegFL",0.0],["LegFR",0.35],["LegBL",PI],["LegBR",PI+0.35]]:
+		var leg:Node3D=z.get_node_or_null(pair[0])
+		if leg: leg.rotation.x=sin(p+float(pair[1]))*0.85*s-lunge*0.5

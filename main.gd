@@ -93,6 +93,15 @@ var alarm_car:=-1
 var alarm_left:=0.0
 var distracted_count:=0
 var alarm_label: Label
+const RoundDirector=preload("res://coop/round_director.gd")
+var special_round:=0 # 0 off; 5/10/15 dogs, 11 boss (Angelo rules)
+var special_phase:="" # ""|dogs|boss
+var fog_level:=0.0 # 0..1 presentation, director timing 3s in / 5s out
+var world_env: WorldEnvironment
+var base_fog_density:=0.013
+var base_fog_color:=Color("#32476d")
+var base_ambient_energy:=0.71
+var base_fog_captured:=false
 const MapChange=preload("res://levels/level_transition.gd")
 var wave_actors: Array[Node3D]=[]
 var drops: Array[Node3D]=[]
@@ -408,6 +417,8 @@ func zombie_voice(actor: Node3D, event: String, delay:=0.0) -> void:
 	if not is_instance_valid(actor) or not is_instance_valid(voices):
 		return
 	var kind:String=actor.get_meta("kind","walker")
+	if kind=="dog": kind="runner"
+	elif kind=="boss": kind="brute"
 	var anchor:=actor.global_position+Vector3.UP*1.30*actor.scale.y
 	if delay<=0.0:
 		voices.cue(kind,event,anchor)
@@ -479,6 +490,7 @@ func _ready() -> void:
 		env.environment.fog_light_color=Color("#32222a")
 		env.environment.fog_density=0.035
 	add_child(env)
+	world_env=env
 	pistol_glow=arcade_glow(Color("#ffe78a"))
 	rifle_glow=arcade_glow(Color("#ff9e4f"))
 	impact_glow=arcade_glow(Color("#fbee91"))
@@ -764,6 +776,9 @@ func build_room() -> void:
 
 func character(actor: Node3D, zombie: bool, kind: String="walker") -> void:
 	actor.set_meta("is_zombie",zombie)
+	if zombie and kind=="dog":
+		build_dog(actor)
+		return
 	if zombie:
 		# Polyy.AI CC0 pools by kind: [path, model height m, height factor].
 		# Silhouette variety per role; heights from pack README, normalized
@@ -772,6 +787,7 @@ func character(actor: Node3D, zombie: bool, kind: String="walker") -> void:
 			"walker":[["zombie_grocer",1.85,1.0],["zombie_red_dress",1.65,0.96],["zombie_cop",1.80,1.0],["zombie_chef",1.85,1.0],["zombie_butcher",1.85,1.0],["zombie_overalls",1.25,0.92]],
 			"runner":[["zombie_runner",1.80,1.0],["zombie_red_hoodie",1.30,0.98]],
 			"brute":[["zombie_brute",1.95,1.0],["zombie_bloater",1.75,0.96]],
+			"boss":[["zombie_brute",1.95,1.0]],
 		}
 		var pool:Array=pools.get(kind,pools["walker"])
 		# Sequential spawns cycle the pool: horde shows every silhouette.
@@ -783,8 +799,8 @@ func character(actor: Node3D, zombie: bool, kind: String="walker") -> void:
 			actor.set_meta("is_glb",true)
 			actor.set_meta("glb_model",pick[0])
 			actor.set_meta("glb_base_pos",model.position)
-			var target_h:=2.25 if kind=="brute" else 1.62 if kind=="runner" else 1.78
-			var kind_scale:=1.54 if kind=="brute" else 0.91 if kind=="runner" else 1.0
+			var target_h:=2.75 if kind=="boss" else 2.25 if kind=="brute" else 1.62 if kind=="runner" else 1.78
+			var kind_scale:=RooftopBoss.SCALE if kind=="boss" else 1.54 if kind=="brute" else 0.91 if kind=="runner" else 1.0
 			model.scale=Vector3.ONE*(target_h*float(pick[2])/(kind_scale*float(pick[1])))
 			actor.add_child(model)
 			var ap=model.find_child("AnimationPlayer",true,false) as AnimationPlayer
@@ -793,7 +809,7 @@ func character(actor: Node3D, zombie: bool, kind: String="walker") -> void:
 				if ap.has_animation(clip):
 					ap.get_animation(clip).loop_mode=Animation.LOOP_LINEAR
 					ap.play(clip)
-					ap.speed_scale=1.7 if kind=="runner" else 0.85 if kind=="brute" else 1.15
+					ap.speed_scale=1.7 if kind=="runner" else 0.70 if kind=="boss" else 0.85 if kind=="brute" else 1.15
 			return
 	var skin:=mat(Color("#85af4b") if zombie else Color("#f2af7d"))
 	var cloth:=mat(Color("#ea8c48") if kind=="runner" else Color("#8d435e") if kind=="brute" else Color("#76505d") if zombie else Color("#315bb4"))
@@ -952,7 +968,7 @@ func build_ui() -> void:
 	banner.hide()
 	ui.add_child(banner)
 	alarm_label=Label.new()
-	alarm_label.position=Vector2(36,111)
+	alarm_label.position=Vector2(36,168)
 	alarm_label.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	alarm_label.add_theme_font_size_override("font_size",22)
 	alarm_label.add_theme_constant_override("outline_size",8)
@@ -1093,7 +1109,7 @@ func refresh() -> void:
 	if wave_mode:
 		alarm_label.visible=alarm_left>0.0
 		if alarm_label.visible:
-			alarm_label.text="ALARM  •  %d s  •  %d distracted" % [ceili(alarm_left),distracted_count]
+			alarm_label.text="ALARM  •  HOUNDS IN THE FOG" if special_phase=="dogs" else "ALARM  •  BOSS" if special_phase=="boss" else "ALARM  •  %d s  •  %d distracted" % [ceili(alarm_left),distracted_count]
 	if is_instance_valid(hint):
 		if changing_map:
 			hint.text="LOADING NEXT DISTRICT"
@@ -1107,6 +1123,10 @@ func refresh() -> void:
 			hint.text="NIGHT DISTRICT  •  E: ARC DISCHARGE"
 		elif district>=2:
 			hint.text=Campaign.name_at(district).to_upper()+"  •  Survive the waves"
+		elif special_phase=="dogs":
+			hint.text="HOUNDS IN THE FOG  •  Keep moving, watch the alarm lights"
+		elif special_phase=="boss":
+			hint.text="BOSS  •  Stay out of the red ring"
 		elif alarm_left>0.0:
 			hint.text="Use the alarm to slip past the zombies"
 		elif is_instance_valid(lost_supply_tag) and lost_supply_tag.carrying():
@@ -1939,7 +1959,7 @@ func nearest_contact(a: Vector3,b: Vector3,solid_only:=false) -> Dictionary:
 	for actor in targets:
 		if not is_instance_valid(actor):
 			continue
-		var bounds: AABB=AABB(actor.position+Vector3(-0.49,0.07,-0.39)*actor.scale,Vector3(0.98,1.70,0.78)*actor.scale)
+		var bounds: AABB=AABB(actor.position+Vector3(-0.41,0.06,-0.76),Vector3(0.82,1.02,1.51)) if actor.get_meta("kind","")=="dog" else AABB(actor.position+Vector3(-0.49,0.07,-0.39)*actor.scale,Vector3(0.98,1.70,0.78)*actor.scale)
 		var result:Variant=a if bounds.has_point(a) else bounds.intersects_segment(a,b)
 		if result is Vector3:
 			var offset: Vector3=result-a
@@ -2100,26 +2120,122 @@ func start_wave() -> void:
 	var suffix: String=CAMPAIGN_WAVE_CUES.get(district,["","  •  RUNNERS","  •  BRUTE"])[wave-1]
 	announce("ROUND %d%s" % [wave,suffix])
 
+func build_dog(actor: Node3D) -> void:
+	# Hellhound: low quadruped, glowing eyes, no floating letters.
+	var hide:=mat(Color("#4a3a44"),0.62)
+	var hide2:=mat(Color("#5d4750"),0.58)
+	var ember:=mat(Color("#ff6a2a"),0.4,2.4)
+	var body:=Node3D.new(); body.name="Body"; actor.add_child(body)
+	box(body,Vector3(0,0.52,0),Vector3(0.42,0.40,0.95),hide)
+	box(body,Vector3(0,0.66,-0.08),Vector3(0.34,0.14,0.70),hide2) # spine ridge
+	var head:=Node3D.new(); head.name="Head"; head.position=Vector3(0,0.62,0.55); body.add_child(head)
+	box(head,Vector3(0,0,0.05),Vector3(0.34,0.30,0.36),hide)
+	box(head,Vector3(0,-0.07,0.32),Vector3(0.20,0.16,0.30),hide2) # snout
+	box(head,Vector3(0,-0.16,0.30),Vector3(0.16,0.05,0.26),ember) # ember jaw
+	for x in [-0.10,0.10]:
+		box(head,Vector3(x,0.06,0.24),Vector3(0.075,0.075,0.03),ember) # eyes
+		box(head,Vector3(x*1.5,0.24,-0.05),Vector3(0.07,0.22,0.05),hide) # ears
+	var tail:=Node3D.new(); tail.name="Tail"; tail.position=Vector3(0,0.62,-0.48); body.add_child(tail)
+	box(tail,Vector3(0,0.10,-0.22),Vector3(0.07,0.07,0.48),hide2)
+	box(tail,Vector3(0,0.16,-0.46),Vector3(0.09,0.09,0.10),ember)
+	for spec in [["LegFL",-0.15,0.34],["LegFR",0.15,0.34],["LegBL",-0.15,-0.34],["LegBR",0.15,-0.34]]:
+		var leg:=Node3D.new(); leg.name=spec[0]; leg.position=Vector3(spec[1],0.42,spec[2]); actor.add_child(leg)
+		box(leg,Vector3(0,-0.20,0),Vector3(0.11,0.42,0.13),hide)
+		box(leg,Vector3(0,-0.40,0.05),Vector3(0.12,0.07,0.20),hide2) # paw
+
+func start_special_round(r:int) -> Dictionary:
+	# Real entry for director special rounds (dogs 5/10/15, boss 11).
+	# One shared system: director queue/cap/fog/alarm, campaign untouched.
+	var phase:String=RoundDirector.phase_for(r)
+	if phase=="active" or not wave_mode:
+		return {}
+	for a in wave_actors:
+		if is_instance_valid(a): a.queue_free()
+	wave_actors.clear(); wave_queue.clear()
+	grenades=maxi(grenades,2)
+	special_round=r; special_phase=phase; wave=r
+	wave_cleared=false; wave_delay=-1.0; horde_spawned=0; horde_seen_waits=0
+	var director=RoundDirector.new(1)
+	director.round_num=r-1
+	var info:Dictionary=director.begin_round()
+	var kinds:Array=director.queue.duplicate()
+	var initial:=mini(4 if phase=="dogs" else 3,kinds.size())
+	var sites:Array[Vector3]=[Vector3(-4.2,0,16.8),Vector3(4.2,0,16.8),Vector3(-2.2,0,18.6),Vector3(2.2,0,18.6),Vector3(0,0,19.4)]
+	for i in range(initial):
+		var where:Vector3=sites[i%sites.size()]
+		if not horde_site_clear(where):
+			var safer:=horde_spawn_site()
+			if safer.is_finite(): where=safer
+		spawn_wave_actor(kinds[i],where,i)
+	for i in range(initial,kinds.size()):
+		wave_queue.append(kinds[i])
+	horde_delay=1.15
+	groan_cd=0.42
+	# Alarm cue: nearest car horn + blinking lights warn the round.
+	if not cars.is_empty():
+		var best:=0; var best_d:=INF
+		for i in range(cars.size()):
+			var d:float=player.position.distance_to(cars[i].node.position)
+			if d<best_d: best_d=d; best=i
+		cars[best].cool=0.0
+		if alarm_car==best: stop_alarm()
+		trigger_alarm(best)
+	announce("ROUND %d  •  %s" % [r,RoundDirector.cue_for(r)],2.6)
+	info["spawned"]=initial
+	info["queued"]=wave_queue.size()
+	refresh()
+	return info
+
+func update_special_round(dt:float) -> void:
+	if not base_fog_captured and is_instance_valid(world_env) and world_env.environment:
+		base_fog_density=world_env.environment.fog_density
+		base_fog_color=world_env.environment.fog_light_color
+		base_ambient_energy=world_env.environment.ambient_light_energy
+		base_fog_captured=true
+	var target:float=RoundDirector.fog_target_for(special_phase)
+	if fog_level<target:
+		fog_level=minf(target,fog_level+dt/3.0) # fog in 3s
+	elif fog_level>target:
+		fog_level=maxf(target,fog_level-dt/5.0) # Angelo: dissipates 5s
+	if is_instance_valid(world_env) and world_env.environment:
+		var e:=world_env.environment
+		e.fog_enabled=true
+		e.fog_density=lerpf(base_fog_density,0.058,fog_level)
+		e.fog_sky_affect=clampf(fog_level,0.0,1.0)*0.85
+		var tint:=Color("#8fa3b8") if special_phase=="dogs" else Color("#5a2b33")
+		e.fog_light_color=base_fog_color.lerp(tint,clampf(fog_level,0.0,1.0))
+		e.ambient_light_energy=base_ambient_energy*(1.0-0.18*fog_level)
+	for a in wave_actors:
+		if is_instance_valid(a) and a.get_meta("kind","")=="boss":
+			var glow:=a.get_node_or_null("BossGlow") as OmniLight3D
+			if glow: glow.light_energy=1.15+0.55*sin(tick*4.2)
+
 func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false)->void:
 	var actor:=Node3D.new()
 	add_child(actor)
 	actor.position=where
-	actor.scale=Vector3.ONE*(RooftopBoss.SCALE if is_roof_boss else 1.54 if kind=="brute" else 0.91 if kind=="runner" else 1.0)
-	if is_roof_boss:
+	var is_boss:bool=is_roof_boss or kind=="boss"
+	actor.scale=Vector3.ONE*(RooftopBoss.SCALE if is_boss else 1.54 if kind=="brute" else 0.91 if kind=="runner" else 1.22 if kind=="dog" else 1.0)
+	if is_boss:
 		actor.set_meta("roof_boss",true)
 		if not is_instance_valid(roof_boss):
 			roof_boss=RooftopBoss.new()
 			roof_boss.setup(self)
 		roof_boss.set_hp(RooftopBoss.HP)
 	actor.set_meta("kind",kind)
-	actor.set_meta("hp",RooftopBoss.HP if is_roof_boss else 8 if kind=="brute" else 2 if kind=="runner" else WALKER_HP)
-	actor.set_meta("speed",0.87 if kind=="brute" else 2.52 if kind=="runner" else 1.24)
+	actor.set_meta("hp",int(RoundDirector.stats_for(kind).hp) if kind in ["dog","boss"] else RooftopBoss.HP if is_roof_boss else 8 if kind=="brute" else 2 if kind=="runner" else WALKER_HP)
+	actor.set_meta("speed",float(RoundDirector.stats_for(kind).speed) if kind in ["dog","boss"] else 0.87 if kind=="brute" else 2.52 if kind=="runner" else 1.24)
 	actor.set_meta("recoil",0.0)
 	actor.set_meta("swing",0.38+float(i)*0.15)
 	actor.set_meta("attack",-1.0)
 	actor.set_meta("anim_clock",float(i)*1.64)
 	actor.set_meta("alarm_slot",i)
 	character(actor,true,kind)
+	if kind=="boss":
+		var glow:=OmniLight3D.new(); glow.name="BossGlow"
+		glow.position=Vector3(0,1.15,0); glow.light_color=Color("#ff3b30")
+		glow.light_energy=1.3; glow.omni_range=5.5; glow.omni_attenuation=1.2
+		actor.add_child(glow)
 	if is_roof_boss:
 		preload("res://levels/reference_rooftop_brute_art.gd").equip(self,actor)
 	wave_actors.append(actor)
@@ -2161,13 +2277,14 @@ func update_horde(dt:float)->void:
 	if wave_queue.is_empty():
 		return
 	horde_delay=maxf(0.0,horde_delay-dt)
-	if horde_delay>0 or wave_actors.size()>=HORDE_CAP:
+	var cap:int=8 if special_phase=="dogs" else 7 if special_phase=="boss" else HORDE_CAP
+	if horde_delay>0 or wave_actors.size()>=cap:
 		return
 	var kind:String=wave_queue[0]
 	var formation:=preload("res://levels/street_swarm.gd")
-	var preferred:=formation.preferred_site(self,kind)
+	var preferred:=Vector3.INF if special_round>0 else formation.preferred_site(self,kind)
 	var directed:=preferred.is_finite()
-	var interior: Vector3=minimarket_slice.preferred_site(self) if minimarket_slice!=null else Vector3.INF
+	var interior: Vector3=Vector3.INF if special_round>0 else minimarket_slice.preferred_site(self) if minimarket_slice!=null else Vector3.INF
 	var where:=interior if interior.is_finite() else preferred if directed else horde_spawn_site()
 	if not where.is_finite():
 		horde_delay=0.35
@@ -2186,7 +2303,7 @@ func update_horde(dt:float)->void:
 	spawn_wave_actor(kind,where,horde_spawned%3)
 	if directed and not interior.is_finite() and banner_left<=0.0:
 		announce(formation.cue_for(kind),1.15)
-	horde_delay=HORDE_PACKET_DELAY
+	horde_delay=1.15 if special_round>0 else HORDE_PACKET_DELAY
 
 func can_collect_standard_coin(token:Node3D)->bool:
 	var magnet:=upgrades.has("coin_magnet")
@@ -2214,6 +2331,7 @@ const EnemyCover:=preload("res://levels/enemy_cover_navigation.gd")
 func process_wave(dt: float) -> void:
 	update_horde(dt)
 	update_alarms(dt)
+	update_special_round(dt)
 	distracted_count=0
 	banner_left-=dt
 	if banner_left<=0.0:
@@ -2240,7 +2358,7 @@ func process_wave(dt: float) -> void:
 		actor.rotation.x=0.0
 		var kind: String=actor.get_meta("kind")
 		var is_roof_boss:bool=actor.get_meta("roof_boss",false)
-		var reach:=RooftopBoss.TRIGGER_REACH if is_roof_boss else 1.40 if kind=="brute" else 1.02 if kind=="runner" else 0.92
+		var reach:=RooftopBoss.TRIGGER_REACH if is_roof_boss else float(RoundDirector.stats_for(kind).reach) if kind in ["dog","boss"] else 1.40 if kind=="brute" else 1.02 if kind=="runner" else 0.92
 		var cooldown:=maxf(0.0,float(actor.get_meta("swing"))-dt)
 		actor.set_meta("swing",cooldown)
 		var to_player:=player.position-actor.position
@@ -2291,7 +2409,7 @@ func process_wave(dt: float) -> void:
 				if is_roof_boss:
 					roof_boss.finish()
 				if takes_damage:
-					var damage:=RooftopBoss.DAMAGE if is_roof_boss else 23 if kind=="brute" else 8 if kind=="runner" else WALKER_DAMAGE
+					var damage:=RooftopBoss.DAMAGE if is_roof_boss else int(RoundDirector.stats_for(kind).damage) if kind in ["dog","boss"] else 23 if kind=="brute" else 8 if kind=="runner" else WALKER_DAMAGE
 					if is_instance_valid(night_combat) and actor.get_meta(&"night_elite",false):
 						damage=WALKER_DAMAGE*NightCombat.ELITE_MULTIPLIER
 					hurt_player(damage,actor.global_position)
@@ -2299,7 +2417,7 @@ func process_wave(dt: float) -> void:
 						restart_run()
 						return
 			if advance.finished:
-				actor.set_meta("swing",0.25 if kind=="brute" else 0.14)
+				actor.set_meta("swing",0.25 if kind in ["brute","boss"] else 0.10 if kind=="dog" else 0.14)
 			attack=advance.elapsed
 		elif range_to_player<=reach and cooldown<=0.0 and recoil<=0.07 and not lane_occluded:
 			actor.rotation.y=atan2(to_player.x,to_player.z)
@@ -2307,7 +2425,7 @@ func process_wave(dt: float) -> void:
 			ZombieAttackTimeline.begin(actor)
 			if is_roof_boss:
 				roof_boss.begin(actor.position)
-			zombie_voice(actor,"attack",0.05 if kind=="brute" else 0.0)
+			zombie_voice(actor,"attack",0.05 if kind in ["brute","boss"] else 0.0)
 		elif range_to_player>reach or lane_occluded:
 			var steer:=to_player
 			if district==1 and wave_mode and WestServiceLane.needs_connection(actor.position,player.position):
@@ -2371,7 +2489,7 @@ func hit_wave_enemy(actor: Node3D, where: Vector3, damage: int, travel:=Vector3.
 			actor.set_meta("voice_due",tick+0.29)
 			zombie_voice(actor,"hit",0.085)
 		var kind: String=actor.get_meta("kind")
-		var recoil: float=0.32 if kind=="brute" else 0.52 if kind=="runner" else 0.47
+		var recoil: float=float(RoundDirector.stats_for(kind).recoil) if kind in ["dog","boss"] else 0.32 if kind=="brute" else 0.52 if kind=="runner" else 0.47
 		var heading:=Vector3(travel.x,0.0,travel.z)
 		var local:=actor.global_transform.basis.orthonormalized().inverse()*heading.normalized()
 		if heading.length_squared()<0.0001:
@@ -2379,7 +2497,7 @@ func hit_wave_enemy(actor: Node3D, where: Vector3, damage: int, travel:=Vector3.
 		actor.set_meta("impact_direction",Vector2(local.x,local.z))
 		actor.set_meta("vfx_stagger_age",-1.0/24.0)
 		actor.set_meta("recoil",recoil)
-		if kind!="brute":
+		if kind not in ["brute","boss"]:
 			ZombieAttackTimeline.cancel(actor)
 		ZombieMotion.animate(actor,kind,0.0,float(actor.get_meta("attack")) ,recoil,1.0/24.0)
 		return
@@ -2388,7 +2506,7 @@ func hit_wave_enemy(actor: Node3D, where: Vector3, damage: int, travel:=Vector3.
 	zombie_voice(actor,"fall",0.11)
 	last_fallen=actor
 	var elite:bool=is_instance_valid(night_combat) and actor.get_meta(&"night_elite",false)
-	var value:=NightCombat.ELITE_COINS if elite else 25 if actor.get_meta("kind")=="brute" else 10
+	var value:=NightCombat.ELITE_COINS if elite else int(RoundDirector.stats_for(actor.get_meta("kind")).coins) if actor.get_meta("kind") in ["dog","boss"] else 25 if actor.get_meta("kind")=="brute" else 10
 	var score_before:int=night_combat.score if is_instance_valid(night_combat) else 0
 	if is_instance_valid(night_combat):
 		night_combat.record_kill(value)
@@ -2397,7 +2515,7 @@ func hit_wave_enemy(actor: Node3D, where: Vector3, damage: int, travel:=Vector3.
 	enemies_downed+=1
 	if is_instance_valid(combat_feedback_hud) and is_instance_valid(night_combat):
 		combat_feedback_hud.show_kill_popup(actor.position,night_combat.score-score_before)
-	var drops_ammo:bool=enemies_downed%3==0 or (actor.get_meta("kind")=="brute" and not elite)
+	var drops_ammo:bool=enemies_downed%3==0 or (actor.get_meta("kind") in ["brute","boss"] and not elite)
 	var fall:=create_tween().bind_node(actor).set_parallel()
 	fall.tween_property(actor,"rotation:x",-PI*0.49,0.47).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	fall.tween_property(actor,"position:y",0.26*actor.scale.y,0.47)
@@ -2412,7 +2530,13 @@ func hit_wave_enemy(actor: Node3D, where: Vector3, damage: int, travel:=Vector3.
 	fall.chain().tween_interval(6.0)
 	fall.chain().tween_callback(actor.queue_free)
 	if wave_actors.is_empty() and wave_queue.is_empty():
-		if wave<WAVES.size():
+		if special_round>0:
+			# Guaranteed drop (director rule), fog dissipates, no district clear.
+			announce("HOUNDS CLEARED" if special_phase=="dogs" else "BOSS DOWN",2.6)
+			spawn_ammo_drop(actor.position+Vector3(0.68,0,0))
+			spawn_wave_coin(actor.position+Vector3(-0.68,0,0),50)
+			special_round=0; special_phase=""; wave_delay=-1.0
+		elif wave<WAVES.size():
 			wave_delay=2.35
 			if night_district and is_instance_valid(upgrade_kiosk):
 				upgrade_kiosk.offer_wave_shop()
@@ -2752,6 +2876,8 @@ func update_alarms(dt: float) -> void:
 		bulb.visible=blink
 
 func hears_alarm(actor: Node3D) -> bool:
+	if actor.get_meta("kind","") in ["dog","boss"]:
+		return false
 	if alarm_car<0 or actor.position.z<DOOR_Z+0.08:
 		return false
 	var source: Node3D=cars[alarm_car].node
