@@ -1,10 +1,10 @@
-# Minimarket — Licencias de assets (Arte/Mundo, bloque 2)
+# Minimarket — Licencias de assets (Arte/Mundo, bloques 2-3)
 
 Fecha de verificación: 2026-12-19 (EST) / re-verificado 2026-12-20 UTC.
 Regla: nada de pago, nada con login sin Angelo. Solo original o licencia libre verificada.
-Sin GIF: este bloque es documentación, no integración nueva (regla: solo gameplay real).
+Bloque 2 fue documentación sin GIF; bloque 3 integra 7 zombies más con GIF de gameplay real.
 
-## Integrado en el juego (PRUEBA, commit a374e8c)
+## Integrado en el juego (PRUEBA, commits a374e8c + bloque 3)
 
 ### Polyy.AI — [FREE] 3D Zombies Pack
 - Autor: Polyy.AI
@@ -17,13 +17,32 @@ Sin GIF: este bloque es documentación, no integración nueva (regla: solo gamep
   No revender el pack tal cual.
 - Pack: 16 zombies GLB, rig humanoide 52 huesos (nombres Mixamo), 5 anims c/u
   (Idle/Shamble/Drag/Reach/Attack), texturas PBR 1024px embebidas, glTF 2.0.
-- Integrados (3 de 16), en `assets/zombies/`:
+- Descarga bloque 3 (2026-12-19 EST): ZIP gratis de itch.io sin login ni pago
+  ("3D Zombies Pack.zip", 79,674,946 bytes,
+  SHA256 5695ead533d6590d69ae9b80b59172da61eb242adb6cb8133f2490edb8d054e5).
+  El `LICENSE.txt` dentro del ZIP repite CC0 1.0 de Polyy.AI (mismo texto que
+  `assets/zombies/LICENSE-CC0.txt`). Alturas/tris abajo salen del README del pack.
+- Integrados (10 de 16), en `assets/zombies/`, pools por tipo en `main.gd`
+  `character()`: walker 6, runner 2, brute 2, altura normalizada por tipo.
 
-| Archivo | Modelo en la fuente | Tris (fuente) | SHA256 |
-|---|---|---|---|
-| zombie_grocer.glb | Zombie Grocer | 15.3k | 5242e8bcea18ea65e6bdffacff0aef3128aab9e308a03074beea4e46904eee71 |
-| zombie_red_dress.glb | Zombie Red Dress | 9.7k | ae770dce27b4e0607a65d41c6aaa242e3515de5201fdb07c9fcd964d58950caa |
-| zombie_cop.glb | Zombie Cop | 11.4k | 69cae47bd168b6d9e76bbe209de5bca2287e39b45df973a2e5beb85dd053440a |
+| Archivo | Modelo en la fuente | Tris | Alto | SHA256 |
+|---|---|---|---|---|
+| zombie_grocer.glb | Zombie Grocer | 15,317 | 1.85 m | 5242e8bcea18ea65e6bdffacff0aef3128aab9e308a03074beea4e46904eee71 |
+| zombie_red_dress.glb | Zombie Red Dress | 9,650 | 1.65 m | ae770dce27b4e0607a65d41c6aaa242e3515de5201fdb07c9fcd964d58950caa |
+| zombie_cop.glb | Zombie Cop | 11,437 | 1.80 m | 69cae47bd168b6d9e76bbe209de5bca2287e39b45df973a2e5beb85dd053440a |
+| zombie_chef.glb | Zombie Chef | 7,584 | 1.85 m | 4fcea7105c76f017ffcb87309b2b5de028dd7f4f3798d668c1604b61f3d396cf |
+| zombie_butcher.glb | Zombie Butcher | 9,586 | 1.85 m | 28321c2cf1a32056d37d0c6a6ca1e55dece24c80baa55f402e4eb6e8a210f02a |
+| zombie_overalls.glb | Zombie Overalls | 7,809 | 1.25 m | b5b9038e624f3ac03aa5a2cd28c70df8f31e28713c58eb40e9a7476c6f1db3be |
+| zombie_runner.glb | Zombie Runner | 8,126 | 1.80 m | 7a0e7c3c081fec80244268d162c9fcfb40f5fdaaa903dbda5d53fc3b8f8a30d3 |
+| zombie_red_hoodie.glb | Zombie Red Hoodie | 12,888 | 1.30 m | c382e87760847303ccf45ee9a0e812dcdaf54800c797fafbda44c0497bd49494 |
+| zombie_brute.glb | Zombie Brute | 10,477 | 1.95 m | 291b7819c417e6ce251459bac4a435d77895deb039f6a5348ae6e53efe67ab10 |
+| zombie_bloater.glb | Zombie Bloater | 9,483 | 1.75 m | 994deb00a1321e9cc1f38daf959f16108b2ced6a8852ad01c96895555ebdbfd8 |
+
+- No integrados todavía (6 de 16, misma CC0, quedan para otro bloque si Angelo
+  quiere): Rotten Suit 7,310 tris, Ragged 11,176, Green Sweater 10,496,
+  Office Clerk 13,033, Yellow Hoodie 19,839 y Bathrobe 18,917 (estos dos
+  últimos pesados para horda móvil). Peso actual `assets/zombies/`: ~78 MB
+  con texturas extraídas; comprimir texturas es del asiento Optimización.
 
 - Las texturas `zombie_*_0.png` / `zombie_*_1.png` son las PBR extraídas por Godot de
   esos GLB; misma licencia CC0.

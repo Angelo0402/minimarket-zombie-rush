@@ -1,5 +1,6 @@
 extends SceneTree
-## Real gameplay: title -> district street, CC0 GLB zombies shamble at player.
+## Real gameplay: title -> district street, Polyy CC0 silhouette variety
+## (walker/runner/brute pools) shambles at the player. Bloque3 Arte.
 var dir:="/tmp"
 var frame_no:=0
 func shot()->void:
@@ -31,15 +32,20 @@ func run()->void:
 	g.player.position=Vector3(-7.0,0,19.5)
 	g.yaw=-1.35; g.pitch=-0.30; g.move_camera()
 	var fwd:Vector3=-g.player.global_transform.basis.z
-	var kinds=["walker","runner","brute"]
-	for i in range(3):
-		g.spawn_wave_actor(kinds[i],g.player.position+fwd*(5.0+float(i)*1.6)+Vector3(float(i-1)*1.8,0,0),i)
-	var models:=0
-	for a in g.wave_actors:
-		if a.has_node("Body") and a.get_node("Body").find_child("AnimationPlayer",true,false): models+=1
+	var side:Vector3=g.player.global_transform.basis.x
+	var kinds=["walker","walker","walker","walker","runner","runner","brute","brute"]
+	var before:int=g.wave_actors.size()
+	for i in range(kinds.size()):
+		var row:=float(i/4)
+		var col:=float(i%4)-1.5
+		g.spawn_wave_actor(kinds[i],g.player.position+fwd*(5.2+row*2.2)+side*col*1.9,i)
+	var models:=[]
+	for a in g.wave_actors.slice(before):
+		var m:=str(a.get_meta("glb_model",""))
+		if m!="" and not models.has(m): models.append(m)
 	for i in range(110):
 		await process_frame; shot()
 	print("CAPTURE models=",models," frames=",frame_no)
-	var ok:=models>=3 and frame_no>=110
+	var ok:=models.size()>=6 and frame_no>=110
 	print("CAPTURE RESULT ","PASS" if ok else "FAIL")
 	quit(0 if ok else 1)
