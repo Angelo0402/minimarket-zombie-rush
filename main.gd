@@ -798,7 +798,48 @@ func build_room() -> void:
 func character(actor: Node3D, zombie: bool, kind: String="walker") -> void:
 	actor.set_meta("is_zombie",zombie)
 	if zombie and kind=="dog":
-		build_dog(actor)
+		# Hellhound (bloque7 Arte): Zombie Wolf CC0 de Daniel Gruginski
+		# (Fantasy Creatures, itch.io), 5,076 tris, rig 41 huesos, 12 clips.
+		# Coat oscuro + ojos brasa originales de Minimarket. Ver ASSET_LICENSES.
+		var dscene:PackedScene=load("res://assets/hellhound/hellhound.glb")
+		if dscene:
+			var dmodel=dscene.instantiate()
+			dmodel.name="Body"
+			actor.set_meta("is_glb",true)
+			actor.set_meta("glb_model","hellhound")
+			actor.set_meta("glb_base_pos",dmodel.position)
+			dmodel.scale=Vector3.ONE*1.12 # ~1.17 m a la cruz/orejas, largo ~1.9 m
+			actor.add_child(dmodel)
+			var coat:=StandardMaterial3D.new()
+			coat.albedo_texture=load("res://assets/hellhound/hellhound_grey.png")
+			coat.albedo_color=Color(1.25,1.08,0.95) # legible de noche, sigue oscuro
+			coat.roughness=0.92
+			coat.cull_mode=BaseMaterial3D.CULL_DISABLED
+			for mi in dmodel.find_children("*","MeshInstance3D",true,false):
+				(mi as MeshInstance3D).material_override=coat
+			var skel:=dmodel.find_child("Skeleton3D",true,false) as Skeleton3D
+			if skel and skel.find_bone("Head")>=0:
+				var eye_mat:=StandardMaterial3D.new()
+				eye_mat.albedo_color=Color("#ff5a1f")
+				eye_mat.emission_enabled=true
+				eye_mat.emission=Color("#ff3d00")
+				eye_mat.emission_energy_multiplier=3.2
+				for side in [-1.0,1.0]:
+					var att:=BoneAttachment3D.new()
+					att.bone_name="Head"
+					skel.add_child(att)
+					var eye:=MeshInstance3D.new()
+					var sph:=SphereMesh.new()
+					sph.radius=0.021; sph.height=0.042; sph.radial_segments=10; sph.rings=6
+					eye.mesh=sph; eye.material_override=eye_mat
+					eye.position=Vector3(side*0.058,0.085,0.105)
+					att.add_child(eye)
+			var dap=dmodel.find_child("AnimationPlayer",true,false) as AnimationPlayer
+			if dap and dap.has_animation("Run"):
+				dap.get_animation("Run").loop_mode=Animation.LOOP_LINEAR
+				dap.play("Run")
+			return
+		build_dog(actor) # fallback procedural si el GLB no carga
 		return
 	if zombie:
 		# Polyy.AI CC0 pools by kind: [path, model height m, height factor].
@@ -932,7 +973,7 @@ func collapse_limbs(fallen: Node3D, fall: Tween) -> void:
 	if body==null:
 		return
 	var ap:=body.find_child("AnimationPlayer",true,false) as AnimationPlayer
-	if ap:
+	if ap and fallen.get_meta("kind","")!="dog": # dog: Death clip corre
 		ap.pause()
 		ap.speed_scale=0.0
 		fallen.set_meta("glb_anim_speed",0.0)
@@ -1986,7 +2027,7 @@ func nearest_contact(a: Vector3,b: Vector3,solid_only:=false) -> Dictionary:
 	for actor in targets:
 		if not is_instance_valid(actor):
 			continue
-		var bounds: AABB=AABB(actor.position+Vector3(-0.41,0.06,-0.76),Vector3(0.82,1.02,1.51)) if actor.get_meta("kind","")=="dog" else AABB(actor.position+Vector3(-0.49,0.07,-0.39)*actor.scale,Vector3(0.98,1.70,0.78)*actor.scale)
+		var bounds: AABB=AABB(actor.position+Vector3(-0.45,0.06,-0.85),Vector3(0.90,1.10,1.70)) if actor.get_meta("kind","")=="dog" else AABB(actor.position+Vector3(-0.49,0.07,-0.39)*actor.scale,Vector3(0.98,1.70,0.78)*actor.scale)
 		var result:Variant=a if bounds.has_point(a) else bounds.intersects_segment(a,b)
 		if result is Vector3:
 			var offset: Vector3=result-a
@@ -2426,7 +2467,7 @@ func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false)->void
 	add_child(actor)
 	actor.position=where
 	var is_boss:bool=is_roof_boss or kind=="boss"
-	actor.scale=Vector3.ONE*(RooftopBoss.SCALE if is_boss else 1.54 if kind=="brute" else 0.91 if kind=="runner" else 1.22 if kind=="dog" else 1.0)
+	actor.scale=Vector3.ONE*(RooftopBoss.SCALE if is_boss else 1.54 if kind=="brute" else 0.91 if kind=="runner" else 1.0) # dog: GLB ya escala 1.12 en character()
 	if is_boss:
 		actor.set_meta("roof_boss",true)
 		if not is_instance_valid(roof_boss):
@@ -2734,8 +2775,13 @@ func hit_wave_enemy(actor: Node3D, where: Vector3, damage: int, travel:=Vector3.
 		combat_feedback_hud.show_kill_popup(actor.position,night_combat.score-score_before)
 	var drops_ammo:bool=enemies_downed%3==0 or (actor.get_meta("kind") in ["brute","boss"] and not elite)
 	var fall:=create_tween().bind_node(actor).set_parallel()
-	fall.tween_property(actor,"rotation:x",-PI*0.49,0.47).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	fall.tween_property(actor,"position:y",0.26*actor.scale.y,0.47)
+	if actor.get_meta("kind","")=="dog":
+		var dap2:=actor.find_child("AnimationPlayer",true,false) as AnimationPlayer
+		if dap2 and dap2.has_animation("Death"):
+			dap2.speed_scale=1.0; dap2.play("Death")
+	else:
+		fall.tween_property(actor,"rotation:x",-PI*0.49,0.47).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		fall.tween_property(actor,"position:y",0.26*actor.scale.y,0.47)
 	collapse_limbs(actor,fall)
 	fall.chain().tween_callback(blood_pool.bind(actor.position))
 	fall.parallel().tween_callback(spawn_wave_coin.bind(actor.position,value))

@@ -10,7 +10,7 @@ func _initialize()->void:
 func run()->void:
 	check("director_phases",D.phase_for(5)=="dogs" and D.phase_for(10)=="dogs" and D.phase_for(15)=="dogs" and D.phase_for(11)=="boss" and D.phase_for(6)=="active")
 	check("director_fog_cue",D.fog_target_for("dogs")==1.0 and D.fog_target_for("boss")==0.38 and D.cue_for(5)=="HOUNDS IN THE FOG")
-	check("director_stats",int(D.stats_for("dog").hp)==2 and float(D.stats_for("dog").speed)>3.0 and int(D.stats_for("boss").hp)==16 and int(D.stats_for("boss").damage)==27)
+	check("director_stats",int(D.stats_for("dog").hp)==3 and float(D.stats_for("dog").speed)>3.0 and int(D.stats_for("boss").hp)==16 and int(D.stats_for("boss").damage)==27)
 	var g=(load("res://main.tscn") as PackedScene).instantiate()
 	root.add_child(g)
 	g.set_process(false)
@@ -22,7 +22,7 @@ func run()->void:
 	check("dogs5_spawn_queue",info.phase=="dogs" and info.spawned==4 and info.queued==4 and g.wave==5)
 	var dogs_ok:bool=g.wave_actors.size()==4
 	for a in g.wave_actors:
-		dogs_ok=dogs_ok and a.get_meta("kind")=="dog" and int(a.get_meta("hp"))==2 and a.has_node("LegFL") and a.has_node("Body/Head") and not g.hears_alarm(a)
+		dogs_ok=dogs_ok and a.get_meta("kind")=="dog" and int(a.get_meta("hp"))==3 and bool(a.get_meta("is_glb",false)) and a.find_child("Skeleton3D",true,false)!=null and not g.hears_alarm(a)
 	check("dogs_actors_hunt_not_decoyed",dogs_ok)
 	check("dogs_alarm_cue",g.alarm_car>=0 and g.alarm_left>6.0 and g.cars[g.alarm_car].horn.playing)
 	g.update_special_round(1.5)
@@ -35,13 +35,11 @@ func run()->void:
 	var low:Dictionary=g.nearest_contact(Vector3(0,0.5,11.0),Vector3(0,0.5,17.0))
 	var high:Dictionary=g.nearest_contact(Vector3(0,1.45,11.0),Vector3(0,1.45,17.0))
 	check("dog_low_hitbox",low.kind==2 and low.actor==dog and not (high.kind==2 and high.actor==dog))
-	# Gallop animates legs.
-	var leg:Node3D=dog.get_node("LegFL")
-	var peak:=0.0
+	# Gallop: hellhound GLB Run clip, speed follows stride (bloque8).
+	var dap:AnimationPlayer=dog.find_child("AnimationPlayer",true,false)
 	for i in range(20):
 		preload("res://zombie_motion.gd").animate(dog,"dog",1.0,-1.0,0.0,1.0/60.0)
-		peak=maxf(peak,absf(leg.rotation.x))
-	check("dog_gallop",peak>0.4)
+	check("dog_gallop",dap!=null and dap.current_animation=="Run" and float(dog.get_meta("glb_anim_speed",0.0))>0.5)
 	# Clear dogs: guaranteed drop, fog out, no district clear.
 	g.wave_queue.clear()
 	var drops_before:int=g.drops.size()+g.ammo_drops.size()

@@ -35,7 +35,10 @@ static func animate(z: Node3D, kind: String, stride: float, progress: float, rec
 	p+=dt*clock_rate
 	z.set_meta("anim_clock",p)
 	if kind=="dog":
-		_animate_dog(z,stride,progress,recoil,p)
+		if bool(z.get_meta("is_glb",false)):
+			_animate_glb(z,kind,stride,progress,recoil,dt) # hellhound GLB Run clip
+		else:
+			_animate_dog(z,stride,progress,recoil,p) # fallback procedural
 		return
 	if not z.has_node("LegL"):
 		_animate_glb(z,kind,stride,progress,recoil,dt)
@@ -157,7 +160,7 @@ static func _animate_glb(z: Node3D, kind: String, stride: float, progress: float
 		var strike:=smoothstep(spans.x,spans.x+spans.y,progress)
 		var recover:=smoothstep(spans.x+spans.y,spans.x+spans.y+spans.z,progress)
 		# Windup rocks back, strike lunges forward (mirrors blocky tilt).
-		attack_lean=-0.14*wind*(1.0-strike)+(0.30 if kind=="brute" else 0.20)*strike*(1.0-recover)
+		attack_lean=-0.14*wind*(1.0-strike)+(0.38 if kind=="dog" else 0.30 if kind=="brute" else 0.20)*strike*(1.0-recover)
 	var blend:=minf(1.0,dt*(19.0 if progress>=0.0 else 13.0))
 	if recoil>0.07:
 		blend=maxf(blend,minf(dt*29.0,1.0))
@@ -165,7 +168,7 @@ static func _animate_glb(z: Node3D, kind: String, stride: float, progress: float
 	body.position=body.position.lerp(base_pos+Vector3(side*0.22,-recoil*0.10,back*0.28+attack_lean*0.35),blend)
 	z.set_meta("glb_lean",body.rotation.x)
 	if ap:
-		var base_speed:=1.7 if kind=="runner" else 0.85 if kind=="brute" else 1.15
+		var base_speed:=1.05 if kind=="dog" else 1.7 if kind=="runner" else 0.85 if kind=="brute" else 1.15
 		var stride_factor:=0.55 if progress>=0.0 else clampf(stride,0.0,1.0)
 		# Same speed law as the blocky clock: stopped = faint sway only,
 		# no 30% in-place foot slide.

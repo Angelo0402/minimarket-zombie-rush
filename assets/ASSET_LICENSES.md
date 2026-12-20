@@ -123,3 +123,31 @@ https://vinish.dev/free-3d-models/zombies
 Créditos y licencias de audio viven en `audio/THIRD_PARTY_AUDIO.txt`,
 `audio/RECORDED_AUDIO_CREDITS.txt`, `audio/LICENSE_kenney_rpg-audio.txt` y
 `audio/voices/SOURCES.txt`. No todo el audio es CC0; retener esos archivos.
+
+## Hellhound (bloque 7 Arte, PRUEBA)
+
+### Daniel Gruginski / algumacoisaqq — Fantasy Creatures (Zombie Wolf)
+- Fuente: https://algumacoisaqq.itch.io/fantasy-creatures-wolf-giant-rat-spider-wasp-centipede
+- Licencia: **CC0 1.0 Universal** (texto en `assets/hellhound/LICENSE-CC0.txt`,
+  tal cual vino en el pack). Uso comercial OK, sin crédito obligatorio.
+- Descarga 2026-12-20: `Creatures_Godot.zip` gratis sin login ni pago,
+  302,029,781 bytes, SHA256 dd38aecebcc74afb096dbcc12a2d0282c38dd49a9eaea52cefa2f83719d1eed2.
+  Solo se integró el Zombie Wolf; el resto del pack NO entró al repo.
+- Modelo: `assets/hellhound/hellhound.glb` (SHA256 33f8489efada5cb2a8796833205038a5f78f933fdcbb7aecc7c3f02c640da12b),
+  5,076 tris, rig 41 huesos, 12 clips (Idle/IdlePant/Walk/Trot/Run/Bite/Lunge/
+  Threat/Howl/Hit/Death/GetUp), ~1.05 m alto × 1.69 m largo, escala en juego 1.12.
+- Texturas: `hellhound_grey.png` 1024×1024 coat Grey del pack (el que usa el
+  juego, tinte cálido 1.25/1.08/0.95 en código: el coat Dark se perdía de
+  noche en captura real) y `hellhound_dark.png` coat Dark de reserva
+  (SHA256 1b77c2bd42011fcbfac6e4a64a6babf605f0cb82dd85bf1cd1d2bd96fed4fdb6),
+  aplicadas por material_override en `main.gd` (el GLB no trae textura embebida).
+- Original Minimarket: ojos brasa emisivos en hueso Head + stats kind "dog"
+  (hp 3, speed 3.35, reach 1.18, daño 12, clip Run, Death al morir).
+- Caveat honesto: el autor declara el pack AI-generated (scripts de Claude en
+  Blender, dirigidos por persona; ver LICENSE.txt). CC0 igual aplica.
+- Comparados y descartados: Dire Wolf Lite (Literock, gratis comercial pero NO
+  CC0 y el hellhound es de pago $25), Quaternius Wolf CC0 (low-poly, menos
+  amenaza), Left It Running Wolf CC0 (sampler solo Idle/Walk), Labrador
+  FeralMotion (72k tris, no CC0), Animal Animator Gray Wolf (CC BY, Sketchfab
+  login). Zombie Wolf ganó: CC0 + rig/clips completos + 5k tris móvil.
+- Crédito opcional: "Hellhound base: Zombie Wolf by Daniel Gruginski (itch.io), CC0."

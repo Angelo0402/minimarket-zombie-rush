@@ -240,6 +240,18 @@ CHECKS = [
             "Galaxy FPS pendiente en dispositivo, cero inventado.",
         ],
     },
+    {
+        # Bloque8 unificada6: unificada5 + endless/revive + hellhound GLB.
+        "id": "bloque8_unificada6",
+        "title": "Bloque8: endless/revive + hellhound CC0 GLB sobre unificada5",
+        "scripts": [
+            "tests/bloque8_unificada6_smoke.gd",
+        ],
+        "manual": [
+            "Gameplay real GIF: endless r4->dogs5 hellhound GLB niebla->down/revive, hombro.",
+            "Galaxy FPS pendiente en dispositivo, cero inventado.",
+        ],
+    },
 ]
 
 

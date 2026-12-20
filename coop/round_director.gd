@@ -90,7 +90,7 @@ static func hp_bonus_for(r:int,kind:String)->int:
 		_: return (r-1)/4
 static func stats_for(kind:String)->Dictionary:
 	match kind:
-		"dog": return {"hp":2,"speed":3.05,"damage":9,"reach":0.98,"coins":15,"recoil":0.62}
+		"dog": return {"hp":3,"speed":3.35,"damage":12,"reach":1.18,"coins":15,"recoil":0.62} # hellhound GLB arte-b7 (1.9m largo)
 		"boss": return {"hp":16,"speed":1.02,"damage":27,"reach":1.92,"coins":100,"recoil":0.18}
 		"brute": return {"hp":8,"speed":0.87,"damage":23,"reach":1.40,"coins":25,"recoil":0.32}
 		"runner": return {"hp":2,"speed":2.52,"damage":8,"reach":1.02,"coins":10,"recoil":0.52}
