@@ -213,6 +213,21 @@ CHECKS = [
             "Galaxy FPS pendiente en dispositivo, cero inventado.",
         ],
     },
+    {
+        # Bloque7 unificada5: gameplay boss11/dogs + opt props decimados
+        # ETC2/zombie512 + feel night audio (ambient/dog/boss).
+        "id": "bloque7_unificada5",
+        "title": "Bloque7: boss11/perros fog+alarma, props decimados, night audio",
+        "scripts": [
+            "tests/bloque6_special_smoke.gd",
+            "tests/bloque7_unificada5_smoke.gd",
+        ],
+        "manual": [
+            "Gameplay real GIF: props acera + perros niebla + jefe, hombro.",
+            "Oido Angelo: ambient bajo lluvia, alarma perros, sting jefe.",
+            "Galaxy FPS pendiente en dispositivo, cero inventado.",
+        ],
+    },
 ]
 
 

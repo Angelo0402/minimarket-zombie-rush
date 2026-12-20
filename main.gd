@@ -64,7 +64,9 @@ const EXIT_X := 14.08
 const EXIT_Z := 17.05
 const ZombieVoices=preload("res://zombie_voices.gd")
 const RainDuck=preload("res://feel/rain_duck.gd")
+const NightAudio=preload("res://feel/night_audio.gd")
 var rain_duck:Node
+var night_audio:Node
 var voices: Node3D
 const HERO_EFFORTS := {"grunt":["real_grunt"],"pant":["real_pant"]}
 const WORLD_AUDIO: StringName=&"World SFX"
@@ -304,6 +306,10 @@ func build_audio() -> void:
 		rain_duck=RainDuck.new()
 		rain_duck.name="RainDuck"
 		add_child(rain_duck)
+	night_audio=NightAudio.new()
+	night_audio.name="NightAudio"
+	night_audio.autoplay_ambient=night_district # campaign: sting only
+	add_child(night_audio)
 
 func hero_react(cue: String, priority:=1) -> bool:
 	if not hero_clips.has(cue) or tick<float(hero_cooldowns.get(cue,0.0)):
@@ -1917,6 +1923,8 @@ func emit_round(mode:String,rifle_shot:bool)->void:
 	player_sound.play()
 	if is_instance_valid(rain_duck):
 		rain_duck.duck()
+	if is_instance_valid(night_audio):
+		night_audio.duck()
 	launch_shot(light_flash.position,rifle_shot,mode)
 	if (not mode.is_empty() and int(special_ammo[mode])==0) or (rifle_shot and rifle_ammo==0):
 		equip(false)
@@ -2115,6 +2123,8 @@ func start_wave() -> void:
 		if is_roof_boss and horde_site_clear(RooftopBoss.SAFE_CENTER):
 			where=RooftopBoss.SAFE_CENTER
 		spawn_wave_actor(lineup[i],where,i,is_roof_boss)
+		if is_roof_boss and is_instance_valid(night_audio):
+			night_audio.play_boss_sting()
 	wave_delay=-1.0
 	groan_cd=0.42
 	var suffix: String=CAMPAIGN_WAVE_CUES.get(district,["","  •  RUNNERS","  •  BRUTE"])[wave-1]
@@ -2180,6 +2190,8 @@ func start_special_round(r:int) -> Dictionary:
 		cars[best].cool=0.0
 		if alarm_car==best: stop_alarm()
 		trigger_alarm(best)
+	if is_instance_valid(night_audio):
+		night_audio.on_round_started(phase)
 	announce("ROUND %d  •  %s" % [r,RoundDirector.cue_for(r)],2.6)
 	info["spawned"]=initial
 	info["queued"]=wave_queue.size()
