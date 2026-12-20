@@ -43,13 +43,15 @@ func run()->void:
 	var hud=g.combat_feedback_hud
 	var tests:Dictionary={}
 	g.player.global_position=Vector3(0,0,18)
-	g.set_camera_mode(true)
+	g.set_camera_mode(true) # legacy request: shoulder stays
+	g.yaw=0.0
+	g.move_camera()
 	var p:Vector3=g.player.global_position
-	tests["real_topdown_swing"]=land_swing(g,p+Vector3(0.65,0,0.0))
+	tests["real_shoulder_swing_right"]=land_swing(g,p+Vector3(0.65,0,0.0))
 	hud._process(0.0)
-	tests["topdown_right"]=hud.cue_at.is_finite() and hud.direction.x>0.90
-	tests["topdown_behind"]=hud.direction_for(p+Vector3(0,0,0.8)).y>.90
-	await render("hit_topdown")
+	tests["shoulder_right"]=hud.cue_at.is_finite() and hud.direction.x>0.90
+	tests["shoulder_behind"]=hud.direction_for(p+Vector3(0,0,4.0)).y>.75 # behind lens, unflipped
+	await render("hit_shoulder_right")
 	g.set_camera_mode(false)
 	g.yaw=0.0
 	g.move_camera()

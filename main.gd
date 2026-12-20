@@ -1321,7 +1321,9 @@ func obstruction_distance(pivot:Vector3, ideal:Vector3, volume:AABB, limit:float
 
 func set_camera_mode(_use_top_down:bool)->void:
 	var use_top_down:=false # Bloque5: shoulder only, top-down removed
-	if top_down!=use_top_down:
+	if _use_top_down or top_down!=use_top_down:
+		# Legacy camera-switch request: cancel queued trigger/touches so a
+		# held input never fires across the (now shoulder-only) request.
 		reset_controls()
 		top_down=use_top_down
 	apply_camera_projection()

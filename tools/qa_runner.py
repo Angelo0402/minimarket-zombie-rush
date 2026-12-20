@@ -198,6 +198,21 @@ CHECKS = [
             "Galaxy FPS pendiente en dispositivo, cero inventado.",
         ],
     },
+    {
+        # Bloque6 unificada4: gameplay mystery/perks/trap + arte HUD
+        # hombro/MIC + feel audio knife/dry/reload/limiter.
+        "id": "bloque6_unificada4",
+        "title": "Bloque6: mystery crate/perks/trap, HUD hombro sin top-down, feel audio",
+        "scripts": [
+            "tests/market_loop_smoke.gd",
+            "tests/arte_b5_hud_smoke.gd",
+            "tests/feel_audio_smoke.gd",
+        ],
+        "manual": [
+            "Gameplay real GIF: crate/perk/trap + HUD limpio hombro + disparo.",
+            "Galaxy FPS pendiente en dispositivo, cero inventado.",
+        ],
+    },
 ]
 
 

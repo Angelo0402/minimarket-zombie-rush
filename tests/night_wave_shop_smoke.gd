@@ -51,9 +51,9 @@ func run()->void:
 	escape.pressed=true
 	escape.physical_keycode=KEY_ESCAPE
 	root.push_input(escape,true)
-	tap(g.pause_panel.camera_button,12)
+	tap(g.pause_panel.mic_button,12)
 	tap(g.pause_panel.start_button,13)
-	checks["shop_cannot_pause_or_switch_camera"]=not paused and g.top_down==cam_before and kiosk.opened
+	checks["shop_cannot_pause_or_mic"]=not paused and g.top_down==cam_before and kiosk.opened
 	var before:Vector3=g.player.position
 	var ammo:int=g.pistol_ammo
 	g.stick=Vector2(0,-1)

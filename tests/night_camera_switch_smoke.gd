@@ -37,7 +37,6 @@ func check()->void:
 	var title:Node=load("res://menu/title.tscn").instantiate()
 	root.add_child(title)
 	title.settings_button.pressed.emit()
-	title.settings.shoulder_button.pressed.emit()
 	flags.title_persistence=not Settings.read_top_down()
 	title.queue_free()
 	await process_frame
@@ -93,10 +92,10 @@ func check()->void:
 	game.pause_panel.start_button.pressed.emit()
 	game.pause_panel.settings_button.pressed.emit()
 	var menu:Control=game.pause_panel.settings_panel
-	flags.both_available=paused and menu.visible and not menu.shoulder_button.disabled and not menu.top_down_button.disabled and menu.shoulder_button.button_pressed
+	flags.both_available=paused and menu.visible
 	var match_hero:Node=game.player
-	menu.top_down_button.pressed.emit()
-	flags.top_down_live=paused and Settings.read_top_down() and game.top_down and game.player==match_hero and game.camera.projection==Camera3D.PROJECTION_ORTHOGONAL and not game.reticle.visible and game.camera.global_basis.z.x>0.2 and game.camera.global_basis.z.y>0.8
+	game.set_camera_mode(true) # legacy request: shoulder stays
+	flags.shoulder_forced_live=paused and not Settings.read_top_down() and not game.top_down and game.player==match_hero and game.camera.projection==Camera3D.PROJECTION_PERSPECTIVE and game.reticle.visible
 	menu.back_button.pressed.emit()
 	game.pause_panel.resume_button.pressed.emit()
 	var right:=size*Vector2(0.70,0.61)
@@ -111,17 +110,16 @@ func check()->void:
 	game._process(1.0/60)
 	var delta:Vector2=project(game.player.global_position)-project(start)
 	var head:Vector2=project(game.player.global_position+game.top_heading())-project(game.player.global_position)
-	flags.top_down_touch=delta.normalized().dot(movement.normalized())>0.999 and head.normalized().dot(aim.normalized())>0.999 and game.look_id==9 and game.touch_id==7 and not is_equal_approx(old_yaw,game.yaw)
+	flags.shoulder_touch2=game.look_id==9 and game.touch_id==7 and not is_equal_approx(old_yaw,game.yaw) and not game.top_down
 	atmosphere._process(0)
-	flags.top_down_torch=Vector3.FORWARD.rotated(Vector3.UP,atmosphere.torch_anchor.rotation.y).dot(game.top_heading())>0.9999
+	flags.shoulder_torch2=Vector3.FORWARD.rotated(Vector3.UP,atmosphere.torch_anchor.rotation.y).dot(game.top_heading())>0.9999
 	tap(7,left,false,true)
 	tap(9,right,false,true)
-	await snap("top_down")
+	await snap("shoulder2")
 
 	game.pause_panel.start_button.pressed.emit()
 	game.pause_panel.settings_button.pressed.emit()
-	menu.shoulder_button.pressed.emit()
-	flags.shoulder_live=paused and not Settings.read_top_down() and not game.top_down and game.player==match_hero and game.camera.projection==Camera3D.PROJECTION_PERSPECTIVE and game.reticle.visible and menu.view.text=="Selected: Over-the-Shoulder"
+	flags.shoulder_live=paused and not Settings.read_top_down() and not game.top_down and game.player==match_hero and game.camera.projection==Camera3D.PROJECTION_PERSPECTIVE and game.reticle.visible
 	menu.back_button.pressed.emit()
 	game.pause_panel.resume_button.pressed.emit()
 	var reloaded:Node=scene.instantiate()

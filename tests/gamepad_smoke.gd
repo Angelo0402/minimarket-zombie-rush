@@ -49,13 +49,14 @@ func run()->void:
 	checks.quick_trigger_shoulder=g.pistol_ammo==before-1 and g.yaw<yaw_before
 	button(JOY_BUTTON_BACK,true)
 	button(JOY_BUTTON_BACK,false)
-	checks.camera_cancels=g.top_down and g.gamepad.aim_vector().is_zero_approx()
+	checks.mic_toggle=not g.top_down and g.pause_panel.mic_muted and g.pause_panel.mic_button.text=="MUTED"
 	axis(JOY_AXIS_RIGHT_X,0.9)
-	checks.no_held_stick_on_switch=g.gamepad.aim_vector().is_zero_approx()
+	checks.aim_live_after_mic=not g.gamepad.aim_vector().is_zero_approx()
 	axis(JOY_AXIS_RIGHT_X,0.0)
+	var yaw_mic:float=g.yaw
 	axis(JOY_AXIS_RIGHT_X,0.9)
 	g._process(1.0/60.0)
-	checks.topdown_aim=absf(angle_difference(g.yaw,-PI/2.0))<0.02
+	checks.shoulder_aim=g.yaw<yaw_mic and not g.top_down
 	button(JOY_BUTTON_A,true)
 	button(JOY_BUTTON_A,false)
 	checks.dash=g.player_dash.active_left>0

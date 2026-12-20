@@ -132,11 +132,11 @@ func run()->void:
 	var roof:Node3D=station.get_node("SunlineShopRoof")
 	var fixtures:Node3D=shop.get_node("SunlineFluorescents")
 	var ammo:int=g.pistol_ammo
-	var camera_action:Vector2=g.pause_panel.camera_button.get_global_rect().get_center()
+	var camera_action:Vector2=g.pause_panel.mic_button.get_global_rect().get_center()
 	touch(7,camera_action,true)
 	touch(7,camera_action,false)
 	await tick(2)
-	checks["roof_kept_in_overhead_outside"]=g.top_down and roof.visible and fixtures.visible
+	checks["roof_kept_shoulder_outside"]=not g.top_down and roof.visible and fixtures.visible
 	touch(7,camera_action,true)
 	touch(7,camera_action,false)
 	checks["front_glass_is_solid"]=await route([Vector2(0,77.0),Vector2(6.5,79.8)]) and not await steer(Vector2(6.5,82.7))
@@ -150,9 +150,9 @@ func run()->void:
 	touch(7,camera_action,true)
 	touch(7,camera_action,false)
 	await tick(2)
-	checks["localized_topdown_cutaway"]=g.top_down and not roof.visible and not fixtures.visible and shop.cutaway
+	checks["shoulder_no_cutaway"]=not g.top_down and roof.visible and fixtures.visible
 	checks["cooler_and_counter_are_collision"]=not await steer(Vector2(20.25,88.35)) and g.player.position.x<14.0
-	await snap("02_sunline_overhead")
+	await snap("02_sunline_shoulder")
 	touch(7,camera_action,true)
 	touch(7,camera_action,false)
 	await tick(2)

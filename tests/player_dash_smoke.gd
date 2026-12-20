@@ -35,7 +35,7 @@ func actual_multitouch(g:Node3D,use_top:bool)->bool:
 	g.set_camera_mode(use_top)
 	g.player.position=Vector3(0,0,25.5)
 	# In shoulder mode the stick is transformed by yaw, unlike overhead.
-	g.yaw=0.0 if use_top else PI*0.5
+	g.yaw=PI*0.5 # shoulder only; use_top is a legacy request
 	g.move_camera()
 	var dash_at:Vector2=g.player_dash.button.get_global_rect().get_center()
 	var left:=root.get_visible_rect().size*Vector2(0.27,0.5)
@@ -46,13 +46,11 @@ func actual_multitouch(g:Node3D,use_top:bool)->bool:
 	var weapon:Vector2=g.fire_button_center()
 	var ammo:int=g.ammo
 	tap(11,weapon,true)
-	if use_top:
-		drag(9,right+Vector2(72,0),Vector2(72,0))
 	var old:Vector3=g.player.position
 	tap(12,dash_at,true)
 	g._process(0.18)
 	var moved:Vector3=g.player.position-old
-	var v:Vector3=Vector3(0,0,-1) if use_top else Vector3(-1,0,0)
+	var v:=Vector3(-1,0,0)
 	var controls:bool=g.touch_id==8 and g.look_id==9 and g.shoot_touch==11
 	var burst:bool=moved.dot(v)>2.0 and absf(moved.length()-2.16)<0.02
 	var fired:bool=g.ammo==ammo-1
@@ -65,7 +63,7 @@ func actual_multitouch(g:Node3D,use_top:bool)->bool:
 	tap(9,right,false)
 	tap(8,left,false)
 	g.player_dash.step(g,1.5)
-	return controls and burst and fired and cooling and not g.player_dash.button.disabled and g.player_dash.gauge.value==1.0
+	return not g.top_down and controls and burst and fired and cooling and not g.player_dash.button.disabled and g.player_dash.gauge.value==1.0
 
 func run()->void:
 	var g=(load("res://main.tscn") as PackedScene).instantiate()
@@ -80,7 +78,7 @@ func run()->void:
 	var fire_at:Vector2=g.fire_button_center()
 	var separate:bool=not dash_rect.intersects(g.switch_button.get_global_rect()) and not dash_rect.intersects(g.throw_button.get_global_rect()) and fire_at.distance_to(fire_at.clamp(dash_rect.position,dash_rect.end))>90.0
 	var shoulder:=actual_multitouch(g,false)
-	var overhead:=actual_multitouch(g,true)
+	var overhead:=actual_multitouch(g,true) # legacy top-down request, shoulder dash
 	ready_again(g)
 	g.set_camera_mode(false)
 	g.player.position=Vector3(0,0,25)
@@ -135,5 +133,5 @@ func run()->void:
 	next.set_process(false)
 	var fresh:bool=next.player_dash.active_left==0.0 and next.player_dash.cooldown_left==0.0
 	var results:Array[bool]=[separate,shoulder,overhead,fallback,wall,vehicle,divider,active,paused_clean,after_resume,fresh]
-	print("PLAYER_DASH [layout,shoulder,overhead,shift,wall,car,divider,active,pause,resume+boost,fresh]= ",results," pos=",g.player.position)
+	print("PLAYER_DASH [layout,shoulder,shoulder_repeat,shift,wall,car,divider,active,pause,resume+boost,fresh]= ",results," pos=",g.player.position)
 	quit(0 if not results.has(false) else 1)

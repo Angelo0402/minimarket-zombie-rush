@@ -128,10 +128,10 @@ func run()->void:
 	await tick(3)
 	checks["station_zone_engaged"]=g.get_meta("day_exterior_zone",0)==1 and g.get_node("DayExteriorLight").zone==1
 	await snap("01_sunrise_station")
-	var camera_action:Vector2=g.pause_panel.camera_button.get_global_rect().get_center()
+	var camera_action:Vector2=g.pause_panel.mic_button.get_global_rect().get_center()
 	touch(7,camera_action,true)
 	touch(7,camera_action,false)
-	checks["camera_toggle_keeps_zone"]=g.top_down and g.get_meta("day_exterior_zone",0)==1
+	checks["mic_tap_keeps_zone"]=not g.top_down and g.get_meta("day_exterior_zone",0)==1
 	checks["native_station_to_city"]=await route([Vector2(0,99.0),Vector2(0,108.7),Vector2(0,116.0)])
 	await tick(3)
 	checks["city_zone_engaged"]=g.get_meta("day_exterior_zone",0)==2 and g.get_node("DayExteriorLight").zone==2

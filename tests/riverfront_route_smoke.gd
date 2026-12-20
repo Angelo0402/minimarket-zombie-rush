@@ -140,10 +140,10 @@ func run()->void:
 	await tick(3)
 	checks["station_zone_engaged"]=g.get_meta("day_exterior_zone",0)==1 and g.get_node("DayExteriorLight").zone==1
 	await snap("01_sunrise_station")
-	var camera_action:Vector2=g.pause_panel.camera_button.get_global_rect().get_center()
+	var camera_action:Vector2=g.pause_panel.mic_button.get_global_rect().get_center()
 	touch(7,camera_action,true)
 	touch(7,camera_action,false)
-	checks["camera_toggle_keeps_zone"]=g.top_down and g.get_meta("day_exterior_zone",0)==1
+	checks["mic_tap_keeps_zone"]=not g.top_down and g.get_meta("day_exterior_zone",0)==1
 	checks["native_station_to_city"]=await route([Vector2(0,99.0),Vector2(0,108.7),Vector2(0,116.0)])
 	await tick(3)
 	checks["city_zone_engaged"]=g.get_meta("day_exterior_zone",0)==2 and g.get_node("DayExteriorLight").zone==2
@@ -161,11 +161,11 @@ func run()->void:
 	await snap("03_riverfront_shoulder")
 	touch(7,camera_action,true)
 	touch(7,camera_action,false)
-	checks["quay_camera_toggle"]=g.top_down and g.get_meta("day_exterior_zone",0)==4
-	checks["native_topdown_quay_return_leg"]=await route([Vector2(0,232),Vector2(-17.8,232),Vector2(-17.8,221),Vector2(-17.8,198),Vector2(-3.5,198)])
+	checks["quay_mic_tap_shoulder"]=not g.top_down and g.get_meta("day_exterior_zone",0)==4
+	checks["native_shoulder_quay_return_leg"]=await route([Vector2(0,232),Vector2(-17.8,232),Vector2(-17.8,221),Vector2(-17.8,198),Vector2(-3.5,198)])
 	checks["wayfinding_signs_present"]=motif_words().has("R4 RIVER TRANSIT") and motif_words().has("TO DOWNTOWN")
-	await snap("04_riverfront_top_down")
-	checks["native_topdown_return_to_downtown"]=await route([Vector2(0,195),Vector2(0,182)]) and g.get_meta("day_exterior_zone",0)==3
+	await snap("04_riverfront_shoulder2")
+	checks["native_shoulder_return_to_downtown"]=await route([Vector2(0,195),Vector2(0,182)]) and g.get_meta("day_exterior_zone",0)==3
 	checks["two_way_return_restores_night"]=await route([Vector2(0,116.0),Vector2(0,108.7),Vector2(0,99.0),Vector2(0,76.0),Vector2(0,65.8),Vector2(0,60.0)]) and g.get_meta("day_exterior_zone",0)==0
 	await tick(4)
 	checks["original_night_lighting_actually_restored"]=g.get_node("DayExteriorLight").zone==0
