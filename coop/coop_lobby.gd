@@ -53,11 +53,16 @@ func _ready() -> void:
 		from_menu = true
 		role = "host"
 		get_tree().remove_meta("coop_from_menu")
+	var look_cfg := ConfigFile.new()
+	if look_cfg.load("user://coop_look.cfg") == OK:
+		var saved_char := String(look_cfg.get_value("look", "character", my_character))
+		var saved_preset := int(look_cfg.get_value("look", "preset", my_preset))
+		if Presets.valid(saved_char, saved_preset):
+			my_character = saved_char
+			my_preset = saved_preset
 	session = Session.new(lobby_seconds, prep_seconds)
 	_build_room()
 	if role == "host":
-		my_character = "hero_a"
-		my_preset = 1
 		session.join(1, my_character, my_preset)
 		var peer := WebSocketMultiplayerPeer.new()
 		var err := peer.create_server(PORT)
@@ -67,8 +72,8 @@ func _ready() -> void:
 		multiplayer.multiplayer_peer = peer
 		multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	elif role == "client":
-		my_character = "hero_b"
-		my_preset = 2
+		if my_character == "hero_a":
+			my_character = "hero_b"
 		# Find Match (local proof): directory returns the open session;
 		# the player never types a code or IP.
 		var peer := WebSocketMultiplayerPeer.new()
@@ -157,6 +162,10 @@ func _cycle_look(character_step: int, preset_step: int) -> void:
 	var ci := Presets.CHARACTERS.find(my_character)
 	my_character = Presets.CHARACTERS[posmod(ci + character_step, Presets.CHARACTERS.size())]
 	my_preset = posmod(my_preset + preset_step, 5)
+	var cfg := ConfigFile.new()
+	cfg.set_value("look", "character", my_character)
+	cfg.set_value("look", "preset", my_preset)
+	cfg.save("user://coop_look.cfg")
 	if role == "host":
 		session.set_look(1, my_character, my_preset)
 		_broadcast()

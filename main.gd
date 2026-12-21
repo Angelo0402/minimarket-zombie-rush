@@ -294,6 +294,7 @@ func flinch(attacker:Vector3,amount:int)->void:
 	if not is_instance_valid(player):
 		return
 	flinch_count+=1
+	player.set_meta("flinch_until_ms",Time.get_ticks_msec()+460)
 	var body:Node3D=player.get_node_or_null("Body")
 	if body==null:
 		return
@@ -752,6 +753,14 @@ func character(actor: Node3D, zombie: bool, kind: String="walker") -> void:
 	var skin:=mat(Color("#85af4b") if zombie else Color("#f2af7d"))
 	var cloth:=mat(Color("#ea8c48") if kind=="runner" else Color("#8d435e") if kind=="brute" else Color("#76505d") if zombie else Color("#315bb4"))
 	var trousers:=mat(Color("#43364d") if zombie else Color("#263555"))
+	if not zombie:
+		# Lobby look persists into the match (same preset IDs, host-validated).
+		var cfg:=ConfigFile.new()
+		if cfg.load("user://coop_look.cfg")==OK:
+			var presets=preload("res://coop/character_presets.gd")
+			var data:Array=presets.preset_data(String(cfg.get_value("look","character","hero_a")),int(cfg.get_value("look","preset",0)))
+			cloth=mat(Color(data[1]))
+			trousers=mat(Color(data[2]))
 	var dark:=mat(Color("#292130"))
 	var red:=mat(Color("#e32937"))
 	var body:=Node3D.new()

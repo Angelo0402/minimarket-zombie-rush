@@ -32,17 +32,21 @@ func configure(target:Node3D)->void:
 	capture("Visual_Head","head")
 	for side:String in ["L","R"]:
 		capture("Visual_Leg_"+side,"pants")
-		capture("Visual_Leg_"+side,"shoes")
+		capture("Visual_Shin_"+side,"pants")
+		capture("Visual_Foot_"+side,"shoes")
 	apply(Profile.read())
 
 func capture(joint:String,slot:String)->void:
-	for g:Node in rig.get_node(joint).get_children():
+	var joint_node:Node=rig.get_node_or_null(joint)
+	if joint_node==null:
+		return
+	for g:Node in joint_node.get_children():
 		if not g is GeometryInstance3D or g.has_meta(OWNED) or g.has_meta("held_item"):
 			continue
 		if slot=="head" and not g is MultiMeshInstance3D:
 			continue
 		if slot in ["pants","shoes"]:
-			var shoe:bool=g is MultiMeshInstance3D or (g as GeometryInstance3D).position.y<-0.36
+			var shoe:bool=joint.begins_with("Visual_Foot") or (joint.begins_with("Visual_Leg") and (g is MultiMeshInstance3D or (g as GeometryInstance3D).position.y<-0.36))
 			if shoe!=(slot=="shoes"):
 				continue
 		if not g.has_meta(CLASSIC):
