@@ -1,3 +1,10 @@
+# Visual R07 | Hood and trim on the existing protagonist
+
+- Added a folded charcoal hood over the upper back and one muted orange woven tab. The hood follows the spine/neck skin, and the tab uses the existing cloth surface's vertex colors, with no emissive pass, lights or new material surface. The live mesh is 3,009 vertices (+238), still six surfaces and 16 weighted bones.
+- Native Title → Play → D1: the new hood geometry/weight and budget check passed with movement and the shoulder camera intact. Independent skin, articulation/aim/fire, shop outfit transitions and manual wardrobe checks passed. Local co-op logic smoke is not a phone-to-phone test. No camera, gameplay, other character or lobby changes.
+- Six Astra 6.2 assignments: silhouette, cloth geometry, material review, wardrobe, live hood test and integration QA. No rendered gameplay or Galaxy proof. Existing R06 visual capture still pending. Next: rig-quality audit and targeted fixes only where current joint coverage or deformation falls short, then continue with requested fabric/details.
+- Reproduce: `godot --headless --fixed-fps 60 --path . --script res://tests/v930_hero_hood_smoke.gd` with an isolated user profile. Fixed tick is not a performance measurement.
+
 # Visual R06 | Organic D1 hero, technical verification
 
 - Reconciled the old visual branch with the integrated protagonist. The donor ends at R05; the integrated branch already has the skinned 16-bone organic mesh. Kept it instead of overwriting it or changing the active wardrobe, lobby, camera or co-op.

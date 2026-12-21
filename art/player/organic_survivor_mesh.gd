@@ -1,7 +1,7 @@
 extends RefCounted
 ## Original survivor topology. Each closed profile is a sculpted garment or
 ## anatomy island; no engine primitives. Islands share one rest space and skin.
-const PALETTE := {"cloth":"#355361","pants":"#3a4650","skin":"#b88468","shoe":"#3b3436","glove":"#504144","hair":"#2c2426"}
+const PALETTE := {"cloth":"#343a43","pants":"#3a4650","skin":"#b88468","shoe":"#3b3436","glove":"#504144","hair":"#2c2426"}
 const SEGMENTS := 16
 
 static func build(rig:Skeleton3D, materials:Dictionary = {}) -> MeshInstance3D:
@@ -39,6 +39,10 @@ static func build(rig:Skeleton3D, materials:Dictionary = {}) -> MeshInstance3D:
 		# Legs use an unbroken pant surface across knee; shoe tongue overlaps cuff.
 		_loft(parts.pants,rig,[[.155,.083,.104,.007],[.203,.087,.111,.006],[.264,.096,.114,.019],[.300,.103,.122,.025],[.374,.098,.113,.008],[.425,.108,.124,-.005],[.480,.121,.133,.002],[.560,.132,.144,.012],[.641,.145,.146,.015],[.718,.138,.145,.013]],"Leg_"+side,"Shin_"+side,[1,1,.97,.89,.70,.49,.19,.03,0,0],s*.143)
 		_loft(parts.shoe,rig,[[.036,.102,.156,-.049],[.051,.108,.165,-.051],[.078,.110,.165,-.052],[.111,.102,.151,-.040],[.139,.093,.122,-.017],[.185,.089,.101,.005],[.211,.083,.097,.004]],"Foot_"+side,"Shin_"+side,[0,0,.02,.08,.16,.28,.41],s*.143)
+	# Folded hood tapers down the upper back; shoulder seam follows the spine.
+	_loft(parts.cloth,rig,[[1.005,.045,.020,.186],[1.052,.15,.042,.176],[1.107,.205,.064,.157],[1.165,.193,.075,.125],[1.207,.135,.072,.085],[1.210,.108,.050,.063]],"Spine","Neck",[0,0,0,0,.05,.08])
+	var tab_start:int=parts.cloth.p.size()
+	_loft(parts.cloth,rig,[[1.047,.014,.008,.217],[1.064,.019,.009,.219],[1.099,.018,.009,.223],[1.11,.014,.008,.221]],"Spine","Neck",[],.043)
 	var array_mesh := ArrayMesh.new()
 	for key in PALETTE:
 		var data:Dictionary = parts[key]
@@ -46,6 +50,13 @@ static func build(rig:Skeleton3D, materials:Dictionary = {}) -> MeshInstance3D:
 		arr.resize(Mesh.ARRAY_MAX)
 		for pair in [[Mesh.ARRAY_VERTEX,"p"],[Mesh.ARRAY_NORMAL,"n"],[Mesh.ARRAY_TEX_UV,"uv"],[Mesh.ARRAY_BONES,"b"],[Mesh.ARRAY_WEIGHTS,"w"],[Mesh.ARRAY_INDEX,"i"]]:
 			arr[pair[0]]=data[pair[1]]
+		if key=="cloth" and not materials.has(key):
+			var colors:=PackedColorArray()
+			colors.resize(data.p.size())
+			colors.fill(Color(PALETTE.cloth))
+			for i in range(tab_start,colors.size()):
+				colors[i]=Color("#ed8345")
+			arr[Mesh.ARRAY_COLOR]=colors
 		array_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arr)
 		var surface := array_mesh.get_surface_count()-1
 		array_mesh.surface_set_name(surface,key)
@@ -53,6 +64,10 @@ static func build(rig:Skeleton3D, materials:Dictionary = {}) -> MeshInstance3D:
 		if not mat:
 			var generated := StandardMaterial3D.new()
 			generated.albedo_color=Color(PALETTE[key])
+			if key=="cloth":
+				generated.albedo_color=Color.WHITE
+				generated.vertex_color_use_as_albedo=true
+				generated.vertex_color_is_srgb=true
 			generated.roughness=.84
 			mat=generated
 		array_mesh.surface_set_material(surface,mat)
