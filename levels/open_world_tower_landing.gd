@@ -1,5 +1,6 @@
 extends RefCounted
 ## Isolated second-floor landing; only reveal its geometry while upstairs.
+const Hatch:=preload("res://levels/open_world_arcade_hatch.gd")
 const ORIGIN:=Vector3(59.5,0,84.5)
 const VIEW_WALLS:Array[AABB]=[
 	AABB(Vector3(54.96,0,74),Vector3(.12,3.2,21)),
@@ -16,7 +17,7 @@ static func build(g:Node3D)->Node3D:
 	g.add_child(root)
 	var palette:=["#272433","#48445b","#442958","#181927","#35ccda","#fa5893","#9b8d88"]
 	var b:=[[],[],[],[],[],[],[]]
-	add(b,0,0,-0.1,0,9,.2,21)
+	add_floor(b)
 	add(b,1,0,3.3,0,9,.16,21)
 	for d in [-1.,1.]:
 		add(b,2,d*4.48,1.6,0,.12,3.2,21)
@@ -74,7 +75,24 @@ static func build(g:Node3D)->Node3D:
 		mesh.multimesh=mm
 		mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(mesh)
+	Hatch.build(root)
 	return root
+
+static func add_floor(b:Array)->void:
+	# Split only the visible floor. The landing still owns continuous movement bounds.
+	var center:=Hatch.LOCAL_CENTER
+	var half:=Hatch.CUTOUT_SIZE*.5
+	var left:=center.x-half.x
+	var right:=center.x+half.x
+	var near:=center.z-half.y
+	var far:=center.z+half.y
+	floor_rect(b,-4.5,left,-10.5,10.5)
+	floor_rect(b,right,4.5,-10.5,10.5)
+	floor_rect(b,left,right,-10.5,near)
+	floor_rect(b,left,right,far,10.5)
+
+static func floor_rect(b:Array,x0:float,x1:float,z0:float,z1:float)->void:
+	add(b,0,(x0+x1)*.5,-.1,(z0+z1)*.5,x1-x0,.2,z1-z0)
 
 static func add(b:Array,i:int,x:float,y:float,z:float,w:float,h:float,d:float)->void:
 	b[i].append(Transform3D(Basis.from_scale(Vector3(w,h,d)),Vector3(x,y,z)))
