@@ -33,43 +33,63 @@ static func animate(z: Node3D, kind: String, stride: float, progress: float, rec
 	var phase:=sin(p)
 	var run:=kind=="runner"
 	var brute:=kind=="brute"
+	# Round photo silhouette swings wider than the old blocky rig: while
+	# entering
+	# through door/window, tuck arms/sway/twist so the art fits the real
+	# opening instead of clipping pier/glass or being held by the wall
+	# guard. Pose only; root, speed and entry route are unchanged.
+	var entry_kind:=String(z.get_meta("entering_kind",""))
+	var tuck:=progress<0.0 and (entry_kind=="window" or entry_kind=="door")
 	var arm_base: float=-0.56 if run else -0.32 if brute else -0.96
 	var arm_amp: float=0.80 if run else 0.30 if brute else 0.28
 	var leg_amp: float=0.85 if run else 0.39 if brute else 0.50
+	if tuck:
+		arm_amp*=0.35
+		leg_amp*=0.45
 	var leg:=phase*stride*leg_amp
 	var left:=arm_base+phase*stride*arm_amp
 	var right:=arm_base-phase*stride*arm_amp
 	var tilt:=stride*(0.24 if run else 0.09 if brute else 0.13)
 	var sway:=phase*stride*(0.075 if run else 0.10 if brute else 0.17)
 	var twist:=phase*stride*(0.12 if run else 0.21 if brute else 0.11)
+	if tuck:
+		sway*=0.35
+		twist*=0.35
 	var rise:=absf(phase)*stride*(0.13 if run else 0.07 if brute else 0.045)+sin(p*0.22)*0.018
 	var lean:=0.0
 	if progress>=0.0:
 		var spans:=attack_shape(kind)
 		var wind:=smoothstep(0.0,spans.x,progress)
-		var strike:=smoothstep(spans.x,spans.x+spans.y,progress)
+		# Contact tick sits at 65% of the active span for every kind
+		# (117/180, 91/140, 104/160 ms): the visual strike completes
+		# there, so hands actually meet the player when damage lands
+		# instead of arriving ~0.35 of the swing late.
+		var strike:=smoothstep(spans.x,spans.x+spans.y*0.65,progress)
 		var recover:=smoothstep(spans.x+spans.y,spans.x+spans.y+spans.z,progress)
 		leg*=0.15
 		sway*=0.22
 		if brute:
 			# Both hands go up, hold over the head, then hammer down.
-			left=lerpf(lerpf(-0.38,-2.87,wind),-0.70,strike)
-			right=lerpf(lerpf(-0.30,-2.67,wind),-0.58,strike)
+			# Brute hands fell ~0.35 m short of the player at the contact
+			# tick (damage on a visible air swing); the strike now lunges
+			# forward so hands meet the player. Timing/damage unchanged.
+			left=lerpf(lerpf(-0.38,-2.87,wind),-1.05,strike)
+			right=lerpf(lerpf(-0.30,-2.67,wind),-0.95,strike)
 			tilt=lerpf(-0.28*wind,0.52,strike)*(1.0-recover)
 			rise=0.13*wind*(1.0-strike)
-			lean=0.21*strike*(1.0-recover)
+			lean=0.68*strike*(1.0-recover)
 		elif run:
 			left=lerpf(0.85*wind,-1.50,strike)
 			right=lerpf(-0.12,-1.62,strike)
 			tilt=0.47*strike*(1.0-recover)-0.12*wind*(1.0-strike)
-			lean=0.27*strike*(1.0-recover)
+			lean=0.33*strike*(1.0-recover)
 			leg=0.31*wind*(1.0-recover)
 		else:
 			left=-0.80-0.34*wind
 			right=lerpf(0.24*wind,-1.77,strike)
 			tilt=0.25*strike*(1.0-recover)
 			twist=0.26*(wind-strike)
-			lean=0.12*strike*(1.0-recover)
+			lean=0.19*strike*(1.0-recover)
 		left=lerpf(left,arm_base,recover)
 		right=lerpf(right,arm_base,recover)
 	var blend:=minf(1.0,dt*(19.0 if progress>=0.0 else 13.0))
@@ -92,10 +112,16 @@ static func animate(z: Node3D, kind: String, stride: float, progress: float, rec
 	head.rotation=head.rotation.lerp(Vector3(-tilt*0.59+back*0.43+direction.y*hit_follow*0.47,sin(p*0.49)*0.17+side*1.05,-sway*0.37-side*0.48-direction.x*hit_follow*0.39),blend)
 	arm_l.rotation.x=lerpf(arm_l.rotation.x,left+recoil*0.78-side*0.80,blend)
 	arm_r.rotation.x=lerpf(arm_r.rotation.x,right+recoil*0.78+side*0.80,blend)
-	arm_l.rotation.z=lerpf(arm_l.rotation.z,-0.22 if brute else -0.10,blend)
-	arm_r.rotation.z=lerpf(arm_r.rotation.z,0.22 if brute else 0.10,blend)
-	leg_l.rotation.x=lerpf(leg_l.rotation.x,leg,blend)
-	leg_r.rotation.x=lerpf(leg_r.rotation.x,-leg,blend)
+	arm_l.rotation.z=lerpf(arm_l.rotation.z,-0.03 if tuck else -0.22 if brute else -0.10,blend)
+	arm_r.rotation.z=lerpf(arm_r.rotation.z,0.03 if tuck else 0.22 if brute else 0.10,blend)
+	if tuck and entry_kind=="window":
+		# Climb tuck: thighs raised, knees folded (shin loop below) so
+		# feet clear the 0.77 sill instead of dragging through it.
+		leg_l.rotation.x=lerpf(leg_l.rotation.x,-0.62+leg,blend)
+		leg_r.rotation.x=lerpf(leg_r.rotation.x,-0.62-leg,blend)
+	else:
+		leg_l.rotation.x=lerpf(leg_l.rotation.x,leg,blend)
+		leg_r.rotation.x=lerpf(leg_r.rotation.x,-leg,blend)
 	# Knee/elbow/ankle follow-through from the skeleton pose.
 	for sfx in ["L","R"]:
 		var ph:=p if sfx=="L" else p+PI
@@ -103,6 +129,7 @@ static func animate(z: Node3D, kind: String, stride: float, progress: float, rec
 		if shin:
 			var knee:=maxf(0.0,-cos(ph))*stride*(1.0 if run else 0.55 if brute else 0.68)
 			if progress>=0.0: knee*=0.25
+			if tuck and entry_kind=="window": knee=maxf(knee,1.15)
 			shin.rotation.x=lerpf(shin.rotation.x,knee,blend)
 		var foot:Node3D=z.get_node_or_null("Leg"+sfx+"/Shin"+sfx+"/Foot"+sfx)
 		if foot:

@@ -2373,9 +2373,11 @@ func process_wave(dt: float) -> void:
 				var pace:=lerpf(0.45,1.0,done) if entry_kind=="door" else 0.8 if entry_kind=="window" else 0.75 if entry_kind=="ground" else 1.0
 				var step:=float(actor.get_meta("speed"))*pace*dt
 				var done_next:=1.0-clampf(maxf(to.length()-step,0.0)/total,0.0,1.0)
-				# Climb plateau clears the 0.77 sill with feet until past it
-				# on both sides, head under the 2.19 header.
-				var next_y:=pow(sin(done_next*PI),0.55)*0.85 if entry_kind=="window" else 0.0
+				# Climb plateau clears the 0.77 sill with tucked feet until
+				# past it on both sides, head under the 2.19 header. Peak
+				# 0.95 (was 0.85): round-silhouette feet dragged ~0.06 into
+				# the sill and the wall guard held/teleported the art.
+				var next_y:=pow(sin(done_next*PI),0.55)*0.95 if entry_kind=="window" else 0.0
 				entry_move(actor,heading,step,next_y,dt)
 				if entry_kind=="window":
 					actor.rotation.x=sin(done*PI)*0.35
@@ -2394,7 +2396,12 @@ func process_wave(dt: float) -> void:
 		actor.rotation.x=0.0
 		var kind: String=actor.get_meta("kind")
 		var is_roof_boss:bool=actor.get_meta("roof_boss",false)
-		var reach:=RooftopBoss.TRIGGER_REACH if is_roof_boss else 1.25 if kind=="brute" else 0.88 if kind=="runner" else 0.80
+		# Reach matches the round silhouette's real hand extension at the
+		# contact tick (walker ~0.76 m, runner ~0.78 m, brute ~1.08 m from
+		# root, measured): contact distance reach+0.26 puts the hand on
+		# the player torso instead of damaging through visible air.
+		# Brute stays the longest reach; boss unchanged.
+		var reach:=RooftopBoss.TRIGGER_REACH if is_roof_boss else 1.12 if kind=="brute" else 0.82 if kind=="runner" else 0.74
 		var cooldown:=maxf(0.0,float(actor.get_meta("swing"))-dt)
 		actor.set_meta("swing",cooldown)
 		var to_player:=player.position-actor.position
