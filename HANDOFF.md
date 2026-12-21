@@ -1,3 +1,9 @@
+# v930 animation 1/5 | T-pose authoring rig
+
+- Added editor/QA helpers to build an independent T-rest skeleton and rebind the actual D1 hero's weighted mesh to that rest. Both shoulder–elbow–wrist chains are horizontal. This is an authoring tool, not a new runtime animation or a swap of the player's playable rig.
+- Reproduce from Godot 4.8: `godot --headless --path . --fixed-fps 60 --script res://tests/v930_hero_t_bind_smoke.gd`. It loads the real hero via Title → D1, verifies all 16 inverse binds, preserved weights, 2,771 finite vertices (646 reformatted in the T geometry) and the untouched live skeleton. Articulation and muzzle pass. The existing appearance route failed once and passed three repeat runs; no outfit code changed in this commit.
+- Six Astra 6.2 assignments: T skeleton, skin rebake, native T proof, binding math, live regressions and visual/locomotion review. No visual deformation check, gameplay GIF, Galaxy test or APK.
+
 # v930 animation 1/5 | Articulated gameplay hero (first integrated step)
 
 - The solo D1 player has a 16-bone rig including neck, elbows, wrists, knees and feet. Outside in the default outfit it drives an original smooth-weighted courier mesh. The existing shop/day/manual outfits retain their own art and visibility; the shell hides over them. The right-hand mount retains the weapon, camera and movement root. Lobby and co-op content untouched.
