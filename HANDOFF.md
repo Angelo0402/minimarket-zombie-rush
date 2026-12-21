@@ -468,3 +468,4 @@ Pinned Dot 02e55d5 and Muse d102f9c. Dot owns HUD and visual hierarchy; Muse sys
 - Rama `muse/integracion-lobby-presets-prueba`, sin main/APK. Banner ya no repite ROUND bajo la pill (solo cue especial RUNNERS/BRUTE), START compacto 92x42 translucido, hint inferior con outline.
 - Tests PASS: hud_no_duplicate_smoke, hud_layout_smoke, visual2_interior_capture. visual2_photo_interior_guard: HUD PASS, perf_nodes/meshes FAIL preexistente (1982/1424 vs techos 1950/1380).
 - GIF gameplay real: `minimarket-hud-sin-duplicado-PRUEBA.gif`. Galaxy FPS y 2 telefonos sin probar.
+- Ronda 2 HUD: GRENADE/DASH/WEAPON translucidos 0.85, fuente menor. Tests hud_no_duplicate + hud_layout + visual2_interior_capture PASS. GIF `minimarket-hud-botones-ligeros-PRUEBA.gif`.

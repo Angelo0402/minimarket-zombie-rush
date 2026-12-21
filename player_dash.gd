@@ -21,7 +21,8 @@ func build(ui:Control)->void:
 	# Play input is captured before generic move/aim ownership. Disable Godot
 	# button dispatch here so touch-emulated mouse never dashes or fires twice.
 	button.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	button.add_theme_font_size_override("font_size",19)
+	button.add_theme_font_size_override("font_size",18)
+	button.modulate.a=0.85
 	ui.add_child(button)
 	button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	button.offset_left=-372

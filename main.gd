@@ -1119,7 +1119,8 @@ func build_ui() -> void:
 	get_tree().process_frame.connect(controls.queue_redraw)
 	switch_button=Button.new()
 	switch_button.text="WEAPON"
-	switch_button.add_theme_font_size_override("font_size",21)
+	switch_button.add_theme_font_size_override("font_size",19)
+	switch_button.modulate.a=0.85
 	switch_button.anchor_left=1.0
 	switch_button.anchor_right=1.0
 	switch_button.anchor_top=1.0
@@ -1133,7 +1134,8 @@ func build_ui() -> void:
 	switch_button.hide()
 	throw_button=Button.new()
 	throw_button.text="GRENADE  2"
-	throw_button.add_theme_font_size_override("font_size",20)
+	throw_button.add_theme_font_size_override("font_size",19)
+	throw_button.modulate.a=0.85
 	ui.add_child(throw_button)
 	throw_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	throw_button.offset_left=-379
