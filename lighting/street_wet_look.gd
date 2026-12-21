@@ -2,6 +2,25 @@ extends RefCounted
 
 const WET_ASPHALT := preload("res://lighting/wet_lane.gdshader")
 const NIGHT_SKY := preload("res://lighting/street_night_sky.gdshader")
+const RAIN := preload("res://lighting/night_district_rain.gdshader")
+const RAIN_COUNT := 240
+const OPEN_AT := Vector3(-3.9, 1.92, 9.38) # mounted on left window glass, cosmetic only
+
+## Cheap ticker: rain clock + neon breathing. No lights, no shadows, no collision.
+class Ticker:
+	extends Node3D
+	var rain_material: ShaderMaterial
+	var neon_materials: Array[StandardMaterial3D] = []
+	var clock := 0.0
+	func _process(delta: float) -> void:
+		clock = fmod(clock + delta, 10000.0)
+		if rain_material:
+			rain_material.set_shader_parameter("rain_clock", clock)
+		# Subtle mains hum, never a strobe: +-8% around base emission.
+		var hum := 1.0 + 0.08 * sin(clock * 7.3) + 0.04 * sin(clock * 23.7)
+		for m in neon_materials:
+			m.emission_energy_multiplier = float(m.get_meta("base_energy")) * hum
+
 
 # Apply only to wave-mode Minimarket Street; does not contribute map colliders.
 static func apply(level: Node3D, world: WorldEnvironment) -> void:
@@ -46,6 +65,8 @@ static func apply(level: Node3D, world: WorldEnvironment) -> void:
 	material.shader = WET_ASPHALT
 	ground.material_override = material
 	look.add_child(ground)
+	_open_neon(look)
+	_rain(look)
 
 static func _lamp(parent: Node3D, pos: Vector3, color: Color, energy: float, range_: float, attenuation: float) -> void:
 	var lamp := OmniLight3D.new()
@@ -68,3 +89,101 @@ static func _road_pool(parent: Node3D, x: float) -> void:
 	pool.spot_angle_attenuation = 1.30
 	parent.add_child(pool)
 	pool.look_at(pool.global_position + Vector3(0.0, -3.38, 1.15), Vector3.BACK)
+
+static func _neon(parent: Node3D, pos: Vector3, size: Vector3, color: Color, energy: float, ticker: Ticker) -> void:
+	var tube := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	tube.mesh = mesh
+	tube.position = pos
+	tube.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = color
+	m.emission_enabled = true
+	m.emission = color
+	m.emission_energy_multiplier = energy
+	m.set_meta("base_energy", energy)
+	tube.material_override = m
+	parent.add_child(tube)
+	ticker.neon_materials.append(m)
+
+static func _open_neon(look: Node3D) -> void:
+	# Photo target: cyan OPEN + orange underline in the window, wet street below.
+	# Mounted plate + hangers on the existing glass; no wall/door/collision change,
+	# no floating letters (sign hardware touches the window frame).
+	var ticker := Ticker.new()
+	ticker.name = "NightArteTicker"
+	look.add_child(ticker)
+	var sign := Node3D.new()
+	sign.name = "OpenNeon"
+	sign.position = OPEN_AT
+	look.add_child(sign)
+	var plate := MeshInstance3D.new()
+	var plate_mesh := BoxMesh.new()
+	plate_mesh.size = Vector3(1.52, 0.56, 0.035)
+	plate.mesh = plate_mesh
+	plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var plate_mat := StandardMaterial3D.new()
+	plate_mat.albedo_color = Color(0.03, 0.06, 0.10, 0.82)
+	plate_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	plate_mat.roughness = 0.35
+	plate.material_override = plate_mat
+	sign.add_child(plate)
+	# Hangers up to the window top frame (y 2.21 world).
+	for x in [-0.58, 0.58]:
+		_neon(sign, Vector3(x, 0.36, -0.01), Vector3(0.022, 0.20, 0.022), Color("#1c2733"), 0.0, ticker)
+	var cyan := Color("#37e6ff")
+	var orange := Color("#ff8a2a")
+	# Cyan border tube + orange underline tube.
+	_neon(sign, Vector3(0, 0.255, 0.03), Vector3(1.44, 0.035, 0.035), cyan, 2.4, ticker)
+	_neon(sign, Vector3(0, -0.255, 0.03), Vector3(1.44, 0.035, 0.035), orange, 2.4, ticker)
+	for x in [-0.72, 0.72]:
+		_neon(sign, Vector3(x, 0, 0.03), Vector3(0.035, 0.51, 0.035), cyan, 2.4, ticker)
+	var label := Label3D.new()
+	label.text = "OPEN"
+	label.position = Vector3(0, 0.015, 0.045)
+	label.font_size = 96
+	label.pixel_size = 0.0038
+	label.modulate = Color("#bffcff")
+	label.outline_size = 10
+	label.outline_modulate = Color("#0aa8c8")
+	label.shaded = false
+	label.no_depth_test = false
+	sign.add_child(label)
+	# Orange neon strip along the facade band above both windows (photo horizon line).
+	_neon(look, Vector3(0, 2.66, 9.20), Vector3(12.4, 0.045, 0.045), orange, 1.9, ticker)
+	_neon(look, Vector3(0, 2.76, 9.20), Vector3(12.4, 0.028, 0.028), cyan, 1.5, ticker)
+	look.set_meta("ticker", ticker)
+
+static func _rain(look: Node3D) -> void:
+	# One MultiMesh draw, shader-animated (same proven shader as Night District).
+	# Field is fixed over the street in front of the shop; no per-frame CPU work
+	# beyond one uniform. 240 thin quads, no shadows: 60fps-safe on mobile.
+	var ribbon := QuadMesh.new()
+	ribbon.size = Vector2(0.030, 0.68)
+	var set := MultiMesh.new()
+	set.transform_format = MultiMesh.TRANSFORM_3D
+	set.use_custom_data = true
+	set.mesh = ribbon
+	set.instance_count = RAIN_COUNT
+	set.custom_aabb = AABB(Vector3(-16.0, -0.4, 2.0), Vector3(32.0, 11.0, 32.0))
+	var random := RandomNumberGenerator.new()
+	random.seed = 20261220
+	var slant := Basis.from_euler(Vector3(-0.58, 0.22, -0.28))
+	for i in RAIN_COUNT:
+		var p := Vector3(random.randf_range(-14.0, 14.0), 0.0, random.randf_range(-14.0, 14.0))
+		set.set_instance_transform(i, Transform3D(slant, p))
+		set.set_instance_custom_data(i, Color(random.randf(), random.randf(), random.randf_range(0.45, 0.95), 1.0))
+	var display := MultiMeshInstance3D.new()
+	display.name = "StreetRain"
+	display.multimesh = set
+	display.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var material := ShaderMaterial.new()
+	material.shader = RAIN
+	material.set_shader_parameter("field_center", Vector2(0.0, 15.5))
+	display.material_override = material
+	look.add_child(display)
+	var ticker: Ticker = look.get_meta("ticker")
+	if ticker:
+		ticker.rain_material = material

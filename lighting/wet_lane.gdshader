@@ -40,6 +40,12 @@ void fragment() {
     cyan+=glow_at(world_pos,eye,vec3(-1.46,-1.64,9.43),vec2(0.28,1.51));
     cyan+=glow_at(world_pos,eye,vec3(1.46,-1.64,9.43),vec2(0.28,1.51));
     float amber=glow_at(world_pos,eye,vec3(-9.75,-3.27,9.55),vec2(2.5,0.60));
+    // Mirrored OPEN neon in the left window (cyan letters, orange underline)
+    // and the facade neon strip: same cheap analytic reflection, no probe/SSR.
+    cyan+=glow_at(world_pos,eye,vec3(-3.9,-1.92,9.38),vec2(0.85,0.30))*1.15;
+    amber+=glow_at(world_pos,eye,vec3(-3.9,-1.66,9.38),vec2(0.85,0.10))*1.15;
+    amber+=glow_at(world_pos,eye,vec3(0.0,-2.66,9.20),vec2(6.2,0.10))*0.55;
+    cyan+=glow_at(world_pos,eye,vec3(0.0,-2.76,9.20),vec2(6.2,0.08))*0.40;
     float warm_posts=post_reflect(world_pos,eye,vec3(-5.43,-3.58,12.50));
     warm_posts+=post_reflect(world_pos,eye,vec3(5.43,-3.58,12.50));
     amber+=glow_at(world_pos,eye,vec3(12.45,-2.55,11.43),vec2(1.48,0.31));
@@ -51,5 +57,5 @@ void fragment() {
     float far_fade=1.-smoothstep(17.0,28.0,length(world_pos-org));
     vec3 palette=vec3(0.02,0.66,0.91)*cyan + vec3(1.0,0.40,0.10)*amber;
     ALBEDO=palette/max(0.002,weight);
-    ALPHA=clamp(weight*wet*far_fade*0.79,0.0,0.75);
+    ALPHA=clamp(weight*wet*far_fade*0.86,0.0,0.82);
 }
