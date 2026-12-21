@@ -1,3 +1,9 @@
+# Open world checkpoint | North Street local enemy entries
+
+- North Street wave openers and reinforcements share the same safe-entry queue. It picks an unoccupied road site 6–24 m away; an upright spawn must be out of frame, otherwise it starts below the street and climbs out. When no site is safe it waits without consuming the queue. North actors don't use the minimarket window route.
+- Native Title → Play checks passed for hidden local entry, forced visible ground emergence and recovery, queue retention/resumption and round openers. Three runs passed. Prior north crossing and enemy pursuit, endless, market window vault and ground emergence also passed. Other sectors, legacy campaign and co-op unchanged. No footage or device proof.
+- Six Astra 6.2 lanes: selector, live test, regressions, queue safety, budget and Night District HUD preparation. Next: adapt the Night District appearance without duplicating input or gameplay state; then extend the physically connected map.
+
 # Open world checkpoint | North Street
 
 - A contiguous, playable northern street adds ~49 m beyond the existing plaza without a scene transition or wave gate. Six detailed building fronts, sidewalks, two crosswalks, eight emissive street fixtures and a distant skyline. Building interiors and the future five-floor tower are not included. This is a first increment, not the giant city or the empty-world prototype.

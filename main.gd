@@ -718,6 +718,7 @@ func rarity_damage()->int:
 
 const MarketBlock=preload("res://levels/market_block_expansion.gd")
 const OpenWorldNorth=preload("res://levels/open_world_north.gd")
+const NorthSpawn=preload("res://levels/open_world_north_spawn.gd")
 const DayExteriors=preload("res://levels/day_exteriors.gd")
 # A chapter is selected by travel, never inferred from the player's coordinates.
 # The return ticket retains the existing night encounter instead of restarting D1.
@@ -2048,6 +2049,12 @@ func start_wave() -> void:
 	horde_delay=HORDE_PACKET_DELAY+0.6
 	var sites:Array[Vector3]=[Vector3(-3.8,0,11.1),Vector3(3.7,0,12.4),Vector3(0.1,0,12.7)]
 	var alternate:Array[Vector3]=[Vector3(-4.5,0,17.4),Vector3(4.6,0,17.4),Vector3(0,0,18.3)]
+	# The same safe-entry selection owns openers and reinforcements in North Street.
+	if is_open_world_run() and player.position.z>=64.5:
+		for i in range(lineup.size()-1,-1,-1):
+			wave_queue.push_front(lineup[i])
+		horde_delay=0.35
+		lineup=[]
 	for i in range(lineup.size()):
 		var where:=sites[i]
 		if where.distance_to(player.position)<3.2:
@@ -2068,7 +2075,8 @@ func start_wave() -> void:
 func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false,force_ground:=false)->void:
 	var actor:=Node3D.new()
 	add_child(actor)
-	var route: bool = not is_roof_boss and is_instance_valid(d1_boarded_entry) and d1_boarded_entry.can_route(kind)
+	var north_site:=is_open_world_run() and where.z>=64.5
+	var route: bool = not north_site and not is_roof_boss and is_instance_valid(d1_boarded_entry) and d1_boarded_entry.can_route(kind)
 	actor.position=D1BoardedEntry.START if route else where
 	actor.scale=Vector3.ONE*(RooftopBoss.SCALE if is_roof_boss else 1.54 if kind=="brute" else 0.91 if kind=="runner" else 1.0)
 	if is_roof_boss:
@@ -2096,6 +2104,8 @@ func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false,force_
 	horde_spawned+=1
 	if route:
 		d1_boarded_entry.assign_route(actor)
+	elif north_site and force_ground:
+		GroundEmergence.begin(actor)
 	elif district == 1 and wave_mode and not night_district and not is_roof_boss and kind == "walker" and ((ground_routed_wave != wave and where.z >= 11.85 and where.z <= 19.0) or (force_ground and d1_ground_site(where))):
 		ground_routed_wave = wave
 		GroundEmergence.begin(actor)
@@ -2163,6 +2173,17 @@ func update_horde(dt:float)->void:
 	if horde_delay>0 or wave_actors.size()>=HORDE_CAP:
 		return
 	var kind:String=wave_queue[0]
+	if is_open_world_run() and player.position.z>=64.5:
+		var entry:=NorthSpawn.select(self)
+		var site:Vector3=entry.site
+		if not site.is_finite():
+			horde_delay=0.35
+			return
+		horde_seen_waits=0
+		spawn_wave_actor(kind,site,horde_spawned%3,false,entry.ground)
+		wave_queue.pop_front()
+		horde_delay=HORDE_PACKET_DELAY
+		return
 	var formation:=preload("res://levels/street_swarm.gd")
 	var preferred:=formation.preferred_site(self,kind)
 	var directed:=preferred.is_finite()
