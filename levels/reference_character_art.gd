@@ -1,7 +1,7 @@
 extends RefCounted
 ## Decorative rounded parts mounted to existing joints. No driver or hitbox
-## changes. Night modelos arte PRUEBA: authored block coords/colors now render
-## as sphere/capsule/cylinder ellipsoids, never square slabs.
+## changes. Hero = humano2 builder below (photo identity, ~7 heads);
+## zombies keep their rounded builder. Never square slabs.
 
 static var palette:Dictionary={}
 static var unit:SphereMesh
@@ -35,39 +35,7 @@ static func apply(g:Node3D,rig:Skeleton3D,zombie:bool,kind:String)->void:
 	var head:Node3D=rig.get_node("Visual_Head")
 	var spine:Node3D=rig.get_node("Visual_Spine")
 	if not zombie:
-		# Rounded hair volume/highlights over the rounded base hair.
-		rounded_blocks(head,"player_hair_dark",[
-			[Vector3(0,0.32,0.02),Vector3(0.43,0.22,0.44),Color("#2b1c14")],
-			[Vector3(-0.185,0.16,0.08),Vector3(0.07,0.20,0.28),Color("#3a2a22")],
-			[Vector3(0.185,0.16,0.08),Vector3(0.07,0.20,0.28),Color("#3a2a22")],
-			[Vector3(0,0.18,-0.17),Vector3(0.38,0.20,0.14),Color("#2b1c14")]],"PlayerRounded_")
-		rounded_blocks(head,"player_hair_mid",[
-			[Vector3(-0.13,0.38,-0.08),Vector3(0.21,0.09,0.27),Color("#3a2417")],
-			[Vector3(0.04,0.40,0.02),Vector3(0.24,0.09,0.30),Color("#3a2417")],
-			[Vector3(0.16,0.35,-0.06),Vector3(0.16,0.14,0.23),Color("#4a3020")],
-			[Vector3(-0.04,0.43,-0.08),Vector3(0.20,0.07,0.23),Color("#563021")]],"PlayerRounded_")
-		# Hood roll + backpack straps over the base pack (foto Angelo),
-		# replacing the old square scarf. Player front is -Z, back is +Z.
-		rounded_blocks(spine,"player_hood_pack",[
-			[Vector3(0,1.18,0.17),Vector3(0.35,0.21,0.19),Color("#23262b")],
-			[Vector3(0,0.95,0.24),Vector3(0.38,0.50,0.20),Color("#202329")],
-			[Vector3(0,1.07,0.32),Vector3(0.31,0.27,0.09),Color("#2b2f36")],
-			[Vector3(0,0.78,0.33),Vector3(0.26,0.24,0.08),Color("#202329")],
-			[Vector3(-0.13,0.98,-0.16),Vector3(0.06,0.44,0.04),Color("#e8641e")],
-			[Vector3(0.13,0.98,-0.16),Vector3(0.06,0.44,0.04),Color("#e8641e")],
-			[Vector3(-0.08,0.86,0.37),Vector3(0.055,0.30,0.04),Color("#e8641e")],
-			[Vector3(0.08,0.86,0.37),Vector3(0.055,0.30,0.04),Color("#e8641e")]],"PlayerRounded_")
-		rounded_blocks(spine,"player_belt",[
-			[Vector3(0,0.665,0),Vector3(0.42,0.09,0.30),Color("#382923")],
-			[Vector3(0.17,0.66,-0.15),Vector3(0.12,0.17,0.07),Color("#724631")]],"PlayerRounded_")
-		for side in ["L","R"]:
-			var foot:Node3D=rig.get_node_or_null("Visual_Foot_"+side)
-			if foot==null: continue
-			rounded_blocks(foot,"player_shoe_"+side,[
-				[Vector3(0,0.02,-0.06),Vector3(0.20,0.15,0.38),Color("#724733")],
-				[Vector3(0,-0.055,-0.06),Vector3(0.21,0.06,0.40),Color("#382923")]],"PlayerRounded_")
-		var actor:=rig.get_parent()
-		actor.set_meta("modelos_arte_profile","player_human")
+		decorate_hero(g,rig)
 		return
 	decorate_zombie(g,rig,kind)
 
@@ -346,6 +314,223 @@ static func decorate_rounded_zombie(g:Node3D,rig:Skeleton3D,kind:String)->void:
 	actor.set_meta("visual2_profile",kind)
 	actor.set_meta("visual2_cloth_color",cloth)
 	actor.set_meta("visual2_rounded_parts",total_parts)
+
+## Hero builder (Angelo photo 2026-12-20, humano2 arte PRUEBA).
+## Same model in match wherever apply() runs: ~7-head human proportions
+## (top ~1.79 unscaled, head ~0.27), black tapered hoodie, backpack with
+## orange straps, tight fade, human shoulders/arms in two-hand aim pose.
+## No BoxMesh, no slabs, no giant sphere: capsule/cylinder/sphere parts
+## only, batched per joint. Base rig meshes are hidden (drivers, bones,
+## held items and hit logic untouched). Preset colors sigue: skin, hair,
+## pants, shoes and shirt accent come from the saved lobby preset; the
+## hoodie/pack/orange straps are the photo identity for every preset.
+## Face parts are MeshInstance3D (not MultiMesh) so day/shop caps and
+## wardrobe head styles replace only the fade batch, never the face.
+## Pivot assumption (db79a51 rig): Visual_Head y=1.30, Visual_Arm y=0.92,
+## front=-Z, back=+Z. If a seat moves those pivots, retune offsets here.
+static func hero_hex(c:Color)->String:
+	return "#"+c.to_html(false)
+
+static func hero_node(g:Node3D,joint:Node3D,shape:String,pos:Vector3,size:Vector3,hex:String,rot:=Vector3.ZERO)->MeshInstance3D:
+	var node:=MeshInstance3D.new()
+	node.name="HeroFace_"+shape
+	node.mesh=rounded_mesh(shape)
+	node.position=pos
+	node.scale=size
+	node.rotation=rot
+	node.material_override=mat(g,hex)
+	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	joint.add_child(node)
+	return node
+
+static func decorate_hero(g:Node3D,rig:Skeleton3D)->void:
+	var actor:=rig.get_parent()
+	# Hide the chibi/blue base meshes; keep held items and drivers.
+	for mount in rig.get_children():
+		if mount is BoneAttachment3D:
+			for child in mount.get_children():
+				if child is MeshInstance3D and not child.has_meta("held_item"):
+					child.hide()
+	# Preset colors sigue (lobby look saved by host-validated IDs).
+	var character:=String(actor.get_meta("look_character","hero_a"))
+	var preset:=int(actor.get_meta("look_preset",0))
+	var data:Array=preload("res://coop/character_presets.gd").preset_data(character,preset)
+	var accent:String=data[1]
+	var pants:String=data[2]
+	var shoes:String=data[3]
+	var hair:String=data[4]
+	var skin:String=data[5]
+	if not actor.has_meta("look_character"):
+		# No saved look: photo defaults, not the blue clerk shirt.
+		pants="#23262b"; shoes="#1c1e22"; hair="#14100c"; skin="#c98a5e"
+	var skin_dark:=hero_hex(Color(skin).darkened(0.18))
+	var skin_light:=hero_hex(Color(skin).lightened(0.10))
+	var hair_light:=hero_hex(Color(hair).lightened(0.28))
+	var hair_mid:=hero_hex(Color(hair).lerp(Color(skin),0.30))
+	var fade_low:=hero_hex(Color(hair).lerp(Color(skin),0.58))
+	var pants_dark:=hero_hex(Color(pants).darkened(0.25))
+	var shoes_dark:=hero_hex(Color(shoes).darkened(0.30))
+	var hoodie:="#17191d"
+	var hoodie_light:="#23262c"
+	var hoodie_dark:="#0f1114"
+	var pack:="#202329"
+	var pack_light:="#2c3038"
+	var orange:="#e8641e"
+	var key:="hero2/"+character+"/"+str(preset)+("" if actor.has_meta("look_character") else "/default")
+	var total:=0
+	# --- Head/face: small human skull, jaw, chin, ears, nose, eyes ---
+	var head:Node3D=rig.get_node("Visual_Head")
+	var face:Array=[
+		["sphere",Vector3(0,0.335,0),Vector3(0.19,0.23,0.21),skin,Vector3.ZERO],
+		["sphere",Vector3(0,0.27,-0.012),Vector3(0.16,0.14,0.18),skin,Vector3.ZERO],
+		["sphere",Vector3(0,0.205,-0.035),Vector3(0.11,0.075,0.12),skin,Vector3.ZERO],
+		["sphere",Vector3(-0.062,0.275,-0.07),Vector3(0.075,0.085,0.075),skin_light,Vector3.ZERO],
+		["sphere",Vector3(0.062,0.275,-0.07),Vector3(0.075,0.085,0.075),skin_light,Vector3.ZERO],
+		["sphere",Vector3(-0.098,0.315,0.005),Vector3(0.035,0.075,0.055),skin_dark,Vector3.ZERO],
+		["sphere",Vector3(0.098,0.315,0.005),Vector3(0.035,0.075,0.055),skin_dark,Vector3.ZERO],
+		["capsule",Vector3(0,0.30,-0.105),Vector3(0.04,0.075,0.045),skin_dark,Vector3(0.25,0,0)],
+		["sphere",Vector3(-0.043,0.345,-0.098),Vector3(0.042,0.028,0.025),"#f6f2ea",Vector3.ZERO],
+		["sphere",Vector3(0.043,0.345,-0.098),Vector3(0.042,0.028,0.025),"#f6f2ea",Vector3.ZERO],
+		["sphere",Vector3(-0.043,0.345,-0.112),Vector3(0.02,0.024,0.015),"#191b1f",Vector3.ZERO],
+		["sphere",Vector3(0.043,0.345,-0.112),Vector3(0.02,0.024,0.015),"#191b1f",Vector3.ZERO],
+		["capsule",Vector3(-0.045,0.378,-0.10),Vector3(0.055,0.016,0.02),hair,Vector3(0,0,1.45)],
+		["capsule",Vector3(0.045,0.378,-0.10),Vector3(0.055,0.016,0.02),hair,Vector3(0,0,1.69)],
+		["capsule",Vector3(0,0.235,-0.095),Vector3(0.055,0.016,0.02),"#7a4438",Vector3(0,0,1.57)],
+	]
+	for item in face:
+		hero_node(g,head,item[0],item[1],item[2],item[3],item[4])
+	total+=face.size()
+	# --- Fade: tight textured top, gradient sides/back, no big sphere ---
+	var fade:Array=[]
+	rpart(fade,"sphere",0,0.43,0.015,0.205,0.115,0.225,hair)
+	rpart(fade,"sphere",0,0.42,-0.055,0.19,0.10,0.14,hair)
+	for i in range(7):
+		var fx:=-0.075+float(i)*0.025
+		rpart(fade,"capsule",fx,0.478,-0.01+absf(fx)*0.25,0.034,0.15,0.04,hair_light if i%2==0 else hair,1.25,0,fx*1.6)
+	rpart(fade,"capsule",0,0.398,-0.092,0.17,0.034,0.034,hair,0,0,1.57)
+	for s in [-1.0,1.0]:
+		rpart(fade,"sphere",s*0.098,0.395,0.01,0.03,0.09,0.19,hair)
+		rpart(fade,"sphere",s*0.096,0.34,0.01,0.026,0.08,0.175,hair_mid)
+		rpart(fade,"sphere",s*0.094,0.29,0.01,0.022,0.07,0.155,fade_low)
+		rpart(fade,"capsule",s*0.095,0.265,-0.07,0.025,0.09,0.035,hair_mid)
+	rpart(fade,"sphere",0,0.39,0.105,0.18,0.09,0.03,hair)
+	rpart(fade,"sphere",0,0.335,0.10,0.17,0.08,0.026,hair_mid)
+	rpart(fade,"sphere",0,0.285,0.095,0.155,0.07,0.022,fade_low)
+	rpart(fade,"capsule",0,0.24,0.088,0.14,0.03,0.03,fade_low,0,0,1.57)
+	rounded(head,key+"/fade",fade,"PlayerRounded_")
+	total+=fade.size()
+	# --- Torso: tapered hoodie, hood roll, backpack, orange straps ---
+	var spine:Node3D=rig.get_node("Visual_Spine")
+	var torso:Array=[]
+	rpart(torso,"cylinder",0,1.45,0,0.11,0.26,0.115,skin_dark)
+	for s in [-1.0,1.0]:
+		rpart(torso,"capsule",s*0.13,1.39,0.01,0.24,0.11,0.20,hoodie,0,0,-s*0.38)
+		rpart(torso,"sphere",s*0.225,1.355,-0.01,0.155,0.175,0.185,hoodie)
+		rpart(torso,"sphere",s*0.225,1.405,-0.01,0.13,0.09,0.16,hoodie_light)
+	rpart(torso,"cylinder",0,1.32,0,0.43,0.17,0.25,hoodie)
+	rpart(torso,"cylinder",0,1.19,0,0.405,0.32,0.255,hoodie)
+	rpart(torso,"cylinder",0,1.04,0,0.365,0.27,0.235,hoodie)
+	rpart(torso,"cylinder",0,0.91,0,0.33,0.23,0.215,hoodie)
+	rpart(torso,"cylinder",0,0.80,0,0.355,0.15,0.23,hoodie_dark)
+	rpart(torso,"cylinder",0,0.70,0,0.345,0.19,0.23,pants)
+	rpart(torso,"capsule",0,0.70,-0.117,0.025,0.13,0.02,pants_dark)
+	# Hood roll arc + drape behind the neck (back is +Z).
+	for i in range(5):
+		var hx:=-0.14+float(i)*0.07
+		rpart(torso,"capsule",hx,1.43-absf(hx)*0.35,0.145,0.085,0.13,0.09,hoodie_dark,0.35,0,hx*2.4)
+	rpart(torso,"sphere",0,1.30,0.15,0.30,0.24,0.11,hoodie_dark)
+	rpart(torso,"sphere",0,1.375,0.145,0.24,0.13,0.08,hoodie_light)
+	# Pouch pocket, drawstrings with orange aglets.
+	rpart(torso,"sphere",0,0.885,-0.105,0.24,0.15,0.07,hoodie_light)
+	for s in [-1.0,1.0]:
+		rpart(torso,"capsule",s*0.105,0.90,-0.125,0.03,0.11,0.03,hoodie_dark,0,0,s*0.55)
+		rpart(torso,"capsule",s*0.045,1.20,-0.135,0.022,0.16,0.022,"#cfd3d8",0.08,0,s*0.10)
+		rpart(torso,"sphere",s*0.052,1.115,-0.14,0.03,0.045,0.03,orange)
+	# Backpack: tapered pack, flap, pocket, side pockets, handle.
+	rpart(torso,"capsule",0,1.06,0.215,0.325,0.47,0.175,pack)
+	rpart(torso,"sphere",0,1.27,0.21,0.29,0.16,0.16,pack)
+	rpart(torso,"sphere",0,0.86,0.215,0.30,0.15,0.16,pack)
+	rpart(torso,"sphere",0,1.20,0.285,0.27,0.20,0.07,pack_light)
+	rpart(torso,"sphere",0,0.96,0.30,0.23,0.25,0.065,pack_light)
+	rpart(torso,"capsule",0,1.06,0.335,0.20,0.025,0.025,hoodie_dark,0,0,1.57)
+	rpart(torso,"sphere",0.085,1.03,0.34,0.035,0.06,0.025,orange)
+	for s in [-1.0,1.0]:
+		rpart(torso,"capsule",s*0.175,0.95,0.20,0.07,0.20,0.13,pack_light)
+	rpart(torso,"capsule",0,1.375,0.20,0.16,0.035,0.04,pack_light,0,0,1.57)
+	# Orange straps: over shoulders, down the chest, across the pack.
+	for s in [-1.0,1.0]:
+		rpart(torso,"capsule",s*0.16,1.37,-0.02,0.06,0.30,0.035,orange,1.35,0,0)
+		rpart(torso,"capsule",s*0.125,1.13,-0.14,0.058,0.44,0.035,orange,0,0,-s*0.06)
+		rpart(torso,"sphere",s*0.125,0.96,-0.15,0.07,0.06,0.04,hoodie_dark)
+		rpart(torso,"capsule",s*0.085,1.02,0.315,0.05,0.38,0.03,orange)
+	rpart(torso,"capsule",0,1.05,-0.145,0.20,0.035,0.03,hoodie_dark,0,0,1.57)
+	rpart(torso,"sphere",0,1.05,-0.155,0.06,0.05,0.03,orange)
+	rpart(torso,"capsule",0,0.90,0.32,0.24,0.045,0.03,orange,0,0,1.57)
+	rpart(torso,"sphere",-0.07,1.20,0.325,0.09,0.05,0.02,orange)
+	rounded(spine,key+"/torso",torso,"PlayerRounded_")
+	total+=torso.size()
+	# --- Arms/legs: human segments on the existing mounts ---
+	for side in ["L","R"]:
+		var s:=-1.0 if side=="L" else 1.0
+		var arm:Node3D=rig.get_node("Visual_Arm_"+side)
+		var upper:Array=[]
+		rpart(upper,"sphere",-s*0.075,0.38,-0.045,0.15,0.17,0.16,hoodie)
+		rpart(upper,"capsule",-s*0.085,0.32,-0.10,0.14,0.36,0.15,hoodie,0.85,0,s*0.12)
+		rpart(upper,"capsule",-s*0.015,0.32,-0.10,0.03,0.30,0.03,accent,0.85,0,s*0.12)
+		rpart(upper,"cylinder",-s*0.055,0.21,-0.235,0.125,0.10,0.13,hoodie_dark,0.85,0,0)
+		rpart(upper,"sphere",-s*0.05,0.185,-0.27,0.115,0.115,0.115,hoodie_dark)
+		rounded(arm,key+"/arm/"+side,upper,"PlayerRounded_")
+		total+=upper.size()
+		var fore:Node3D=rig.get_node("Visual_Forearm_"+side)
+		var forearm:Array=[]
+		if side=="R":
+			rpart(forearm,"capsule",-0.045,0.15,-0.04,0.11,0.28,0.115,hoodie,0.55,0,0.08)
+			rpart(forearm,"cylinder",-0.035,0.075,-0.075,0.10,0.08,0.105,hoodie_dark,0.55,0,0)
+		else:
+			# Support forearm crosses to the two-hand grip (photo pose).
+			rpart(forearm,"capsule",0.14,0.13,-0.05,0.105,0.30,0.11,hoodie,0.25,0,-1.35)
+			rpart(forearm,"cylinder",0.25,0.09,-0.065,0.095,0.08,0.10,hoodie_dark,0.25,0,-1.35)
+		rounded(fore,key+"/forearm/"+side,forearm,"PlayerRounded_")
+		total+=forearm.size()
+		var hand:Node3D=rig.get_node("Visual_Hand_"+side)
+		var palm:Array=[]
+		var hx:=-0.03 if side=="R" else 0.27
+		rpart(palm,"sphere",hx,0.085,0.08,0.095,0.11,0.13,"#1d1f24")
+		for fi in range(4):
+			rpart(palm,"capsule",hx-0.036+float(fi)*0.024,0.045,0.135,0.028,0.09,0.028,"#1d1f24",0.9,0,0)
+		rpart(palm,"capsule",hx-s*0.055,0.09,0.12,0.03,0.085,0.03,skin_dark,0.8,0,s*0.5)
+		rounded(hand,key+"/hand/"+side,palm,"PlayerRounded_")
+		total+=palm.size()
+		var leg:Node3D=rig.get_node("Visual_Leg_"+side)
+		var thigh:Array=[]
+		rpart(thigh,"sphere",0,0.03,0,0.17,0.20,0.19,pants)
+		rpart(thigh,"capsule",0,-0.155,0,0.165,0.37,0.185,pants)
+		rpart(thigh,"sphere",0,-0.305,-0.015,0.135,0.14,0.15,pants_dark)
+		rpart(thigh,"capsule",s*0.085,-0.12,-0.03,0.025,0.16,0.025,pants_dark)
+		rounded(leg,key+"/leg/"+side,thigh,"PlayerRounded_")
+		total+=thigh.size()
+		var shin:Node3D=rig.get_node("Visual_Shin_"+side)
+		var lower:Array=[]
+		rpart(lower,"capsule",0,-0.14,0.01,0.135,0.35,0.15,pants)
+		rpart(lower,"sphere",0,-0.05,0.045,0.14,0.16,0.13,pants)
+		rpart(lower,"cylinder",0,-0.30,0,0.11,0.09,0.12,pants_dark)
+		rpart(lower,"capsule",0,-0.16,0.085,0.03,0.24,0.025,accent)
+		rounded(shin,key+"/shin/"+side,lower,"PlayerRounded_")
+		total+=lower.size()
+		var foot:Node3D=rig.get_node_or_null("Visual_Foot_"+side)
+		if foot!=null:
+			var shoe:Array=[]
+			rpart(shoe,"sphere",0,-0.04,-0.045,0.115,0.095,0.26,shoes)
+			rpart(shoe,"sphere",0,-0.05,-0.155,0.105,0.08,0.11,shoes)
+			rpart(shoe,"sphere",0,-0.082,-0.05,0.12,0.04,0.28,"#e8e4da")
+			rpart(shoe,"capsule",0,-0.005,-0.08,0.12,0.03,0.04,orange,0,0,1.57)
+			rpart(shoe,"cylinder",0,0.015,0.045,0.115,0.09,0.12,shoes_dark)
+			rpart(shoe,"sphere",0,-0.03,0.075,0.11,0.10,0.09,shoes_dark)
+			rounded(foot,key+"/foot/"+side,shoe,"PlayerRounded_")
+			total+=shoe.size()
+	actor.set_meta("modelos_arte_profile","player_human")
+	actor.set_meta("hero2_parts",total)
+	actor.set_meta("hero2_head_units",1.79/0.27)
 
 static func decorate_zombie(g:Node3D,rig:Skeleton3D,kind:String)->void:
 	var actor:=rig.get_parent()
