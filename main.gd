@@ -235,8 +235,6 @@ func build_audio() -> void:
 			bank.append(load("res://audio/hero/%s.wav" % clip) as AudioStream)
 		hero_clips[cue]=bank
 	hero_voice.finished.connect(end_hero_line)
-	voices=ZombieVoices.new()
-	add_child(voices)
 	listener=AudioListener3D.new()
 	camera.add_child(listener)
 	listener.position=Vector3(0,-0.30,-1.20)
@@ -474,6 +472,10 @@ func _ready() -> void:
 			minimarket_slice.build(self)
 			build_block_extension()
 			MarketBlock.build(self)
+			if not night_district:
+				preload("res://levels/minimarket_aisle_detail.gd").build(self)
+				preload("res://levels/mercer_plaza_night_detail.gd").build(self)
+				preload("res://levels/mercer_north_skyline.gd").build(self)
 			build_route_guides()
 			WestServiceLane.build(self)
 			build_exit()
@@ -494,7 +496,7 @@ func _ready() -> void:
 		Campaign.build_geometry(district,self,env)
 	if district>=4 and has_next_district():
 		build_local_gate()
-	if district==1 and wave_mode and not night_district:
+	if allows_legacy_day_chapter():
 		chapter_world=env
 		set_meta(&"chapter_id","mercer_square")
 		for n in get_children():
@@ -706,6 +708,11 @@ func rarity_damage()->int:
 	return int({"Common":0,"Uncommon":0,"Rare":1,"Ultra":2}.get(active_weapon_rarity(),0))
 
 const MarketBlock=preload("res://levels/market_block_expansion.gd")
+@export var enable_legacy_day_chapter:=false
+
+func allows_legacy_day_chapter()->bool:
+	return enable_legacy_day_chapter and district==1 and wave_mode and not night_district
+
 const DayExteriors=preload("res://levels/day_exteriors.gd")
 # A chapter is selected by travel, never inferred from the player's coordinates.
 # The return ticket retains the existing night encounter instead of restarting D1.
@@ -1989,7 +1996,7 @@ var horde_seen_waits:=0
 func start_wave() -> void:
 	# Angelo 2026-12-18: every round starts with 2 grenades (top-up;
 	# bought extras above 2 survive). Co-op host logic: coop/grenades.gd.
-	grenades=maxi(grenades,2)
+	grenades=2
 	if is_instance_valid(night_combat):
 		night_combat.start_horde(self)
 		return
@@ -3064,7 +3071,7 @@ func build_chapter_travel_ui()->void:
 	chapter_curtain.hide()
 
 func can_travel_chapter()->bool:
-	if not is_instance_valid(chapter_world) or chapter_transfer_active or changing_map or resetting_run or intro_playing or health<=0 or not is_instance_valid(player) or get_tree().paused:
+	if not allows_legacy_day_chapter() or not is_instance_valid(chapter_world) or chapter_transfer_active or changing_map or resetting_run or intro_playing or health<=0 or not is_instance_valid(player) or get_tree().paused:
 		return false
 	var p:=player.position
 	return absf(p.x)<=2.65 and (p.z>=64.30 and p.z<=68.0 if day_chapter_active else p.z>=58.9 and p.z<=DayExteriors.START_Z+0.01)
@@ -3097,7 +3104,7 @@ func tick_chapter_travel(dt:float)->void:
 		refresh()
 
 func mount_day_geometry()->void:
-	if is_instance_valid(day_exteriors):
+	if not allows_legacy_day_chapter() or not is_instance_valid(chapter_world) or is_instance_valid(day_exteriors):
 		return
 	var previous:=get_child_count()
 	var original_bounds:=map_boxes.size()
@@ -3115,6 +3122,8 @@ func mount_day_geometry()->void:
 	map_boxes.resize(original_bounds)
 
 func commit_chapter_travel()->void:
+	if not allows_legacy_day_chapter() or not is_instance_valid(chapter_world):
+		return
 	reset_controls()
 	for shot in shots_in_flight:
 		var bolt:Node3D=shot.node

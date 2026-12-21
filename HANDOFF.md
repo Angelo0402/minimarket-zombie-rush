@@ -1,3 +1,9 @@
+# Codex 01–05 / 16–25 • codex/zombie-rush-finish • parent c4fe873
+Rollback point c4fe873a7103d8649fd2f4d9f2ec3f28fa5510b5 verified against GitHub. Runtime files read at that revision via GitHub connector. No merge. Visual R05 b8fe48d is a separate history. Only selected environmental modules used. No empty-world project.
+PROBADO EN GODOT 4.8 before edits — Title → Play → D1 via tests/v930_mystery_box_smoke.gd. Paid once, free Epic pickup, 10,000 tickets. Repeat with godot --headless --fixed-fps 60 -s tests/<name>.gd.
+IMPLEMENTADO — main.gd, levels/mercer_* and minimarket_aisle_detail, lighting/street_wet_look and wet_lane. Keep D1 at night, detail aisles and skyline, simulated street reflections. Remove zombie audio node. Reset grenades to two per round.
+PROBADO EN GODOT — mercer_night_world_smoke, v930_boarded_entry_smoke (cross, repair, nails, pay), v930_hero_hit_dash_smoke (2.16 m, zero drift) and Mystery Box passed. Some fast test exits retain resources. PENDIENTE — full director, doors, peer play, rendering and Galaxy. Next integrate survival encounters.
+
 # v930 | Paid Mystery Box in solo D1
 
 - Separate wall-side box with a warm spotlight, hinged lid, its own arcade sounds, and a 4.5-second reward roll. Preserves the old checkpoint chest and wall weapon. The roll still uses 45%/30%/17%/6.5%/1.5%; the final tier remains the fictional Prism Ray Pistol rather than a shop purchase.
