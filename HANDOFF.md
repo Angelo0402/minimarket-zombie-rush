@@ -1,3 +1,9 @@
+# v930 animation 3/5 | Handgun shot pose
+
+- Accepted handgun fire now adds a short firing- and support-elbow pose on top of the solo D1 hero's locomotion. The firing wrist counter-rotates, and the pose settles over 0.19 s. No changes to firing rules, camera, projectile logic or the existing muzzle flash.
+- Native Godot Title → Play → D1: while moving, the right forearm reached 0.274 rad offset and returned to zero idle drift. An immediate repeat during cooldown did not consume a second round; muzzle flash triggered and expired. Existing muzzle and armory/reload regressions passed. No GIF, renderer or Galaxy verification.
+- Six Astra 6.2 assignments: pose, gameplay hookup, shot regression, rig review, weapon regression, and controls regression. Next: support-hand reload.
+
 # v930 animation 2/5 | Directional locomotion in gameplay
 
 - The solo D1 hero's steps now follow collision-resolved distance and the current facing direction. Forward/back and left/right use different thigh movement with blended direction, knee lift and ankle roll; the gait settles after input is released. Dash does not count as walking. Movement physics, speed, camera, weapons and lobby are unchanged; no sprint control was added.

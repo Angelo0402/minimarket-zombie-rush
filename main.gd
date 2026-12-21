@@ -104,6 +104,7 @@ var camera: Camera3D
 var enemy: Node3D
 var coin: Node3D
 var light_flash: OmniLight3D
+const HeroHandgunRecoil = preload("res://levels/hero_handgun_recoil.gd")
 const ApprovedMuzzleFX=preload("res://muzzle_flash_vfx.gd")
 var muzzle_sprite:ApprovedMuzzleFX
 var ui: Control
@@ -1346,6 +1347,7 @@ func _process(dt: float) -> void:
 	refresh()
 	if player.has_meta(&"organic_hero_active"):
 		step_hero_gait(Vector3.ZERO if dashing else player.position - before_move, dt)
+		HeroHandgunRecoil.step(player, dt)
 	else:
 		walk(player,1.0 if dashing else v.length())
 	move_camera(dt)
@@ -1704,6 +1706,8 @@ func emit_round(mode:String,rifle_shot:bool)->void:
 				refresh()
 				return
 		pistol_ammo-=1
+		if player.has_meta(&"organic_hero_active"):
+			HeroHandgunRecoil.accept(player)
 	var player_sound:=flame_sound if mode=="flame" else rifle_sound if rifle_shot or mode=="minigun" or (Arsenal.CATALOG.has(mode) and mode!="smg") else fire_sound
 	player_sound.pitch_scale=(1.09 if mode=="minigun" else 0.985)+float(ammo%4)*0.009
 	player_sound.play()
