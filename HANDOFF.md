@@ -1,3 +1,9 @@
+# Open world checkpoint | Night District HUD
+
+- Default solo Title → Play now uses the Night District layout across the existing minimarket and North Street. One visible status HUD, same instance as the player crosses the seam. Reads the active run's health, cash, ammo, wave and grenades; retains its existing reticle, touch controls and low-ammo/reload/pickup/intermission notices. No separate armor bar: this solo run doesn't yet have authoritative armor. Does not add Night District's arcade scoring/combo or Arc Discharge controls; the original Night District mode is unchanged.
+- Native Title → Play checked unique layout, live state, one shot and grenade subtraction, no Arc controller, retained reticle and warnings, and the same HUD across the northern street seam. Existing Night gameplay, layout, polish, north traversal, camera, window, ground, and Mystery Box checks passed. Old night_ammo_readability_smoke still references removed set_camera_mode. No rendered/mobile verification and no APK.
+- Six Astra 6.2 lanes: adapter, native live test, legacy regressions, data audit, touch audit, and route checks. Next: first physical building entrance/lobby connection in the main open world or nearest contiguous destination; preserve one HUD and the same endless run.
+
 # Open world checkpoint | North Street local enemy entries
 
 - North Street wave openers and reinforcements share the same safe-entry queue. It picks an unoccupied road site 6–24 m away; an upright spawn must be out of frame, otherwise it starts below the street and climbs out. When no site is safe it waits without consuming the queue. North actors don't use the minimarket window route.

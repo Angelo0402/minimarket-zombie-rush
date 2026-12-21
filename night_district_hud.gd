@@ -50,13 +50,19 @@ var grenade_count:int
 var dash_fraction:int
 var hidden_by_mode:bool
 
-static func attach(g:Node3D)->Control:
+var layout_only:=false
+var open_wave_countdown:=0
+var open_pickup_notice:=false
+var open_ammo_warning:=""
+
+static func attach(g:Node3D,presentation_only:bool=false)->Control:
 	var layer:Control=load(HUD_PATH).new()
 	g.ui.add_child(layer)
-	layer.configure(g)
+	layer.configure(g,presentation_only)
 	return layer
 
-func configure(g:Node3D)->void:
+func configure(g:Node3D,presentation_only:bool=false)->void:
+	layout_only=presentation_only
 	hd_panel=_panel_style(PLATE)
 	hd_arc_panel=_panel_style(Color("#13252dd9"))
 	game=g
@@ -75,18 +81,19 @@ func configure(g:Node3D)->void:
 	for control in [g.throw_button,g.switch_button,g.player_dash.button]:
 		if is_instance_valid(control):
 			control.modulate.a=0.0
-	arc_button=Button.new()
-	arc_button.name="ArcDischarge"
-	arc_button.focus_mode=Control.FOCUS_NONE
-	arc_button.modulate.a=0.0
-	arc_button.tooltip_text="Arc Discharge"
-	add_child(arc_button)
-	arc_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	arc_button.offset_left=-365
-	arc_button.offset_right=-228
-	arc_button.offset_top=-106
-	arc_button.offset_bottom=-39
-	arc_button.pressed.connect(_arc_press)
+	if not layout_only:
+		arc_button=Button.new()
+		arc_button.name="ArcDischarge"
+		arc_button.focus_mode=Control.FOCUS_NONE
+		arc_button.modulate.a=0.0
+		arc_button.tooltip_text="Arc Discharge"
+		add_child(arc_button)
+		arc_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+		arc_button.offset_left=-365
+		arc_button.offset_right=-228
+		arc_button.offset_top=-106
+		arc_button.offset_bottom=-39
+		arc_button.pressed.connect(_arc_press)
 	resized.connect(queue_redraw)
 	set_process(true)
 	_process(0.0)
@@ -139,9 +146,18 @@ func _process(dt:float)->void:
 			next_arms.append(String(key))
 	other_arms=next_arms
 	hidden_by_mode=game.changing_map or game.intro_playing
-	arc_button.visible=not hidden_by_mode
-	arc_button.disabled=arc_charge<=0 or hp<=0
-	var snapshot:Array=[score,streak,streak_band,arc_charge,arc_limit,hp,cash,ammo_count,live_count,wave_number,grenade_count,dash_fraction,speed_left_seconds,speed_fraction,rapid_active,xp_status,weapon,other_arms,hidden_by_mode,game.switch_button.visible]
+	if is_instance_valid(arc_button):
+		arc_button.visible=not hidden_by_mode
+		arc_button.disabled=arc_charge<=0 or hp<=0
+	if layout_only and is_instance_valid(game.mobile_combat_hud):
+		var original:Control=game.mobile_combat_hud
+		var notices:bool=original.show_polish()
+		open_wave_countdown=original.next_wave_seconds if notices else 0
+		open_pickup_notice=notices and original.rifle_pickup_notice
+		open_ammo_warning=original.ammo_warning()
+		if weapon=="flame" and open_ammo_warning=="LOW AMMO":
+			open_ammo_warning="LOW FUEL"
+	var snapshot:Array=[score,streak,streak_band,arc_charge,arc_limit,hp,cash,ammo_count,live_count,wave_number,grenade_count,dash_fraction,speed_left_seconds,speed_fraction,rapid_active,xp_status,weapon,other_arms,hidden_by_mode,game.switch_button.visible,open_wave_countdown,open_pickup_notice,open_ammo_warning]
 	if snapshot!=appearance or previous_tail!=_damage_left:
 		appearance=snapshot
 		queue_redraw()
@@ -268,20 +284,27 @@ func _draw()->void:
 		bolt(chip.position+Vector2(8,6),ARC_COLOR,0.55)
 		word("RAPID FIRE",chip.position.x+31,chip.position.y+21,15,ARC_COLOR)
 	var center:=size.x*0.5
-	var score_text:=digits(score)
-	word(score_text,center,top+32,mini(61,floori(550.0/float(maxi(1,score_text.length())))),INK,0.5)
-	word("%dx"%streak if streak>0 else "0x",center,top+65,33,COMBO_COLOR if streak>0 else TEXT_DIM,0.5)
-	if streak>0:
-		var progress:=Rect2(center-37,top+71,74,3)
-		draw_rect(progress,SHADOW)
-		draw_rect(Rect2(progress.position,Vector2(progress.size.x*streak_band/17.0,progress.size.y)),COMBO_COLOR)
-	word("WAVE  %d   /   %02d LEFT"%[wave_number,live_count],center,top+96,18,TEXT_DIM,0.5)
+	if not layout_only:
+		var score_text:=digits(score)
+		word(score_text,center,top+32,mini(61,floori(550.0/float(maxi(1,score_text.length())))),INK,0.5)
+		word("%dx"%streak if streak>0 else "0x",center,top+65,33,COMBO_COLOR if streak>0 else TEXT_DIM,0.5)
+		if streak>0:
+			var progress:=Rect2(center-37,top+71,74,3)
+			draw_rect(progress,SHADOW)
+			draw_rect(Rect2(progress.position,Vector2(progress.size.x*streak_band/17.0,progress.size.y)),COMBO_COLOR)
+	word("WAVE  %d   /   %02d LEFT"%[wave_number,live_count],center,top+(32 if layout_only else 96),18,TEXT_DIM,0.5)
+	if layout_only:
+		if open_wave_countdown>0:
+			word("NEXT WAVE  %d"%open_wave_countdown,center,top+55,17,MONEY_COLOR,0.5)
+		elif open_pickup_notice:
+			word("RIFLE PICKED UP",center,top+55,17,POWER_COLOR,0.5)
 	# Gear panel lives clear of the default left thumb rest at x122.
 	var gear:=Rect2(maxf(216,left),size.y-144,206,112)
 	rect_border(gear)
 	gun(gear.position+Vector2(13,18),weapon,1.25)
 	word(str(ammo_count),gear.end.x-12,gear.position.y+41,39,INK if ammo_count>0 else COMBO_COLOR,1.0)
-	word(weapon.replace("_"," ").to_upper(),gear.position.x+13,gear.position.y+59,15,TEXT_DIM)
+	var gear_caption:=open_ammo_warning if not open_ammo_warning.is_empty() else weapon.replace("_"," ").to_upper()
+	word(gear_caption,gear.position.x+13,gear.position.y+59,15,MONEY_COLOR if not open_ammo_warning.is_empty() else TEXT_DIM)
 	if not xp_status.is_empty():
 		var level:=int(xp_status.get("level",1))
 		var earned:=int(xp_status.get("xp",0))
@@ -319,6 +342,8 @@ func _draw()->void:
 	draw_rect(Rect2(dash+Vector2(-22,12),Vector2(44,3)),SHADOW)
 	if dash_fraction>0:
 		draw_rect(Rect2(dash+Vector2(-22,12),Vector2(44*dash_fraction/12.0,3)),dash_tint)
+	if not is_instance_valid(arc_button):
+		return
 	var arc:=action_bounds(arc_button).get_center()
 	rect_border(Rect2(arc-Vector2(51,27),Vector2(102,54)),Color("#13252dd9"))
 	var arc_tint:=ARC_COLOR if arc_charge>0 else TEXT_DIM

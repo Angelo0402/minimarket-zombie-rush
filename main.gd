@@ -568,6 +568,8 @@ func _ready() -> void:
 		arcade_feedback=ArcadeFeedback.new()
 		arcade_feedback.game=self
 		add_child(arcade_feedback)
+	elif is_open_world_run():
+		night_hud=NightHUD.attach(self,true)
 	build_audio()
 	fx=CombatEffects.new()
 	fx.game=self
