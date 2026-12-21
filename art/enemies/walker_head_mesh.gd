@@ -2,15 +2,29 @@ extends RefCounted
 ## Original walker sculpt. Head attachment coordinates, forward +Z.
 static var cache:Dictionary={}
 
-static func build(r11:bool=false,variant:int=0) -> ArrayMesh:
+static func build(r11:bool=false,variant:int=0,detail:int=0) -> ArrayMesh:
 	var look:=clampi(variant,0,4) if r11 else 0
-	var key:=look+1 if r11 else 0
+	var face:=clampi(detail,0,3) if r11 else 0
+	var key:=look+1+5*face if r11 else 0
 	if cache.has(key):
 		return cache[key]
 	var s:=SurfaceTool.new()
 	s.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var skin:=Color("#748354")
+	var skin:Color=[Color("#748354"), Color("#86915d"), Color("#68784e"), Color("#908557")][face]
 	var rings:=[[ -.19,.105,.12,.09],[-.13,.18,.18,.07],[-.02,.226,.22,.04],[.10,.267,.248,.04],[.20,.26,.24,.025],[.32,.24,.219,.005],[.396,.16,.17,-.005],[.425,.035,.04,-.012]]
+	# Re-shape existing jaw and temple rings; no extra geometry.
+	match face:
+		1:
+			rings[1][1]=.205
+			rings[2][1]=.251
+		2:
+			rings[1][1]=.148
+			rings[2][1]=.194
+			rings[4][1]=.275
+		3:
+			rings[2][2]=.243
+			rings[3][1]=.249
+			rings[4][1]=.244
 	var dark:=Color("#3a4433")
 	var crown:Color=[skin,Color("#8c251e"),Color("#302337"),Color("#412c1d"),Color("#30312a")][look]
 	for j in range(rings.size()-1):
@@ -40,11 +54,12 @@ static func build(r11:bool=false,variant:int=0) -> ArrayMesh:
 		tri(s,inner_r,outer_l,outer_r,crown.darkened(.28))
 	for side in [-1,1]:
 		var x:=float(side)
+		var lid:float=[0.0,.007*x,-.009*x,.004][face]
 		oval(s,Vector3(.112*x,.155,.252),Vector3(.083,.057,.031),dark)
-		oval(s,Vector3(.112*x,.151+(.008*x if r11 else 0.0),.277),Vector3(.048,.024+.006*x if r11 else .025,.016),Color("#ead868"))
+		oval(s,Vector3(.112*x,.151+lid+(.008*x if r11 else 0.0),.277),Vector3(.048,.024+.006*x if r11 else .025,.016),Color("#ead868"))
 		oval(s,Vector3(.112*x,.198+.009*x if r11 else .202,.261),Vector3(.096,.027,.03),skin if look < 3 else skin.lerp(crown,.34),.23*x+.06 if r11 else -.15*x)
 		oval(s,Vector3(.25*x,.091,.008),Vector3(.037,.077,.044),skin)
-	oval(s,Vector3(.009,.084,.267),Vector3(.042,.08,.059),skin)
+	oval(s,Vector3(.009+[0.0,-.022,.015,-.013][face],.084,.267),Vector3(.042,.08,.059),skin)
 	oval(s,Vector3(.001,-.042,.24),Vector3(.111,.039,.026),dark,.075)
 	for i in 4:
 		oval(s,Vector3(-.062+.036*i,-.026+(.006*(i%2) if r11 else 0.0),.263),Vector3(.014,.010+.003*i if r11 else .013,.009),Color("#beae89"))

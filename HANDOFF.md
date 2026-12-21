@@ -1,3 +1,10 @@
+# Visual R13 | Twenty modular ordinary-walker looks
+
+- Combined the five R12 outfits with four head silhouettes and olive tones. Jaw width, temple shape, eyelids and nose offsets distinguish the face profiles; the clerk's red cap and each outfit stay recognizable. These are 20 modular looks, not 20 separate rigs or enemy types.
+- The existing spawn ordinal and wave select a 20-step cycle. Outfit and face lock on the actor before the ordinal advances. Heads cache at most 20 scoped combinations and one legacy mesh. No baseline triangle, surface, material-pass, rig, HP, or spawn/attack changes versus each R12 outfit.
+- Actual Title → Play wave one naturally showed 0/0 and 1/0. Separate test seeds at ordinals 4, 5, 19 and 20 went through the production spawn function and proved face change and wrap. Builder test verified all 20 distinct mesh/color fingerprints, cache bounds, and budget. R11/R12, scale, visibility, earth and boarded-window regressions passed; existing resource warnings may appear at shutdown. No rendered or Galaxy proof.
+- Six Astra 6.2 assignments: head profiles, spawn identity, native test, budget, regression and art review. Next R14: special-enemy art and readability, with tightly scoped gameplay regression. R10 playable roster remains open.
+
 # Visual R12 | Five looks for the ordinary D1 walker
 
 - Base civilian, red clerk with cap, violet shirt, denim and workwear. The same rig, stats and behavior drive all five. The look is locked to the actor at spawn using existing wave and successful spawn ordinal; actor deaths never reroll it. Only scoped solo D1 ordinary walkers opt in. Legacy/special paths keep their previous art.

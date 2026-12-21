@@ -122,12 +122,16 @@ static func decorate_zombie(g:Node3D,rig:Skeleton3D,kind:String)->void:
 	var ordinary_walker := kind == "walker" and not boss and not bool(actor.get_meta(&"night_elite", false))
 	var r11 := ordinary_walker and bool(actor.get_meta(&"d1_distance_gait",false))
 	var look := 0
+	var detail := 0
 	if r11:
 		# Art is mounted before the successful spawn increments horde_spawned.
 		# Lock the choice on the actor, independently of deaths or route changes.
 		if not actor.has_meta(&"d1_walker_look"):
-			actor.set_meta(&"d1_walker_look",posmod(int(g.horde_spawned)+2*(int(g.wave)-1),5))
+			var identity:=posmod(int(g.horde_spawned)+2*(int(g.wave)-1),20)
+			actor.set_meta(&"d1_walker_look",identity % 5)
+			actor.set_meta(&"d1_walker_face",floori(identity / 5.0))
 		look=int(actor.get_meta(&"d1_walker_look"))
+		detail=int(actor.get_meta(&"d1_walker_face",0))
 	if ordinary_walker:
 		# Keep the animated joint; replace only its visible primitive payload.
 		for child in head.get_children():
@@ -135,7 +139,7 @@ static func decorate_zombie(g:Node3D,rig:Skeleton3D,kind:String)->void:
 				child.hide()
 		var skull := MeshInstance3D.new()
 		skull.name = "WalkerHead"
-		skull.mesh = preload("res://art/enemies/walker_head_mesh.gd").build(r11,look)
+		skull.mesh = preload("res://art/enemies/walker_head_mesh.gd").build(r11,look,detail)
 		skull.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		head.add_child(skull)
 	else:
