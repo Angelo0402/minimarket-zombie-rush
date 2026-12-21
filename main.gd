@@ -679,6 +679,8 @@ var riverfront_aid:Node3D
 var riverfront_mission:Node3D
 
 const D1BoardedEntry := preload("res://levels/d1_boarded_entry.gd")
+const GroundEmergence := preload("res://levels/d1_ground_emergence.gd")
+var ground_routed_wave := -1
 var d1_boarded_entry: Node3D
 
 func build_room() -> void:
@@ -1720,7 +1722,7 @@ func nearest_contact(a: Vector3,b: Vector3,solid_only:=false) -> Dictionary:
 	var tie_t:=CONTACT_TIE_DISTANCE/sqrt(d2)
 	var targets: Array=wave_actors if wave_mode else [enemy]
 	for actor in targets:
-		if not is_instance_valid(actor):
+		if not is_instance_valid(actor) or actor.has_meta(GroundEmergence.ACTIVE):
 			continue
 		var bounds: AABB=AABB(actor.position+Vector3(-0.49,0.07,-0.39)*actor.scale,Vector3(0.98,1.70,0.78)*actor.scale)
 		var result:Variant=a if bounds.has_point(a) else bounds.intersects_segment(a,b)
@@ -1909,6 +1911,9 @@ func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false)->void
 	horde_spawned+=1
 	if route:
 		d1_boarded_entry.assign_route(actor)
+	elif district == 1 and wave_mode and not night_district and not is_roof_boss and kind == "walker" and ground_routed_wave != wave and where.z >= 11.85 and where.z <= 19.0:
+		ground_routed_wave = wave
+		GroundEmergence.begin(actor)
 
 func spawn_unseen(where:Vector3)->bool:
 	# Director rule: never pop in view. Behind camera or far lateral.
@@ -2015,6 +2020,8 @@ func process_wave(dt: float) -> void:
 		var who: Node3D=null
 		var distance:=18.0
 		for candidate in wave_actors:
+			if candidate.has_meta(GroundEmergence.ACTIVE):
+				continue
 			var gap:=candidate.position.distance_to(player.position)
 			if candidate==last_chatter and wave_actors.size()>1:
 				gap+=2.3
@@ -2027,6 +2034,8 @@ func process_wave(dt: float) -> void:
 		groan_cd=1.68
 	for actor in wave_actors:
 		if is_instance_valid(d1_boarded_entry) and d1_boarded_entry.step(actor,dt):
+			continue
+		if GroundEmergence.step(actor,dt):
 			continue
 		var recoil:=move_toward(float(actor.get_meta("recoil")),0.0,dt*2.1)
 		actor.set_meta("recoil",recoil)
@@ -2155,7 +2164,7 @@ func process_wave(dt: float) -> void:
 	refresh()
 
 func hit_wave_enemy(actor: Node3D, where: Vector3, damage: int, travel:=Vector3.ZERO, weapon_key:String="") -> void:
-	if damage<=0 or not is_instance_valid(actor) or not wave_actors.has(actor):
+	if damage<=0 or not is_instance_valid(actor) or not wave_actors.has(actor) or actor.has_meta(GroundEmergence.ACTIVE):
 		return
 	var hp:=int(actor.get_meta("hp"))-damage
 	blood_hit(actor,where,hp<=0)

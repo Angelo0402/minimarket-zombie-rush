@@ -84,7 +84,7 @@ func flame(dt:float,muzzle:Vector3,direction:Vector3)->void:
 		return
 	pulse=0.22
 	for actor in game.wave_actors.duplicate():
-		if not is_instance_valid(actor):
+		if not is_instance_valid(actor) or actor.has_meta(&"d1_ground_elapsed"):
 			continue
 		var target:Vector3=actor.global_position+Vector3.UP*actor.scale.y
 		var offset:=target-muzzle
@@ -163,7 +163,7 @@ func blast(marker:MeshInstance3D,at:Vector3)->void:
 	fade.tween_property(light,"light_energy",0.0,0.32)
 	fade.tween_callback(light.queue_free)
 	for actor in game.wave_actors.duplicate():
-		if not is_instance_valid(actor):
+		if not is_instance_valid(actor) or actor.has_meta(&"d1_ground_elapsed"):
 			continue
 		var target:Vector3=actor.global_position+Vector3.UP*0.95
 		if target.distance_to(at)<3.25 and clear_shot(at,target):

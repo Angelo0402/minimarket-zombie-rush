@@ -51,6 +51,8 @@ func _process(dt:float)->void:
 	game.player.rotation.y=original_yaw+glance
 	# Animate the real starting wave rather than hiding and replacing it at the cut.
 	for actor in game.wave_actors:
+		if actor.has_meta(&"d1_ground_elapsed"):
+			continue # The ground entry starts when the player can act.
 		var toward:Vector3=hero_position-actor.position
 		toward.y=0.0
 		var walk:=toward.length()>2.75
