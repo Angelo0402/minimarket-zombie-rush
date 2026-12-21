@@ -1,3 +1,9 @@
+# v930 animation 2/5 | Directional locomotion in gameplay
+
+- The solo D1 hero's steps now follow collision-resolved distance and the current facing direction. Forward/back and left/right use different thigh movement with blended direction, knee lift and ankle roll; the gait settles after input is released. Dash does not count as walking. Movement physics, speed, camera, weapons and lobby are unchanged; no sprint control was added.
+- Native Godot Title → D1: with the camera turned, each of four joystick inputs moved 1.375 m in its expected direction; thigh axes and reversal were distinct and idle drift was zero. The previously published articulation, muzzle/recoil, reload and wardrobe/route/boarded entry checks passed in the round.
+- Six Astra 6.2 tasks: gait, hookup, directional test, input review, weapon regression and wardrobe/routes. No renderer capture, Galaxy or APK from this round.
+
 # v930 animation 1/5 | T-pose authoring rig
 
 - Added editor/QA helpers to build an independent T-rest skeleton and rebind the actual D1 hero's weighted mesh to that rest. Both shoulder–elbow–wrist chains are horizontal. This is an authoring tool, not a new runtime animation or a swap of the player's playable rig.

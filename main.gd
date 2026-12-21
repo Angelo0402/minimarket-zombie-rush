@@ -1345,7 +1345,7 @@ func _process(dt: float) -> void:
 			coin_sound.play()
 	refresh()
 	if player.has_meta(&"organic_hero_active"):
-		step_hero_gait(player.position - before_move, dt)
+		step_hero_gait(Vector3.ZERO if dashing else player.position - before_move, dt)
 	else:
 		walk(player,1.0 if dashing else v.length())
 	move_camera(dt)
@@ -1414,33 +1414,7 @@ func _process(dt: float) -> void:
 			refresh()
 
 func step_hero_gait(travel: Vector3, dt: float) -> void:
-	var distance := Vector2(travel.x, travel.z).length()
-	var old_phase := float(player.get_meta(&"hero_phase", 0.0))
-	var phase := fposmod(old_phase + distance * TAU / 1.45, TAU)
-	var speed := distance / maxf(dt, .001)
-	var amp := lerpf(float(player.get_meta(&"hero_gait_amount", 0.0)), clampf(speed / 3.6, 0.0, 1.0), 1.0 - exp(-11.0 * dt))
-	player.set_meta(&"hero_phase", phase)
-	player.set_meta(&"hero_gait_amount", amp)
-	for i in range(2):
-		var side := "L" if i == 0 else "R"
-		var leg := player.get_node("Leg" + side) as Node3D
-		var knee := leg.get_node("Knee") as Node3D
-		var foot := knee.get_node("Foot") as Node3D
-		var cycle := phase + PI * i
-		leg.rotation.x = sin(cycle) * .46 * amp
-		knee.rotation.x = -maxf(0.0, sin(cycle - .55)) * .57 * amp
-		foot.rotation.x = (-leg.rotation.x - knee.rotation.x) * .65
-	# A short support-hand swing; the firing hand stays close to its aim pose.
-	var spine := player.get_node("Body")
-	var swing := sin(phase) * amp
-	var support := spine.get_node("ArmL/Elbow") as Node3D
-	var firing := spine.get_node("ArmR/Elbow") as Node3D
-	var wrist := firing.get_node("Hand") as Node3D
-	support.rotation.x = -.12 * amp + swing * .09
-	firing.rotation.x = swing * .027
-	wrist.rotation.x = -firing.rotation.x
-	var neck := spine.get_node("Neck") as Node3D
-	neck.rotation.z = swing * .022
+	preload("res://levels/hero_directional_gait.gd").step(player, Basis(Vector3.UP, -yaw) * travel, dt)
 
 func walk(a: Node3D, amount: float) -> void:
 	a.get_node("LegL").rotation.x=sin(tick*10.0)*amount*0.55
