@@ -1,3 +1,9 @@
+# v930 animation 4/5 | Support-hand reload pose
+
+- The outdoor solo D1 hero's left arm now reaches inward and settles when the empty standard handgun actually refills. The 0.32-second visual follows existing automatic refill; blocked inputs do not start the pose, quick reload retains its existing immediate shot, and the next accepted shot interrupts the pose. No change to ammo, fire timing, or cooldown.
+- Native Godot Title → Play → D1 checked the moving support forearm (1.076 rad peak, zero drift), one refill and no pose on rejected fire. A3 moving shot/muzzle, four joystick directions and armory/reload regressions passed. No GIF, renderer, Galaxy or APK verification.
+- Six Astra 6.2 assignments: pose, hookup, regression scenario, reload-flow review, combat regressions and pose integration review. Next: directional hit reaction, dash and integrated QA.
+
 # v930 animation 3/5 | Handgun shot pose
 
 - Accepted handgun fire now adds a short firing- and support-elbow pose on top of the solo D1 hero's locomotion. The firing wrist counter-rotates, and the pose settles over 0.19 s. No changes to firing rules, camera, projectile logic or the existing muzzle flash.
