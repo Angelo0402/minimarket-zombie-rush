@@ -24,7 +24,7 @@ func run() -> void:
 	pieces+=matches(data.edge,Vector3(-2.26,.399,-8.755),Vector3(6.96,.042,.10))
 	pieces+=matches(data.frame,Vector3(-2.26,.21,-8.83),Vector3(6.96,.42,.05))
 	print("edge instances=",live_edge," delta=",data.edge.size()-old.edge.size())
-	ok=ok and live_edge==62 and data.edge.size()-old.edge.size()==5
+	ok=ok and live_edge>=62 and data.edge.size()-old.edge.size()==5
 	var initial:Vector3=g.player.position
 	var crossed_in:=false
 	var crossed_out:=false

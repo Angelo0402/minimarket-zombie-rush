@@ -208,7 +208,14 @@ static func apply(g:Node3D)->void:
 			put(b,"edge",Vector3(-5.13,1.40,z+float(side)*0.82),Vector3(0.14,1.95,0.12))
 			put(b,"cyan",Vector3(-5.04,1.41,z+float(side)*0.72),Vector3(0.023,1.84,0.037))
 		put(b,"cyan",Vector3(-5.025,2.33,z),Vector3(0.020,0.043,1.47))
-		put(b,"edge",Vector3(-5.01,1.42,z+0.56),Vector3(0.105,0.36,0.041))
+		if g.district == 1 and g.wave_mode and not g.night_district:
+			# Rubber meeting stile, two steel standoffs and a raised aisle-facing grip.
+			put(b,"frame",Vector3(-5.035,1.40,z+0.64),Vector3(0.040,1.86,0.032))
+			for handle_y in [1.22,1.62]:
+				put(b,"edge",Vector3(-4.998,handle_y,z+0.56),Vector3(0.100,0.042,0.050))
+			put(b,"edge",Vector3(-4.955,1.42,z+0.56),Vector3(0.035,0.44,0.055))
+		else:
+			put(b,"edge",Vector3(-5.01,1.42,z+0.56),Vector3(0.105,0.36,0.041))
 		for r in range(4):
 			var y:=0.61+float(r)*0.445
 			put(b,"chill",Vector3(-5.06,y,z),Vector3(0.22,0.052,1.47))

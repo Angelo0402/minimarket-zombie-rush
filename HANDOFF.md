@@ -1,3 +1,9 @@
+# Visual R18 | Cooler door handles and seals
+
+- The six solo D1 cooler bays now have raised steel pulls on two mounts and vertical rubber seals instead of flat plates. Existing metal/frame batches, cyan lights and bottle stock retained. 18 additional box instances (+216 triangles), no new material batches, lights, collisions or shadows. Grips project 2 cm farther visually only; other paths retain their old art.
+- Title → Play joystick test reached the cooler aisle and verified 74 edge instances, six existing kick LEDs, 28 batches, 38 lights and identical 351 collision boxes. Shelf, entry/exit, boarded window and Mystery Box regressions passed. The R16 trim test now checks its five-piece contribution instead of requiring an exact global edge count; it still verifies all six local transforms and the passage.
+- Six Astra 6.2 lanes: fixture art, live test, anchors, budget, route regressions and compatibility. No screen capture, APK or Galaxy performance claim. Next R19: original floor material detail around the store (keep texture/shader budget mobile-friendly; no new collision or lighting).
+
 # Visual R17 | Three distinct shelf package designs
 
 - The active solo D1 aisle now distinguishes cartons with offset corner tabs, foil bags with diamond seals, and tins with contrasting horizontal bands. Original motifs, no floating labels. Only the existing four box instances per package were rearranged: 192 packages, same material keys, palette and batch counts, no new triangles, shadows, lights or collisions.
