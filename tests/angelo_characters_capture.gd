@@ -12,6 +12,23 @@ func _initialize() -> void:
 	if out.size() > 0: dir = out[0]
 	call_deferred("run")
 func run() -> void:
+	# Lobby first: same GLB, picker selects Military (the one that never showed).
+	var chars = preload("res://characters/angelo/angelo_characters.gd")
+	chars.select("military")
+	set_meta("coop_from_menu", true)
+	var lobby: Node = (load("res://coop/coop_lobby.tscn") as PackedScene).instantiate()
+	root.add_child(lobby)
+	current_scene = lobby
+	for i in 20:
+		await process_frame
+		if i % 2 == 0: shot()
+	lobby._choose_character("military")
+	for i in 20:
+		await process_frame
+		if i % 2 == 0: shot()
+	var lobby_char := String(lobby.session.seat_of(1).get("character", "none"))
+	lobby.queue_free()
+	await process_frame
 	var title: Node = (load("res://menu/title.tscn") as PackedScene).instantiate()
 	root.add_child(title)
 	current_scene = title
@@ -53,6 +70,7 @@ func run() -> void:
 	for i in 14:
 		await process_frame
 		shot()
-	print("ANGELO_CAPTURE char=", char_id, " has=", has_char, " frames=", frame_no)
-	print("ANGELO_CAPTURE RESULT ", "PASS" if has_char and frame_no > 30 else "FAIL")
-	quit(0 if has_char else 1)
+	print("ANGELO_CAPTURE lobby_char=", lobby_char, " char=", char_id, " has=", has_char, " frames=", frame_no)
+	var ok: bool = has_char and lobby_char == "military" and char_id == "military" and frame_no > 40
+	print("ANGELO_CAPTURE RESULT ", "PASS" if ok else "FAIL")
+	quit(0 if ok else 1)

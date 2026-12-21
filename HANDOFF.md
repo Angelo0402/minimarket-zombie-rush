@@ -648,3 +648,9 @@ Pinned Dot 02e55d5 and Muse d102f9c. Dot owns HUD and visual hierarchy; Muse sys
 - Blender 5.3.1 official (winget, hash verified) on Angelo PC generated tactical/rescue/police/medic/military GLBs from `characters/angelo/tools/build_angelo_characters.py`: one base, 36 bones each (root/pelvis/spine_01/spine_02/chest/neck/head/jaw + arms/fingers + legs), 8 clips idle/walk/run/strafe/dash/shoot/reload/flinch. Codex advice (short): same skeleton/bind pose, in-place locomotion, upper-body shoot/reload, validate 36 bones/clips in Godot.
 - Same GLB in co-op lobby seats and match player (`characters/angelo/angelo_characters.gd`, selection persisted user://wardrobe.cfg [character] id). Procedural hero meshes hidden, held weapons kept.
 - Test `tests/angelo_characters_smoke.gd` PASS: 5/5 spawn, bones=36, 8 anims, drive run. VM Godot 4.3; PC Redot capture pending (PC locked during capture, Dot message pending unlock). Galaxy FPS/phone verdict pending. PRUEBA.
+
+### Angelo five photo characters fix (Muse, Dec 21)
+- Rebuilt GLBs from Angelo exact front/back photo (tactical/rescue/police/medic/military, chibi, crossed-arm idle, back identity: hood V, rescue pouch, police pack, medic medpack, military tanks), 36 bones, 8 clips. Imported from Angelo PC `Downloads\angelo-out` with SHA256 match.
+- Double body fixed: Angelo GLB is the only visible body (organic hero/outfits/wardrobe not installed over it, GeometryInstance hide incl. MultiMesh, held weapon kept). Roster test stray_visible=0.
+- Lobby picker: five Angelo ids in session/roster (military included), host-validated set_look RPC, avatar respawns per seat facing camera, selection persists and same GLB enters match. Legs keep locomotion while shooting/reloading.
+- On top of Dot `3e1131a` arcade floor, no Dot files overwritten. Tests: angelo smoke PASS 5/5 bones=36 anims=8, coop session PASS, roster contract PASS. Galaxy FPS/phone verdict pending. PRUEBA.

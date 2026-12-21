@@ -79,9 +79,9 @@ static func drive(root: Node, speed: float, strafing: bool, dashing: bool,
 		want = "flinch"
 	elif dashing:
 		want = "dash"
-	elif reloading:
+	elif reloading and speed <= 0.4:
 		want = "reload"
-	elif shooting:
+	elif shooting and speed <= 0.4:
 		want = "shoot"
 	elif strafing and speed > 0.4:
 		want = "strafe"

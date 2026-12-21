@@ -52,7 +52,6 @@ func _ready() -> void:
 	session = Session.new(lobby_seconds, prep_seconds)
 	_build_room()
 	if role == "host":
-		my_character = "hero_a"
 		my_preset = 1
 		session.join(1, my_character, my_preset)
 		var peer := WebSocketMultiplayerPeer.new()
@@ -63,7 +62,6 @@ func _ready() -> void:
 		multiplayer.multiplayer_peer = peer
 		multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	elif role == "client":
-		my_character = "hero_b"
 		my_preset = 2
 		# Find Match (local proof): directory returns the open session;
 		# the player never types a code or IP.
@@ -134,12 +132,24 @@ func rpc_join(character: String, preset: int) -> void:
 		return
 	var peer_id := multiplayer.get_remote_sender_id()
 	var reason: String = session.join(peer_id, character, preset)
+	if reason == "character_taken":
+		for fallback in session.CHARACTERS:
+			reason = session.join(peer_id, fallback, preset)
+			if reason == "":
+				break
 	print("COOP host join peer=", peer_id, " char=", character, " preset=", preset, " result=", reason if reason != "" else "ok")
 	_broadcast()
 	if reason == "":
 		# Host readies once a second player is seated (test driver).
 		session.set_ready(1, true)
 		_broadcast()
+
+@rpc("any_peer", "reliable")
+func rpc_set_look(character: String, preset: int) -> void:
+	if role != "host":
+		return
+	session.set_look(multiplayer.get_remote_sender_id(), character, preset)
+	_broadcast()
 
 @rpc("any_peer", "reliable")
 func rpc_ready(ready: bool) -> void:
@@ -248,11 +258,8 @@ func _build_room() -> void:
 	floor_mesh.material_override = fm
 	add_child(floor_mesh)
 	# Same Angelo GLB (36 bones) as the match; seat character id picks the model.
-	var angelo_chars = preload("res://characters/angelo/angelo_characters.gd")
 	for i in 4:
-		var body: Node3D = angelo_chars.spawn(angelo_chars.IDS[i % angelo_chars.IDS.size()])
-		if body == null:
-			body = Node3D.new()
+		var body := Node3D.new()
 		body.position = Vector3(-3.6 + i * 2.4, 0, 0)
 		add_child(body)
 		avatars.append(body)
@@ -264,16 +271,75 @@ func _build_room() -> void:
 	status_label = _label(layer, Vector2(40, 24), 44)
 	seats_label = _label(layer, Vector2(40, 90), 30)
 	timer_label = _label(layer, Vector2(40, 470), 34)
+	_build_character_picker(layer)
 	if from_menu:
 		var back := Button.new()
 		back.text = "BACK"
-		back.position = Vector2(40, 610)
-		back.custom_minimum_size = Vector2(220, 64)
+		back.position = Vector2(900, 150)
+		back.custom_minimum_size = Vector2(220, 58)
 		back.add_theme_font_size_override("font_size", 28)
 		back.pressed.connect(func() -> void:
 			multiplayer.multiplayer_peer = null
 			get_tree().change_scene_to_file("res://menu/title.tscn"))
 		layer.add_child(back)
+
+func _build_character_picker(layer: CanvasLayer) -> void:
+	var angelo_chars = preload("res://characters/angelo/angelo_characters.gd")
+	for i in angelo_chars.IDS.size():
+		var id: String = angelo_chars.IDS[i]
+		var b := Button.new()
+		b.text = angelo_chars.NAMES[id]
+		b.position = Vector2(20 + i * 228, 462)
+		b.custom_minimum_size = Vector2(218, 58)
+		b.add_theme_font_size_override("font_size", 24)
+		b.pressed.connect(_choose_character.bind(id))
+		layer.add_child(b)
+	var ready_b := Button.new()
+	ready_b.text = "READY"
+	ready_b.position = Vector2(900, 84)
+	ready_b.custom_minimum_size = Vector2(218, 58)
+	ready_b.add_theme_font_size_override("font_size", 28)
+	ready_b.pressed.connect(_toggle_ready)
+	layer.add_child(ready_b)
+
+func _choose_character(id: String) -> void:
+	var angelo_chars = preload("res://characters/angelo/angelo_characters.gd")
+	my_character = angelo_chars.select(id)
+	if role == "host":
+		session.set_look(1, my_character, my_preset)
+		_broadcast()
+	elif role == "client" and multiplayer.multiplayer_peer != null:
+		rpc_id(1, "rpc_set_look", my_character, my_preset)
+	_refresh()
+
+func _toggle_ready() -> void:
+	if role == "host":
+		var seat: Dictionary = session.seat_of(1)
+		if not seat.is_empty():
+			session.set_ready(1, not bool(seat["ready"]))
+			_broadcast()
+	elif role == "client" and multiplayer.multiplayer_peer != null:
+		var seat: Dictionary = session.seat_of(multiplayer.get_unique_id())
+		if not seat.is_empty():
+			rpc_id(1, "rpc_ready", not bool(seat["ready"]))
+
+func _sync_avatars() -> void:
+	var angelo_chars = preload("res://characters/angelo/angelo_characters.gd")
+	for i in 4:
+		var holder: Node3D = avatars[i]
+		holder.visible = i < session.seats.size()
+		if i >= session.seats.size():
+			continue
+		var want := String(session.seats[i]["character"])
+		var current: Node = holder.get_child(0) if holder.get_child_count() > 0 else null
+		if current != null and String(current.get_meta("character_id", "")) == want:
+			continue
+		for child in holder.get_children():
+			child.queue_free()
+		var body: Node3D = angelo_chars.spawn(want)
+		if body != null:
+			body.rotation.y = PI # face the lobby camera, not away from it
+			holder.add_child(body)
 
 func _label(layer: CanvasLayer, pos: Vector2, size: int) -> Label:
 	var l := Label.new()
@@ -296,7 +362,7 @@ func _refresh() -> void:
 			lines.append("Seat %d: %s  preset %d  %s" % [i + 1, s["character"], int(s["preset"]) + 1, "READY" if bool(s["ready"]) else "not ready"])
 		else:
 			lines.append("Seat %d: OPEN" % (i + 1))
-		avatars[i].visible = i < session.seats.size()
+	_sync_avatars()
 	seats_label.text = "\n".join(lines)
 	if session.phase == "lobby":
 		timer_label.text = "Lobby %ds  •  Wardrobe before Ready" % int(ceil(session.lobby_left))
@@ -309,8 +375,8 @@ func _refresh() -> void:
 
 func _capture() -> void:
 	# Honest stills: 2 seated + Ready, then loading, then prep. 2 seats open.
-	session.join(1, "hero_a", 1)
-	session.join(2, "hero_b", 2)
+	session.join(1, "tactical", 1)
+	session.join(2, "military", 2)
 	session.set_ready(1, true)
 	session.set_ready(2, true)
 	_refresh()

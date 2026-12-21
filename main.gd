@@ -523,10 +523,12 @@ func _ready() -> void:
 		if is_instance_valid(chapter_world):
 			CHAPTER_WAYFINDER.build(self,false,Vector3(-3.4,0,61.5))
 			chapter_night_nodes.append(get_node("SunlineDepartureWayfinder"))
-		preload("res://levels/day_reference_outfit.gd").install(self,player)
-	if district==1 and not night_district:
+		if not player.has_meta("angelo_character"):
+			preload("res://levels/day_reference_outfit.gd").install(self,player)
+	if district==1 and not night_district and not player.has_meta("angelo_character"):
 		preload("res://levels/shop_reference_outfit.gd").install(self,player)
-	preload("res://wardrobe/wardrobe_fit.gd").install(player)
+	if not player.has_meta("angelo_character"):
+		preload("res://wardrobe/wardrobe_fit.gd").install(player)
 	# Outfit controllers must snapshot the original art before the outdoor skin takes ownership.
 	if player.has_meta(&"organic_hero_candidate"):
 		var hero_rig := player.get_node_or_null("CharacterSkeleton") as Skeleton3D
@@ -947,6 +949,8 @@ func character(actor: Node3D, zombie: bool, kind: String="walker") -> void:
 			actor.add_child(angelo_root)
 			actor.set_meta("angelo_character", angelo_root)
 			actor.set_meta("angelo_character_id", angelo_root.get_meta("character_id"))
+			if actor.has_meta(&"organic_hero_candidate"):
+				actor.remove_meta(&"organic_hero_candidate")
 			_hide_procedural_meshes(actor, angelo_root)
 	# Keep combat/root scale unchanged: this only changes the walker silhouette.
 	if zombie and kind == "walker" and not actor.get_meta("roof_boss", false) and not actor.get_meta(&"night_elite", false):
@@ -958,8 +962,8 @@ func _hide_procedural_meshes(node: Node, keep: Node) -> void:
 	for child in node.get_children():
 		if child == keep:
 			continue
-		if child is MeshInstance3D and not _under_held_item(child):
-			(child as MeshInstance3D).visible = false
+		if child is GeometryInstance3D and not _under_held_item(child):
+			(child as GeometryInstance3D).visible = false
 		_hide_procedural_meshes(child, keep)
 
 func _under_held_item(node: Node) -> bool:
@@ -1507,6 +1511,9 @@ func _process(dt: float) -> void:
 			player.set_meta(&"hero_reload_pose_left", maxf(0.0, reload_left - dt))
 	else:
 		walk(player,1.0 if dashing else v.length())
+		var angelo_reload_left := float(player.get_meta("hero_reload_pose_left", 0.0))
+		if angelo_reload_left > 0.0:
+			player.set_meta("hero_reload_pose_left", maxf(0.0, angelo_reload_left - dt))
 	if player.has_meta("angelo_character"):
 		var angelo_root: Node = player.get_meta("angelo_character")
 		var spd := (player.position - before_move).length() / maxf(dt, 0.001)
@@ -1887,7 +1894,7 @@ func emit_round(mode:String,rifle_shot:bool)->void:
 		if pistol_ammo<=0:
 			pistol_ammo=PISTOL_CAPACITY
 			if not upgrades.has("quick_reload"):
-				if player.has_meta(&"organic_hero_active"):
+				if player.has_meta(&"organic_hero_active") or player.has_meta("angelo_character"):
 					player.set_meta(&"hero_reload_pose_left", HERO_RELOAD_POSE_SECONDS)
 				equip(false)
 				refresh()
