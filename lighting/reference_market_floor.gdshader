@@ -17,12 +17,14 @@ void fragment(){
  float tile=tile_variation(cell);
  float fleck=tile_variation(floor(w*35.0));
  float wear=tile_variation(floor(w*4.5));
- vec3 beige=vec3(.52,.462,.365);
- vec3 gray=vec3(.417,.408,.375);
- vec3 base=mix(beige,gray,checker)*mix(.89,1.10,tile)*mix(.95,1.03,fleck)*mix(.95,1.05,wear);
- ALBEDO=mix(vec3(.22,.209,.179),base,tile_face);
- ROUGHNESS=mix(.86,.65,tile_face)+.08*tile;
- METALLIC=0.018;
+ // Visual2-luz photo: dark blue-gray wet tile, not beige checker.
+ vec3 slate_a=vec3(.150,.180,.225);
+ vec3 slate_b=vec3(.115,.145,.190);
+ vec3 base=mix(slate_a,slate_b,checker)*mix(.88,1.12,tile)*mix(.94,1.04,fleck)*mix(.94,1.06,wear);
+ ALBEDO=mix(vec3(.045,.055,.075),base,tile_face);
+ ROUGHNESS=mix(.70,.30,tile_face)+.06*tile;
+ METALLIC=0.12;
+ SPECULAR=0.65;
  // Blurred diffuse imprints beneath fluorescent tubes and at the cooler bank.
  // This is a baked-like world-space material, not a screen-space reflection.
  float fixture=0.0;
@@ -46,5 +48,11 @@ void fragment(){
  float kick_spill=streak(w.x,floor_x+.18,mix(.64,1.02,runner));
  float kick=along*(.31+.69*lens)*(.53*kick_streak+.38*kick_spill);
  float warm=streak(w.x,3.1,2.0)*(1.0-smoothstep(.6,4.4,abs(w.y+5.9)));
- EMISSION=(vec3(.038,.033,.025)+vec3(.096,.091,.077)*fixture+vec3(.073,.103,.126)*along*threshold*panel+vec3(.033,.48,.63)*kick+vec3(.11,.07,.031)*warm)*mix(.46,1.0,tile_face);
+ // Photo streaks on the wet tile, all baked emission (no extra lights):
+ // cyan rain-light pouring in from the doorway toward the aisle,
+ float door_cyan=streak(w.x,0.0,1.55)*smoothstep(2.2,6.2,w.y)*(0.55+0.45*streak(w.x,-0.55,0.55));
+ // orange shelf-side sheen, and the red OPEN reflection under its pier.
+ float shelf_orange=streak(w.x,3.35,1.85)*smoothstep(-6.5,-1.0,w.y)*(1.0-smoothstep(5.5,8.6,w.y));
+ float open_red=streak(w.x,2.32,0.62)*smoothstep(4.6,7.6,w.y);
+ EMISSION=(vec3(.012,.016,.024)+vec3(.045,.075,.095)*fixture+vec3(.040,.085,.115)*along*threshold*panel+vec3(.030,.50,.66)*kick+vec3(.13,.065,.022)*warm+vec3(.020,.30,.42)*door_cyan+vec3(.24,.100,.024)*shelf_orange+vec3(.34,.028,.022)*open_red)*mix(.40,1.0,tile_face);
 }
