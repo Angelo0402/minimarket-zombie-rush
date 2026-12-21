@@ -483,6 +483,12 @@ func _ready() -> void:
 	if district==1 and not night_district:
 		preload("res://levels/shop_reference_outfit.gd").install(self,player)
 	preload("res://wardrobe/wardrobe_fit.gd").install(player)
+	# Outfit controllers must snapshot the original art before the outdoor skin takes ownership.
+	if player.has_meta(&"organic_hero_candidate"):
+		var hero_rig := player.get_node_or_null("CharacterSkeleton") as Skeleton3D
+		var hero_script := load("res://levels/hero_original_visual.gd") as Script
+		if hero_rig != null and hero_script != null and hero_script.has_method("install") and bool(hero_script.call("install", player, hero_rig)):
+			player.set_meta(&"organic_hero_active", true)
 	equip(false)
 	if district==1:
 		place_rifle()
@@ -834,7 +840,16 @@ func character(actor: Node3D, zombie: bool, kind: String="walker") -> void:
 		actor.add_child(leg)
 		box(leg,Vector3(0,-0.22,0),Vector3(0.25,0.46,0.28),trousers)
 		box(leg,Vector3(0,-0.51,0.033 if zombie else -0.033),Vector3(0.27,0.18,0.35),dark)
-	var rig:Skeleton3D=preload("res://character_skeleton.gd").attach_to(actor,body,head,arms[0],arms[1])
+	var rig_script: Script = preload("res://character_skeleton.gd")
+	var rig: Skeleton3D
+	# Staging and lobby previews can call character() too. Do not opt them in.
+	var use_hero_candidate: bool = not zombie and actor == player and district == 1 and wave_mode and get_script() == load("res://main.gd")
+	var candidate_path := "res://levels/hero_original_visual.gd"
+	if use_hero_candidate and ResourceLoader.exists(candidate_path) and rig_script.has_method("attach_to_player"):
+		rig = rig_script.call("attach_to_player", actor, body, head, arms[0], arms[1]) as Skeleton3D
+		actor.set_meta(&"organic_hero_candidate", true)
+	else:
+		rig = rig_script.attach_to(actor, body, head, arms[0], arms[1])
 	preload("res://levels/reference_character_art.gd").apply(self,rig,zombie,kind)
 	# Keep combat/root scale unchanged: this only changes the walker silhouette.
 	if zombie and kind == "walker" and not actor.get_meta("roof_boss", false) and not actor.get_meta(&"night_elite", false):
@@ -1308,6 +1323,7 @@ func _process(dt: float) -> void:
 	if pad_aim.length_squared()>0.0 and look_id<0 and shoot_touch<0 and not aim_desktop:
 		aim(pad_aim*minf(dt,0.05)*590.0)
 	var v:=movement_input()
+	var before_move := player.position
 	update_speed_boost(dt)
 	var dashing:=player_dash.step(self,dt)
 	if not dashing:
@@ -1328,7 +1344,10 @@ func _process(dt: float) -> void:
 			equip(true)
 			coin_sound.play()
 	refresh()
-	walk(player,1.0 if dashing else v.length())
+	if player.has_meta(&"organic_hero_active"):
+		step_hero_gait(player.position - before_move, dt)
+	else:
+		walk(player,1.0 if dashing else v.length())
 	move_camera(dt)
 	muzzle_sprite.tick(dt)
 	advance_shots(dt)
@@ -1393,6 +1412,35 @@ func _process(dt: float) -> void:
 			wave+=1
 			spawn_enemy()
 			refresh()
+
+func step_hero_gait(travel: Vector3, dt: float) -> void:
+	var distance := Vector2(travel.x, travel.z).length()
+	var old_phase := float(player.get_meta(&"hero_phase", 0.0))
+	var phase := fposmod(old_phase + distance * TAU / 1.45, TAU)
+	var speed := distance / maxf(dt, .001)
+	var amp := lerpf(float(player.get_meta(&"hero_gait_amount", 0.0)), clampf(speed / 3.6, 0.0, 1.0), 1.0 - exp(-11.0 * dt))
+	player.set_meta(&"hero_phase", phase)
+	player.set_meta(&"hero_gait_amount", amp)
+	for i in range(2):
+		var side := "L" if i == 0 else "R"
+		var leg := player.get_node("Leg" + side) as Node3D
+		var knee := leg.get_node("Knee") as Node3D
+		var foot := knee.get_node("Foot") as Node3D
+		var cycle := phase + PI * i
+		leg.rotation.x = sin(cycle) * .46 * amp
+		knee.rotation.x = -maxf(0.0, sin(cycle - .55)) * .57 * amp
+		foot.rotation.x = (-leg.rotation.x - knee.rotation.x) * .65
+	# A short support-hand swing; the firing hand stays close to its aim pose.
+	var spine := player.get_node("Body")
+	var swing := sin(phase) * amp
+	var support := spine.get_node("ArmL/Elbow") as Node3D
+	var firing := spine.get_node("ArmR/Elbow") as Node3D
+	var wrist := firing.get_node("Hand") as Node3D
+	support.rotation.x = -.12 * amp + swing * .09
+	firing.rotation.x = swing * .027
+	wrist.rotation.x = -firing.rotation.x
+	var neck := spine.get_node("Neck") as Node3D
+	neck.rotation.z = swing * .022
 
 func walk(a: Node3D, amount: float) -> void:
 	a.get_node("LegL").rotation.x=sin(tick*10.0)*amount*0.55

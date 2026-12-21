@@ -1,3 +1,9 @@
+# v930 animation 1/5 | Articulated gameplay hero (first integrated step)
+
+- The solo D1 player has a 16-bone rig including neck, elbows, wrists, knees and feet. Outside in the default outfit it drives an original smooth-weighted courier mesh. The existing shop/day/manual outfits retain their own art and visibility; the shell hides over them. The right-hand mount retains the weapon, camera and movement root. Lobby and co-op content untouched.
+- Godot 4.8 headless Title → D1: visible weighted asset, moving neck/elbows/knees, joystick, aim and accepted handgun shot. One ammo deducted, existing flash attached to the pistol and recoil returned to baseline. Default → shop → manual → shop → default appearance checks pass. Grenade, reload, settings persistence, street route and boarded window smoke passed.
+- The game's bind/base pose is still forward-armed, not a true T-pose. This is the rig's first integrated step, not completed animation polish. No visually verified gameplay, GIF, Galaxy result or APK. Six Astra 6.2 assignments covered the selection logic, zone hook, appearance, muzzle, regressions and rig review.
+
 # v930 visual integration | D1 street material
 
 - Ported the existing Visual40 pavement shader to three existing D1 surfaces: two asphalt slabs and one curb. It adds varied roughness, worn marks and dampness near the market, without new geometry, textures, draw passes or lights. Other modes retain their original materials.
