@@ -1,3 +1,10 @@
+# Visual R11 | Ordinary zombie face, shirt, and hands
+
+- Gave the original D1 walker's face an uneven gaze, darker olive cheeks and irregular teeth. Added a torn, asymmetric shirt hem and faded pocket, plus knuckle contours and a slight curl in each hand. These use the same four existing one-surface meshes and triangle counts; only 45 additional indexed vertices across those meshes.
+- Scoped to the spawn path already tagged for solo D1 ordinary walkers, with independent legacy mesh cache entries outside it. Root scale, health, rig attachments, gait/attack and spawn routing unchanged; runner, brute, boss and elite path keep their old art.
+- In actual Title → Play, Godot verified all four refined meshes on the emerging walker at 3 HP and 0.88 visual scale, then confirmed it moved after rising. Head, torso, arm boundaries, movement, existing scale/route, attack timeline, ground and window tests passed. Existing teardown warnings; no rendered comparison, gameplay GIF or Galaxy result.
+- Six Astra 6.2 assignments: face, shirt, arm detail, live art test, scope review, and spawn/attack regression. Next R12: distinct zombie archetypes, keeping one behavior system and preserving protected scenes. R10 playable roster remains open.
+
 # Visual R10 | Roster contract verified; four playable models remain pending
 
 - The co-op session already recognizes hero_a through hero_d and five outfit presets per ID. Added a native regression covering all 20 seat/preset pairs, duplicate rejection, invalid ID/preset rejection and host snapshot round trips. The actual Title → Multiplayer path seats the local host with hero_a; Title → Play still uses the current skinned protagonist. No session, wardrobe or runtime art changed.

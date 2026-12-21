@@ -120,6 +120,7 @@ static func decorate_zombie(g:Node3D,rig:Skeleton3D,kind:String)->void:
 	var head:Node3D=rig.get_node("Visual_Head")
 	var spine:Node3D=rig.get_node("Visual_Spine")
 	var ordinary_walker := kind == "walker" and not boss and not bool(actor.get_meta(&"night_elite", false))
+	var r11 := ordinary_walker and bool(actor.get_meta(&"d1_distance_gait",false))
 	if ordinary_walker:
 		# Keep the animated joint; replace only its visible primitive payload.
 		for child in head.get_children():
@@ -127,7 +128,7 @@ static func decorate_zombie(g:Node3D,rig:Skeleton3D,kind:String)->void:
 				child.hide()
 		var skull := MeshInstance3D.new()
 		skull.name = "WalkerHead"
-		skull.mesh = preload("res://art/enemies/walker_head_mesh.gd").build()
+		skull.mesh = preload("res://art/enemies/walker_head_mesh.gd").build(r11)
 		skull.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		head.add_child(skull)
 	else:
@@ -225,7 +226,7 @@ static func decorate_zombie(g:Node3D,rig:Skeleton3D,kind:String)->void:
 				child.hide()
 		var shirt := MeshInstance3D.new()
 		shirt.name = "WalkerTorso"
-		shirt.mesh = preload("res://art/enemies/walker_torso_mesh.gd").build()
+		shirt.mesh = preload("res://art/enemies/walker_torso_mesh.gd").build(r11)
 		shirt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		spine.add_child(shirt)
 	else:
@@ -243,7 +244,7 @@ static func decorate_zombie(g:Node3D,rig:Skeleton3D,kind:String)->void:
 					child.hide()
 			var limb := MeshInstance3D.new()
 			limb.name = "WalkerArm"
-			limb.mesh = preload("res://art/enemies/walker_arm_mesh.gd").build(side)
+			limb.mesh = preload("res://art/enemies/walker_arm_mesh.gd").build(side,r11)
 			limb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			arm.add_child(limb)
 		elif not boss:

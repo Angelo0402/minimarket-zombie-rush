@@ -1,6 +1,6 @@
 extends RefCounted
 ## Original joint-local work shirt, shaped from hem to collar.
-static var cached: ArrayMesh
+static var cache:Dictionary={}
 const N := 24
 const R := [
 	[.65,.223,.147],[.69,.231,.152],[.80,.225,.151],
@@ -8,17 +8,20 @@ const R := [
 	[1.145,.30,.149],[1.18,.166,.115],[1.205,.119,.106]
 ]
 
-static func point(j:int,i:int)->Vector3:
+static func point(j:int,i:int,r11:bool)->Vector3:
 	var t:=TAU*(i%N)/float(N)
 	var p:Array=R[j]
 	var fold:=1.0+.031*cos(4*t+j*.32)+.018*sin(7*t)
 	var y:=float(p[0])
 	if j==0:
 		y-=.035*absf(sin(3*t+.5))+.012*sin(7*t)
+		# Pull one side of the lower seam upward as if caught and torn.
+		if r11 and i%N==5: y+=.035
+		elif r11 and i%N==6: y+=.017
 	return Vector3(sin(t)*float(p[1])*fold,y,cos(t)*float(p[2])*fold-.009)
 
-static func build()->ArrayMesh:
-	if cached!=null: return cached
+static func build(r11:bool=false)->ArrayMesh:
+	if cache.has(r11): return cache[r11]
 	var s:=SurfaceTool.new()
 	s.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for j in R.size()-1:
@@ -28,11 +31,16 @@ static func build()->ArrayMesh:
 			elif (i==0 or i==N-1) and j>=2 and j<=5: c=Color("#87524c")
 			elif (i==3 and j in [0,1]) or (i==4 and j==0): c=Color("#81905e")
 			elif j==0: c=Color("#b5a78d")
-			tri(s,point(j,i),point(j+1,i),point(j,i+1),c)
-			tri(s,point(j,i+1),point(j+1,i),point(j+1,i+1),c)
+			# A faded patch pocket with a darker flap on the forward chest.
+			elif r11 and i in [2,3,4] and j==5: c=Color("#938b70")
+			elif r11 and i in [2,3,4] and j==4: c=Color("#afa88c")
+			elif r11 and i in [8,9,10,11,12,13,14,15] and j==6: c=Color("#bab096")
+			elif r11 and i==5 and j in [1,2]: c=Color("#a69a80")
+			tri(s,point(j,i,r11),point(j+1,i,r11),point(j,i+1,r11),c)
+			tri(s,point(j,i+1,r11),point(j+1,i,r11),point(j+1,i+1,r11),c)
 	for i in N:
-		tri(s,point(0,i),point(0,i+1),Vector3(0,.637,-.009),Color("#aa9c83"))
-		tri(s,point(8,i+1),point(8,i),Vector3(0,1.205,-.009),Color("#879362"))
+		tri(s,point(0,i,r11),point(0,i+1,r11),Vector3(0,.637,-.009),Color("#aa9c83"))
+		tri(s,point(8,i+1,r11),point(8,i,r11),Vector3(0,1.205,-.009),Color("#879362"))
 	s.generate_normals()
 	s.index()
 	var m:=StandardMaterial3D.new()
@@ -40,8 +48,8 @@ static func build()->ArrayMesh:
 	m.vertex_color_is_srgb=true
 	m.roughness=.92
 	s.set_material(m)
-	cached=s.commit()
-	return cached
+	cache[r11]=s.commit()
+	return cache[r11]
 
 static func tri(s:SurfaceTool,a:Vector3,b:Vector3,c:Vector3,color:Color)->void:
 	for p:Vector3 in [a,b,c]:

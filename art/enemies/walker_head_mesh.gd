@@ -1,10 +1,10 @@
 extends RefCounted
 ## Original walker sculpt. Head attachment coordinates, forward +Z.
-static var cached:ArrayMesh
+static var cache:Dictionary={}
 
-static func build() -> ArrayMesh:
-	if cached != null:
-		return cached
+static func build(r11:bool=false) -> ArrayMesh:
+	if cache.has(r11):
+		return cache[r11]
 	var s:=SurfaceTool.new()
 	s.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var skin:=Color("#748354")
@@ -16,21 +16,23 @@ static func build() -> ArrayMesh:
 			var b:=point(rings[j],k+1)
 			var c:=point(rings[j+1],k)
 			var d:=point(rings[j+1],k+1)
-			tri(s,a,c,b,skin)
-			tri(s,b,c,d,skin)
+			# Sunken cheek on one side, keeping the original silhouette and triangle count.
+			var tint:=Color("#616e48") if r11 and j in [2,3] and k in [2,3,13] else skin
+			tri(s,a,c,b,tint)
+			tri(s,b,c,d,tint)
 	for k in 16:
 		tri(s,point(rings[0],k),point(rings[0],k+1),Vector3(0,-.192,.09),skin)
 		tri(s,point(rings[-1],k+1),point(rings[-1],k),Vector3(0,.427,-.012),skin)
 	for side in [-1,1]:
 		var x:=float(side)
 		oval(s,Vector3(.112*x,.155,.252),Vector3(.083,.057,.031),dark)
-		oval(s,Vector3(.112*x,.151,.277),Vector3(.048,.025,.016),Color("#ead868"))
-		oval(s,Vector3(.112*x,.202,.261),Vector3(.096,.027,.03),skin,-.15*x)
+		oval(s,Vector3(.112*x,.151+(.008*x if r11 else 0.0),.277),Vector3(.048,.024+.006*x if r11 else .025,.016),Color("#ead868"))
+		oval(s,Vector3(.112*x,.198+.009*x if r11 else .202,.261),Vector3(.096,.027,.03),skin,.23*x+.06 if r11 else -.15*x)
 		oval(s,Vector3(.25*x,.091,.008),Vector3(.037,.077,.044),skin)
 	oval(s,Vector3(.009,.084,.267),Vector3(.042,.08,.059),skin)
 	oval(s,Vector3(.001,-.042,.24),Vector3(.111,.039,.026),dark,.075)
 	for i in 4:
-		oval(s,Vector3(-.062+.036*i,-.026,.263),Vector3(.014,.013,.009),Color("#beae89"))
+		oval(s,Vector3(-.062+.036*i,-.026+(.006*(i%2) if r11 else 0.0),.263),Vector3(.014,.010+.003*i if r11 else .013,.009),Color("#beae89"))
 	s.generate_normals()
 	var m:=StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo=true
@@ -38,8 +40,8 @@ static func build() -> ArrayMesh:
 	m.roughness=.91
 	s.set_material(m)
 	s.index()
-	cached=s.commit()
-	return cached
+	cache[r11]=s.commit()
+	return cache[r11]
 
 static func point(r:Array,k:int)->Vector3:
 	var t:=TAU*k/16.
