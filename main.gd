@@ -31,6 +31,8 @@ const BoilerTunnels=preload("res://levels/boiler_tunnels.gd")
 const Campaign=preload("res://levels/campaign_catalog.gd")
 const Opening=preload("res://menu/opening.gd")
 const PrismFX = preload("res://levels/prism_pistol_fx.gd")
+const EchoFX = preload("res://levels/echo_resonator_fx.gd")
+const EchoArea = preload("res://levels/echo_resonator_area.gd")
 var prism_glow:Material
 var prism_sound:AudioStreamPlayer
 const D1MysteryBox = preload("res://levels/d1_mystery_box.gd")
@@ -1786,13 +1788,13 @@ func emit_round(mode:String,rifle_shot:bool)->void:
 			HeroHandgunRecoil.accept(player)
 	if player.has_meta(&"hero_reload_pose_left"):
 		player.set_meta(&"hero_reload_pose_left", 0.0)
-	if mode=="ray_pistol" and not is_instance_valid(prism_sound):
+	if mode in ["ray_pistol","echo_resonator"] and not is_instance_valid(prism_sound):
 		prism_sound=AudioStreamPlayer.new()
 		prism_sound.stream=PrismFX.cue()
 		prism_sound.bus=WORLD_AUDIO
 		prism_sound.volume_db=-11.0
 		add_child(prism_sound)
-	var player_sound:=prism_sound if mode=="ray_pistol" else flame_sound if mode=="flame" else rifle_sound if rifle_shot or mode=="minigun" or (Arsenal.CATALOG.has(mode) and mode!="smg") else fire_sound
+	var player_sound:=prism_sound if mode in ["ray_pistol","echo_resonator"] else flame_sound if mode=="flame" else rifle_sound if rifle_shot or mode=="minigun" or (Arsenal.CATALOG.has(mode) and mode!="smg") else fire_sound
 	player_sound.pitch_scale=(1.09 if mode=="minigun" else 0.985)+float(ammo%4)*0.009
 	player_sound.play()
 	var muzzle_z:float=-0.83 if not mode.is_empty() else -0.70 if rifle_shot else -0.49
@@ -1807,7 +1809,16 @@ func emit_round(mode:String,rifle_shot:bool)->void:
 	light_flash.position=tip if block.kind==0 else center+(tip-center).normalized()*safe_depth
 	var visual_mount:Node3D=(special_meshes.get(mode) as Node3D) if not mode.is_empty() else rifle_mesh if rifle_shot else pistol_mesh
 	muzzle_sprite.trigger(light_flash.global_position,player,yaw,visual_mount)
-	launch_shot(light_flash.position,rifle_shot,mode)
+	if mode=="echo_resonator":
+		var cursor:=get_viewport().get_visible_rect().size*0.5
+		var sight:=camera.project_ray_normal(cursor)
+		var origin:=light_flash.position
+		var stop:Dictionary=nearest_contact(origin,origin+sight*8.0)
+		var center_echo:Vector3=origin.lerp(stop.point,0.98)
+		EchoFX.burst(self,to_global(center_echo))
+		EchoArea.resolve(self,center_echo)
+	else:
+		launch_shot(light_flash.position,rifle_shot,mode)
 	if (not mode.is_empty() and int(special_ammo[mode])==0) or (rifle_shot and rifle_ammo==0):
 		equip(false)
 	else:

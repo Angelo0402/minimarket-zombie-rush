@@ -5,7 +5,7 @@ const ROLL_SECONDS := 4.5
 const HERE := Vector3(-2.40,0.0,-8.35)
 const SOLID := AABB(Vector3(-3.04,0.0,-8.79),Vector3(1.28,0.77,0.91))
 const TIERS := ["Common","Uncommon","Rare","Ultra","Epic"]
-const KEYS := ["pistol","rifle","smg","heavy_rifle","ray_pistol"]
+const KEYS := ["pistol","rifle","smg","heavy_rifle","ray_pistol","echo_resonator"]
 const UPPER := [4500,7500,9200,9850,10000]
 const TINTS := [Color("#f0f1f5"),Color("#72ea88"),Color("#63b8ff"),Color("#c481ff"),Color("#ffcf61")]
 const ArsenalModels := preload("res://levels/arsenal_models.gd")
@@ -42,6 +42,11 @@ static func tier_index(ticket:int)->int:
 		if clampi(ticket,1,10000)<=UPPER[i]:
 			return i
 	return 0
+
+# Draw once: tickets 9201–9525 retain Heavy, 9526–9850 reveal Echo.
+static func reward_slot(ticket:int)->int:
+	var tier:=tier_index(ticket)
+	return 5 if tier==3 and ticket>9525 else tier
 
 func setup(host:Node3D)->void:
 	name="MysteryBox"
@@ -152,13 +157,14 @@ func interact()->bool:
 	if int(game.money)<PRICE:
 		game.announce("NEED $%d" % PRICE,1.2)
 		return false
-	var picked:=tier_index(roll_rng.randi_range(1,10000))
+	var ticket:=roll_rng.randi_range(1,10000)
+	var picked:=reward_slot(ticket)
 	var key:String=KEYS[picked]
 	if not game.can_claim_mystery_weapon(key):
 		return false
 	state=&"rolling"
 	reward_key=key
-	rarity=TIERS[picked]
+	rarity=TIERS[tier_index(ticket)]
 	reward_index=picked
 	roll_elapsed=0.0
 	roll_count+=1
@@ -204,9 +210,10 @@ func _show_result(index:int)->void:
 		previews[display_index].hide()
 	display_index=index
 	previews[index].show()
-	lamp.light_color=TINTS[index]
+	var tint:Color=TINTS[3 if index==5 else index]
+	lamp.light_color=tint
 	lamp.light_energy=1.12
-	BoxArt.paint_rim(rim,TINTS[index],0.45)
+	BoxArt.paint_rim(rim,tint,0.45)
 
 func _hide_result()->void:
 	if display_index>=0:

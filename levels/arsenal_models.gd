@@ -2,8 +2,10 @@ extends RefCounted
 
 # Original cartoon silhouettes only. Units are game coordinates, components
 # are decorative solids. Models remain attached to the existing arm mount.
+const EchoArt := preload("res://levels/echo_resonator_visual.gd")
 const PrismArt := preload("res://levels/prism_pistol_visual.gd")
 const TIPS := {
+	"echo_resonator":EchoArt.TIP,
 	"ray_pistol":PrismArt.TIP,
 	"sniper":Vector3(0,0.025,-1.045),
 	"smg":Vector3(0,0.020,-0.637),
@@ -19,6 +21,8 @@ static func build(g:Node3D,mount:Node3D,kind:String)->void:
 	var toy_metal:Material=g.mat(Color("#6489a3"),0.55,0.08)
 	var ivory:Material=g.mat(Color("#d9ded2"),0.65,0.08)
 	match kind:
+		"echo_resonator":
+			EchoArt.build(g,mount)
 		"ray_pistol":
 			PrismArt.build(g,mount)
 		"sniper":

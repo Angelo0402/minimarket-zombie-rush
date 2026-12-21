@@ -1,3 +1,10 @@
+# v930 | Echo Resonator
+
+- Solo D1 Mystery Box: Ultra still has 6.5% total (3.25% Heavy Rifle, 3.25% Echo Resonator); Epic remains 1.5%, Prism only. Same $30 OPEN, 4.5 seconds, free single TAKE.
+- Echo Resonator is an original floating crystal with orbiting rings. Four charges per reward, no shop purchase. Each accepted use creates a single bounded in-game energy bloom. World cover blocks its center and each candidate target; emerging or dead enemies are skipped. No changes to co-op, shop catalogs or the separate empty-world APK.
+- Native Godot Title → Play → D1 tested seeded box purchase/claim, exact full ticket counts, input replay, four finite charges and fallback to the handgun. Legacy Mystery Box, wall SMG and handgun muzzle smoke tests passed. No rendered, Android or device verification. Engine resource warnings at teardown remain.
+- Six Astra 6.2 assignments: model, box pool, VFX, gameplay QA, area effect and independent regression. Next: reconcile Visual R06 with the current hero and compare it in an actual render when available.
+
 # v930 | Paid Mystery Box in solo D1
 
 - Separate wall-side box with a warm spotlight, hinged lid, its own arcade sounds, and a 4.5-second reward roll. Preserves the old checkpoint chest and wall weapon. The roll still uses 45%/30%/17%/6.5%/1.5%; the final tier remains the fictional Prism Ray Pistol rather than a shop purchase.
