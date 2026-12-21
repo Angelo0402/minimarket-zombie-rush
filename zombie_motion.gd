@@ -31,6 +31,24 @@ static func animate(z: Node3D, kind: String, stride: float, progress: float, rec
 	var leg_l:Node3D=z.get_node("LegL")
 	var leg_r:Node3D=z.get_node("LegR")
 	var phase:=sin(p)
+	# Keep the combat clock separate: only travel across the floor drives a step.
+	var walking := false
+	var gait_phase := 0.0
+	if kind == "walker" and z.get_meta(&"d1_distance_gait", false):
+		var here := Vector2(z.position.x, z.position.z)
+		var prior: Vector2 = z.get_meta(&"d1_gait_position", here)
+		z.set_meta(&"d1_gait_position", here)
+		var distance := here.distance_to(prior)
+		walking = progress < 0.0 and age >= 0.94 and recoil < 0.06
+		if walking:
+			gait_phase = float(z.get_meta(&"d1_gait_phase", 0.0))
+			if stride > 0.0 and distance < maxf(0.25, dt * 8.0):
+				gait_phase = fmod(gait_phase + distance * TAU / 1.35, TAU)
+			z.set_meta(&"d1_gait_phase", gait_phase)
+			phase = sin(gait_phase)
+			# Use settled targets when blocked instead of swinging feet in place.
+			if distance < 0.0001:
+				stride = 0.0
 	var run:=kind=="runner"
 	var brute:=kind=="brute"
 	var arm_base: float=-0.56 if run else -0.32 if brute else -0.96
@@ -95,4 +113,8 @@ static func animate(z: Node3D, kind: String, stride: float, progress: float, rec
 	arm_l.rotation.z=lerpf(arm_l.rotation.z,-0.22 if brute else -0.10,blend)
 	arm_r.rotation.z=lerpf(arm_r.rotation.z,0.22 if brute else 0.10,blend)
 	leg_l.rotation.x=lerpf(leg_l.rotation.x,leg,blend)
-	leg_r.rotation.x=lerpf(leg_r.rotation.x,-leg,blend)
+	var trailing_leg := -leg
+	if walking:
+		# Shorter, delayed right step leaves the opposite shoulder carrying weight.
+		trailing_leg = -sin(gait_phase - 0.24) * stride * leg_amp * 0.64
+	leg_r.rotation.x=lerpf(leg_r.rotation.x,trailing_leg,blend)

@@ -1911,6 +1911,8 @@ func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false,force_
 	actor.set_meta("attack",-1.0)
 	actor.set_meta("anim_clock",float(i)*1.64)
 	actor.set_meta("alarm_slot",i)
+	if district == 1 and wave_mode and not night_district and kind == "walker" and not is_roof_boss:
+		actor.set_meta(&"d1_distance_gait", true)
 	character(actor,true,kind)
 	if is_roof_boss:
 		preload("res://levels/reference_rooftop_brute_art.gd").equip(self,actor)

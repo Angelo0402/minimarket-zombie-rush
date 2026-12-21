@@ -1,3 +1,9 @@
+# v930 visual integration | D1 walker gait
+
+- The ordinary walker now advances the walk cycle by actual ground travel. The right step is shorter and delayed; the legs settle when the actor stops. No foot-lock IK. Attack, recoil and entry poses keep their existing timings. This is scoped to ordinary D1 wave walkers.
+- Godot 4.8 headless, Title → D1: live gait over 0.723 m changed left/right leg angles by 0.466/0.299 rad and the phase stopped advancing at rest. Boarded entry, emergence, spawn visibility and staged D1 combat (18/18) passed. One 12 HP walker hit in range; wall blocked it.
+- Six Astra 6.2 tasks: gait, spawn opt-in, live motion test, entrance QA, combat QA and code review. Render, Galaxy and APK unverified.
+
 # v930 visual integration | D1 walker arms
 
 - Replaced the ordinary walker's blocky arm art with rounded shoulders, ragged sleeve edges and tapered hands. Keeps the original shoulder pivots, reach and 0.88 visual scale. Other enemies, camera, HUD and lobby are unchanged. No new elbow or wrist articulation.
