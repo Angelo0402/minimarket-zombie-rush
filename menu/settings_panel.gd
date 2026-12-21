@@ -21,40 +21,47 @@ var quality_button:Button
 var reset_button:Button
 var save_error:Label
 var back_button:Button
+var section_headers:Array[String]=[]
+var current_rows:VBoxContainer
 
 func _ready()->void:
 	add_theme_constant_override("separation",8)
 	custom_minimum_size.x=460
 	add_label(self,"SETTINGS",40,Color("#ffcd72"))
+	add_label(self,"Changes save right away.",19,Color("#9fb4d8"))
 	var scroll:=ScrollContainer.new()
 	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(scroll)
 	rows=VBoxContainer.new()
 	rows.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	rows.add_theme_constant_override("separation",8)
+	rows.add_theme_constant_override("separation",12)
 	scroll.add_child(rows)
-	add_section("CONTROLS")
-	sensitivity=add_label(rows,"",23,Color("#fafff1"))
+	# One panel per category (CONTROLS / AUDIO / DISPLAY / DEFAULTS) so
+	# the player can scan by group; same shared panel in menu and pause.
+	var controls:=add_section("CONTROLS","Camera and aiming")
+	sensitivity=add_label(controls,"",23,Color("#fafff1"))
 	slider=add_slider(0.25,3.0,0.05)
 	slider.value_changed.connect(update_sensitivity)
 	invert_horizontal=add_invert("Invert horizontal look","invert_look_x")
 	invert_vertical=add_invert("Invert vertical look","invert_look_y")
-	add_section("AUDIO")
-	music_label=add_label(rows,"",23,Color("#fafff1"))
+	var audio:=add_section("AUDIO","Music and game sound")
+	music_label=add_label(audio,"",23,Color("#fafff1"))
 	music_slider=add_slider(0.0,1.0,0.05)
 	music_slider.value_changed.connect(update_music_volume)
-	sound_label=add_label(rows,"",23,Color("#fafff1"))
+	sound_label=add_label(audio,"",23,Color("#fafff1"))
 	sound_slider=add_slider(0.0,1.0,0.05)
 	sound_slider.value_changed.connect(update_sound_volume)
-	add_section("DISPLAY")
-	quality_button=make_button(rows,"",23)
+	var display:=add_section("DISPLAY","Quality and performance")
+	quality_button=make_button(display,"",23)
 	quality_button.custom_minimum_size.y=52
 	quality_button.pressed.connect(cycle_quality)
-	add_label(rows,"Lower quality = smoother on weaker phones.",18,Color("#9fb4d8"))
-	reset_button=make_button(rows,"RESET DEFAULTS",21)
+	add_label(display,"Lower quality = smoother on weaker phones.",18,Color("#9fb4d8"))
+	var defaults:=add_section("DEFAULTS","Start over")
+	reset_button=make_button(defaults,"RESET DEFAULTS",21)
 	reset_button.custom_minimum_size.y=48
 	reset_button.pressed.connect(reset_defaults)
+	add_label(defaults,"Resets every category above.",18,Color("#9fb4d8"))
 	save_error=add_label(self,"Could not save settings.",20,Color("#ffa5a0"))
 	save_error.hide()
 	back_button=make_button(self,"BACK",24)
@@ -62,9 +69,27 @@ func _ready()->void:
 	back_button.pressed.connect(func(): back_requested.emit())
 	sync_from_disk()
 
-func add_section(text:String)->void:
-	var l:=add_label(rows,text,19,Color("#22d3ee"))
-	l.add_theme_constant_override("outline_size",4)
+func add_section(text:String,subtitle:String)->VBoxContainer:
+	section_headers.append(text)
+	var panel:=PanelContainer.new()
+	var style:=StyleBoxFlat.new()
+	style.bg_color=Color(0.04,0.07,0.15,0.92)
+	style.border_color=Color("#33507e")
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(14)
+	style.set_content_margin_all(14)
+	panel.add_theme_stylebox_override("panel",style)
+	rows.add_child(panel)
+	var box:=VBoxContainer.new()
+	box.add_theme_constant_override("separation",8)
+	panel.add_child(box)
+	current_rows=box
+	var header:=add_label(box,text,24,Color("#22d3ee"))
+	header.add_theme_constant_override("outline_size",4)
+	add_label(box,subtitle,17,Color("#9fb4d8"))
+	var rule:=HSeparator.new()
+	box.add_child(rule)
+	return box
 
 func add_label(parent:Container,text:String,points:int,tint:Color)->Label:
 	var l:=Label.new()
@@ -109,7 +134,7 @@ func add_slider(lo:float,hi:float,step:float)->HSlider:
 	s.max_value=hi
 	s.step=step
 	s.custom_minimum_size.y=44
-	rows.add_child(s)
+	current_rows.add_child(s)
 	return s
 
 func add_invert(text:String,key:String)->CheckButton:
@@ -120,7 +145,7 @@ func add_invert(text:String,key:String)->CheckButton:
 	b.add_theme_color_override("font_color",Color("#fafff1"))
 	b.add_theme_color_override("font_hover_color",Color("#ffcd72"))
 	b.add_theme_color_override("font_focus_color",Color("#ffcd72"))
-	rows.add_child(b)
+	current_rows.add_child(b)
 	b.toggled.connect(update_invert.bind(key))
 	return b
 
@@ -147,7 +172,7 @@ func sync_from_disk()->void:
 	invert_vertical.set_pressed_no_signal(Settings.read_invert(file,"invert_look_y"))
 
 func _sync_quality_label(value:float)->void:
-	quality_button.text="Quality: %s  >" % Settings.RENDER_SCALE_LABELS[Settings.render_scale_index(value)]
+	quality_button.text="Quality: %s  (tap to change)" % Settings.RENDER_SCALE_LABELS[Settings.render_scale_index(value)]
 
 func _save_or_show_error(key:String,value:Variant)->bool:
 	if Settings.save_value(key,value)!=OK:
