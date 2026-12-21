@@ -41,15 +41,25 @@ static func apply(level: Node3D, world: WorldEnvironment) -> void:
 	sky.process_mode = Sky.PROCESS_MODE_QUALITY
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = sky
-	environment.ambient_light_color = Color("#9eb9ed")
-	environment.ambient_light_energy = 0.71
+	# Visual2-luz photo grade: darker blue ambient so cyan/orange pools read,
+	# ACES + contrast/saturation on the 3D image only (HUD canvas untouched).
+	environment.ambient_light_color = Color("#5f7fb8")
+	environment.ambient_light_energy = 0.46
 	environment.fog_enabled = true
-	environment.fog_light_color = Color("#32476d")
-	environment.fog_density = 0.013
+	environment.fog_light_color = Color("#1b2a44")
+	environment.fog_density = 0.016
 	environment.fog_sky_affect = 0.0
+	environment.tonemap_mode = Environment.TONE_MAPPER_ACES
+	environment.adjustment_enabled = true
+	environment.adjustment_brightness = 1.0
+	environment.adjustment_contrast = 1.14
+	environment.adjustment_saturation = 1.18
 
 	_lamp(look, Vector3(-10.5, 2.3, 10.38), Color("#ffc376"), 4.2, 7.8, 0.90)
-	_lamp(look, Vector3(-0.3, 2.48, 9.86), Color("#4ed9ff"), 3.4, 7.8, 0.90)
+	# Existing doorway cyan, boosted so rain light spills onto the wet tile
+	# inside the threshold. Same light, no new shadow map.
+	var doorway := _lamp(look, Vector3(-0.3, 2.48, 9.86), Color("#35d5ff"), 4.6, 8.6, 0.90)
+	doorway.name = "DoorwayCyanGlow"
 	_lamp(look, Vector3(8.5, 4.7, 17.0), Color("#769aff"), 2.7, 13.0, 1.25)
 	for x in [-5.43, 5.43]:
 		_road_pool(look, float(x))
@@ -68,14 +78,16 @@ static func apply(level: Node3D, world: WorldEnvironment) -> void:
 	_open_neon(look)
 	_rain(look)
 
-static func _lamp(parent: Node3D, pos: Vector3, color: Color, energy: float, range_: float, attenuation: float) -> void:
+static func _lamp(parent: Node3D, pos: Vector3, color: Color, energy: float, range_: float, attenuation: float) -> OmniLight3D:
 	var lamp := OmniLight3D.new()
 	lamp.position = pos
 	lamp.light_color = color
 	lamp.light_energy = energy
 	lamp.omni_range = range_
 	lamp.omni_attenuation = attenuation
+	lamp.shadow_enabled = false
 	parent.add_child(lamp)
+	return lamp
 
 
 static func _road_pool(parent: Node3D, x: float) -> void:
