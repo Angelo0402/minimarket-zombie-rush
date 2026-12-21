@@ -17,12 +17,12 @@ const CHAIN_RANGE:=3.9
 const MAX_CHAIN:=5
 # Four compact approach pockets around the covers; each site still passes
 # player clearance, traversability, actor spacing and solid tests.
+# Angelo 2026-12-20: entry perimeter only (door/windows/gates/edges).
+# Interior pockets removed: zombies walk in, never pop from nothing.
 const SITES:Array[Vector3]=[
-	Vector3(-2.0,0,8.9),Vector3(0.0,0,10.2),Vector3(-1.7,0,12.6),Vector3(-4.3,0,11.1),
-	Vector3(2.35,0,8.0),Vector3(4.3,0,11.6),Vector3(1.9,0,12.5),Vector3(6.25,0,8.8),
-	Vector3(0,0,4.7),Vector3(-4.4,0,5.9),Vector3(-6.25,0,9.4),Vector3(-6.2,0,2.0),
-	Vector3(4.4,0,4.6),Vector3(6.2,0,2.4),Vector3(2.8,0,-3.4),Vector3(6.3,0,-4.2),
-	Vector3(-3.1,0,-3.9),Vector3(0,0,-0.7),Vector3(-6.3,0,-4.0),Vector3(-6.3,0,16.0),
+	Vector3(0.0,0,10.6),Vector3(-3.9,0,10.5),Vector3(3.9,0,10.5),
+	Vector3(-6.25,0,9.4),Vector3(-6.2,0,2.0),Vector3(6.2,0,2.4),
+	Vector3(6.3,0,-4.2),Vector3(-6.3,0,-4.0),Vector3(-6.3,0,16.0),
 	Vector3(6.3,0,16.0),Vector3(-4.7,0,18.8),Vector3(4.7,0,18.8)
 ]
 var score:=0
@@ -133,6 +133,12 @@ func release_one(g:Node3D)->bool:
 	released=ordinal
 	last_release_sector=approach_sector(site-g.player.position)
 	actor.set_meta(&"night_spawn_ordinal",ordinal)
+	# Walk in from the entry before hunting (process_wave entering state).
+	var inward:Vector3=(g.player.position-site)
+	inward.y=0.0
+	actor.set_meta("entering_from",site)
+	actor.set_meta("entering_through",site+inward.normalized()*1.7)
+	actor.set_meta("entering_kind","window" if absf(absf(site.x)-3.9)<0.1 and site.z>10.0 else "gate")
 	if elite:
 		equip_elite(g,actor)
 	return true

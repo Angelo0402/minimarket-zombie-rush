@@ -60,7 +60,7 @@ func run()->void:
 	var day:Node=g.player.get_node("DayReferenceOutfit")
 	var rig:Skeleton3D=g.player.get_node("CharacterSkeleton")
 	var fit:Node=g.player.get_node("WardrobeFit")
-	checks.auto_in_shop=skin.indoors and not day.active and not fit.state.manual and rig.get_bone_count()==7
+	checks.auto_in_shop=skin.indoors and not day.active and not fit.state.manual and rig.get_bone_count()==15
 	var menu:=await menu_open()
 	checks.native_menu=paused and menu.is_visible_in_tree() and not g.pause_panel.pause_items.is_visible_in_tree()
 	var before_cancel:=Profile.read()

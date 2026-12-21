@@ -6,7 +6,7 @@ func _initialize()->void:
 
 func check_actor(actor:Node3D)->bool:
 	var rig:Skeleton3D=actor.get_node("CharacterSkeleton")
-	if rig.get_bone_count()!=7:
+	if rig.get_bone_count()!=15:
 		return false
 	for key in ["Spine","Leg_L","Leg_R"]:
 		if rig.get_bone_parent(rig.find_bone(key))!=rig.find_bone("Pelvis"):

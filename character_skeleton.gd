@@ -24,8 +24,24 @@ static func attach_to(actor:Node3D, body:Node3D, head:Node3D, arm_l:Node3D, arm_
 	rig.add_joint("Head",torso,head)
 	rig.add_joint("Arm_L",torso,arm_l)
 	rig.add_joint("Arm_R",torso,arm_r)
-	rig.add_joint("Leg_L",hip,actor.get_node("LegL"))
-	rig.add_joint("Leg_R",hip,actor.get_node("LegR"))
+	var leg_l:int=rig.add_joint("Leg_L",hip,actor.get_node("LegL"))
+	var leg_r:int=rig.add_joint("Leg_R",hip,actor.get_node("LegR"))
+	# Angelo 2026-12-20: full skeleton, pose then animate from it.
+	# Elbow/wrist + knee/ankle drivers hang under arm/leg drivers (15 bones).
+	for side in ["L","R"]:
+		var arm_bone:int=rig.find_bone("Arm_"+side)
+		var fore:Node3D=actor.get_node_or_null("Body/Arm"+side+"/Forearm"+side)
+		if fore:
+			var fb:int=rig.add_joint("Forearm_"+side,arm_bone,fore)
+			var hand:Node3D=fore.get_node_or_null("Hand"+side)
+			if hand:
+				rig.add_joint("Hand_"+side,fb,hand)
+		var shin:Node3D=actor.get_node_or_null("Leg"+side+"/Shin"+side)
+		if shin:
+			var sb:int=rig.add_joint("Shin_"+side,leg_l if side=="L" else leg_r,shin)
+			var foot:Node3D=shin.get_node_or_null("Foot"+side)
+			if foot:
+				rig.add_joint("Foot_"+side,sb,foot)
 	rig.reset_bone_poses()
 	return rig
 

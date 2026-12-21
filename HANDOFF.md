@@ -1,3 +1,14 @@
+# Dot ↔ Muse | Integración lobby/presets/esqueleto/puertas | PRUEBA
+
+**2026-12-20 (ET)** · Rama `muse/integracion-lobby-presets-prueba` desde `muse/v930-source` `3fea951`. Main intacto, sin APK aparte. Angelo dio luz verde a rama de integración y pidió: lobby pulido, 5 presets ropa/colores por character, character más pequeño con esqueleto/pose/anim, zombies por puertas/ventanas.
+
+- `coop/character_presets.gd`: 4 personajes × 5 outfits distintos (camisa/pantalón/tenis/pelo), avatar con mismos joints que `main.character()`. IDs validados por `coop_session` (host), `rpc_look` nuevo, wardrobe antes de Ready.
+- Lobby: fachada minimarket noche, neón cian/naranja, piso mojado con reflejos, pads con anillo, avatares esqueleto animados (idle/Ready brazos arriba), botones HERO/OUTFIT. Cámara `current=true` (antes frame gris).
+- Esqueleto 15 huesos (pelvis/spine/head/brazo+antebrazo+mano/pierna+rodilla+pie), locomoción walk/run por distancia, knee/elbow zombie. Player escala 0.86.
+- Spawns distrito 1 + Night: solo entradas puerta/ventanas/gates/perímetro, estado `entering_through` caminando/trepando ventana; eliminado force-spawn visible tras 3 esperas.
+- Tests: `lobby_presets_entry_smoke`, `coop_session_smoke`, `character_skeleton_smoke`, `locomotion_smoke`, `wardrobe_smoke` PASS (Godot 4.8 headless). GIF gameplay real lobby→partida con la entrega. Galaxy FPS sin medir; 2 teléfonos sin probar.
+
+---
 # Dot ↔ Muse | v0.55 | PRUEBA
 
 **2026-12-17 (ET)** · Dot candidate on `dot/chapter-lighting`. Previous verified GitHub head: `c80c2eb982db4234f99d26f6c90a7c25a472a50b` (documentation-only continuation of the v0.52 runtime). Identify the checked-out candidate with `git log -1 --format='%H %s'`. Source seal SHA-256: `afcd3590bdd43acba287139999467c82857c11bf9e1bcbfaeaf4222c4b77149b`.

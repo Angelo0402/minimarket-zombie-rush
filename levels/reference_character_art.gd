@@ -72,9 +72,11 @@ static func apply(g:Node3D,rig:Skeleton3D,zombie:bool,kind:String)->void:
 			[Vector3(-0.61,0.872,0.32),Vector3(0.122,0.135,0.105)]],0.22)
 		detail(g,spine,"#724631",[[Vector3(0,0.66,0.01),Vector3(0.62,0.15,0.37)],[Vector3(0.23,0.66,0.204),Vector3(0.15,0.19,0.09)]])
 		for side in ["L","R"]:
-			var leg:Node3D=rig.get_node("Visual_Leg_"+side)
-			detail(g,leg,"#724733",[[Vector3(0,-0.43,-0.01),Vector3(0.262,0.13,0.312)],[Vector3(0,-0.51,-0.05),Vector3(0.28,0.13,0.37)]])
-			detail(g,leg,"#382923",[[Vector3(0,-0.58,-0.06),Vector3(0.285,0.044,0.39)]])
+			var leg:Node3D=rig.get_node_or_null("Visual_Foot_"+side)
+			if leg==null: leg=rig.get_node("Visual_Leg_"+side)
+			var dy:=0.55 if leg.name.begins_with("Visual_Foot") else 0.0
+			detail(g,leg,"#724733",[[Vector3(0,-0.43+dy,-0.01),Vector3(0.262,0.13,0.312)],[Vector3(0,-0.51+dy,-0.05),Vector3(0.28,0.13,0.37)]])
+			detail(g,leg,"#382923",[[Vector3(0,-0.58+dy,-0.06),Vector3(0.285,0.044,0.39)]])
 		return
 	decorate_zombie(g,rig,kind)
 
@@ -209,26 +211,28 @@ static func decorate_zombie(g:Node3D,rig:Skeleton3D,kind:String)->void:
 		block(torso,0.216,0.705,0.193,0.082,0.104,0.032,"#768a43")
 	voxel(spine,key+"/spine",torso)
 	for side in ["L","R"]:
-		var arm:Node3D=rig.get_node("Visual_Arm_"+side)
-		var leg:Node3D=rig.get_node("Visual_Leg_"+side)
+		var arm:Node3D=rig.get_node_or_null("Visual_Hand_"+side)
+		if arm==null: arm=rig.get_node("Visual_Arm_"+side)
+		var leg:Node3D=rig.get_node_or_null("Visual_Foot_"+side)
+		if leg==null: leg=rig.get_node("Visual_Leg_"+side)
 		var hand:Array=[]
 		var shoe:Array=[]
 		var sl:=0.109 if brute else 0.08
 		if not boss:
-			block(hand,0,-0.064,0.009,0.258 if brute else 0.201,0.204 if brute else 0.188,0.285 if brute else 0.242,top)
-			block(hand,0,-0.124,0.123 if brute else 0.105,0.209 if brute else 0.171,0.083,0.085,accent if runner or brute else shadow)
-			block(hand,sl,-0.304,0.037,0.069,0.152,0.151,"#748741")
-			block(hand,-sl,-0.465,0.065,0.08,0.127,0.115,"#bac363")
+			block(hand,0,0.336,0.009,0.258 if brute else 0.201,0.204 if brute else 0.188,0.285 if brute else 0.242,top)
+			block(hand,0,0.276,0.123 if brute else 0.105,0.209 if brute else 0.171,0.083,0.085,accent if runner or brute else shadow)
+			block(hand,sl,0.096,0.037,0.069,0.152,0.151,"#748741")
+			block(hand,-sl,-0.065,0.065,0.08,0.127,0.115,"#bac363")
 			if side=="L":
-				block(hand,0,-0.408,0.007,0.238 if brute else 0.178,0.069,0.238 if brute else 0.197,"#565342" if brute else "#8f654f")
+				block(hand,0,-0.008,0.007,0.238 if brute else 0.178,0.069,0.238 if brute else 0.197,"#565342" if brute else "#8f654f")
 			voxel(arm,key+"/arm/"+side,hand)
 		var rubber:="#d5d6a6" if runner else "#3b382f" if brute else "#a89d7c"
 		var uppers:="#735497" if runner else "#504348" if brute else "#514737"
-		block(shoe,0,-0.231,0.143,0.237,0.223,0.045,shadow)
+		block(shoe,0,0.319,0.143,0.237,0.223,0.045,shadow)
 		if side=="L":
-			block(shoe,-0.013,-0.351,0.151,0.14,0.106,0.059,"#99aa57")
-			block(shoe,0.075,-0.291,0.153,0.075,0.067,0.064,rubber)
-		block(shoe,0,-0.529,0.061,0.274,0.126,0.364,uppers)
-		block(shoe,0,-0.581,0.062,0.28,0.047,0.366,rubber)
-		block(shoe,0,-0.491,0.192,0.178,0.037,0.106,accent if runner else uppers)
+			block(shoe,-0.013,0.199,0.151,0.14,0.106,0.059,"#99aa57")
+			block(shoe,0.075,0.259,0.153,0.075,0.067,0.064,rubber)
+		block(shoe,0,0.021,0.061,0.274,0.126,0.364,uppers)
+		block(shoe,0,-0.031,0.062,0.28,0.047,0.366,rubber)
+		block(shoe,0,0.059,0.192,0.178,0.037,0.106,accent if runner else uppers)
 		voxel(leg,key+"/leg/"+side,shoe)

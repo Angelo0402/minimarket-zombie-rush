@@ -8,6 +8,7 @@ extends Node3D
 ##      godot --path . res://coop/coop_lobby.tscn -- --role=capture --out=/tmp/frames
 const Session := preload("res://coop/coop_session.gd")
 const Feedback := preload("res://coop/feedback_button.gd")
+const Presets := preload("res://coop/character_presets.gd")
 var feedback: CanvasLayer
 const PORT := 24567
 const COLORS := [Color(0.95, 0.45, 0.35), Color(0.35, 0.75, 0.95), Color(0.55, 0.9, 0.45), Color(0.95, 0.8, 0.3)]
@@ -28,6 +29,9 @@ var status_label: Label
 var seats_label: Label
 var timer_label: Label
 var avatars: Array = []
+var avatar_keys: Array = []
+var look_label: Label
+var lobby_time := 0.0
 var map_loading := false
 var map_ready_seen := false
 var drop_mode := "" # "" | "client" | "host" (test driver)
@@ -142,6 +146,25 @@ func rpc_join(character: String, preset: int) -> void:
 		_broadcast()
 
 @rpc("any_peer", "reliable")
+func rpc_look(character: String, preset: int) -> void:
+	if role != "host":
+		return
+	session.set_look(multiplayer.get_remote_sender_id(), character, preset)
+	_broadcast()
+
+func _cycle_look(character_step: int, preset_step: int) -> void:
+	# Wardrobe before Ready (session locks look while Ready).
+	var ci := Presets.CHARACTERS.find(my_character)
+	my_character = Presets.CHARACTERS[posmod(ci + character_step, Presets.CHARACTERS.size())]
+	my_preset = posmod(my_preset + preset_step, 5)
+	if role == "host":
+		session.set_look(1, my_character, my_preset)
+		_broadcast()
+	elif role == "client":
+		rpc_id(1, "rpc_look", my_character, my_preset)
+	_refresh()
+
+@rpc("any_peer", "reliable")
 func rpc_ready(ready: bool) -> void:
 	if role != "host":
 		return
@@ -166,6 +189,11 @@ func _broadcast() -> void:
 		rpc("sync_state", session.snapshot())
 
 func _process(delta: float) -> void:
+	lobby_time += delta
+	for i in avatars.size():
+		if is_instance_valid(avatars[i]) and avatars[i].visible:
+			var ready: bool = i < session.seats.size() and bool(session.seats[i]["ready"])
+			Presets.pose(avatars[i], lobby_time, ready)
 	if finished or role == "capture":
 		return
 	elapsed += delta
@@ -222,57 +250,147 @@ func _finish(result: Dictionary) -> void:
 			f.store_string(JSON.stringify(result, "\t"))
 	get_tree().quit(0 if bool(result.get("ok", false)) else 1)
 
+func _box(parent: Node3D, pos: Vector3, size: Vector3, hex: String, glow := 0.0, rough := 0.8) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mi.mesh = mesh
+	mi.position = pos
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(hex)
+	m.roughness = rough
+	if glow > 0.0:
+		m.emission_enabled = true
+		m.emission = Color(hex)
+		m.emission_energy_multiplier = glow
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	return mi
+
 func _build_room() -> void:
+	# Angelo 2026-12-20: lobby he liked, polished. Night minimarket street:
+	# neon cyan/orange, wet reflective floor, skeleton avatars (not capsules),
+	# 5 clothing/color presets per character, wardrobe before Ready.
 	var cam := Camera3D.new()
-	cam.position = Vector3(0, 3.2, 8.5)
-	cam.look_at_from_position(Vector3(0, 3.2, 8.5), Vector3(0, 1.2, 0))
+	cam.position = Vector3(0, 2.05, 6.3)
+	cam.fov = 58
+	cam.current = true
+	cam.look_at_from_position(Vector3(0, 2.05, 6.3), Vector3(0, 1.0, 0))
 	add_child(cam)
-	var light := DirectionalLight3D.new()
-	light.rotation_degrees = Vector3(-50, -30, 0)
-	add_child(light)
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color(0.08, 0.1, 0.16)
+	e.background_color = Color("#0a0f1e")
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.5, 0.55, 0.7)
+	e.ambient_light_color = Color(0.42, 0.5, 0.72)
+	e.ambient_light_energy = 0.75
+	e.glow_enabled = true
+	e.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.environment = e
 	add_child(env)
-	var floor_mesh := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(14, 0.2, 8)
-	floor_mesh.mesh = box
-	floor_mesh.position.y = -0.1
-	var fm := StandardMaterial3D.new()
-	fm.albedo_color = Color(0.16, 0.18, 0.24)
-	floor_mesh.material_override = fm
-	add_child(floor_mesh)
+	var moon := DirectionalLight3D.new()
+	moon.rotation_degrees = Vector3(-48, -28, 0)
+	moon.light_color = Color(0.62, 0.72, 1.0)
+	moon.light_energy = 0.55
+	add_child(moon)
+	for spec in [[Vector3(-4.6, 3.1, 1.6), Color("#22c3d6")], [Vector3(4.6, 3.1, 1.6), Color("#ff8c42")], [Vector3(0, 3.6, -1.2), Color("#ffd9a0")]]:
+		var lamp := OmniLight3D.new()
+		lamp.position = spec[0]
+		lamp.light_color = spec[1]
+		lamp.light_energy = 1.5
+		lamp.omni_range = 7.5
+		add_child(lamp)
+	# Wet street floor + neon reflections (cheap emissive streaks, no SSR).
+	_box(self, Vector3(0, -0.11, 0.6), Vector3(15, 0.2, 9), "#141a2a", 0.0, 0.28)
+	for i in 9:
+		var x := -6.4 + i * 1.6
+		_box(self, Vector3(x, 0.005, 1.9), Vector3(0.34, 0.012, 2.6), "#22c3d6" if i % 2 == 0 else "#ff8c42", 0.55, 0.2)
+	_box(self, Vector3(0, 0.01, 0.2), Vector3(11.4, 0.02, 0.16), "#f2c230", 0.35)
+	# Minimarket facade behind the squad: glass, awning, OPEN neon, shelves glow.
+	_box(self, Vector3(0, 2.5, -2.7), Vector3(13.4, 5.0, 0.35), "#1b2438")
+	for i in 5:
+		var x := -5.2 + i * 2.6
+		_box(self, Vector3(x, 1.65, -2.48), Vector3(2.15, 2.5, 0.08), "#9fd8e8", 0.5, 0.15)
+		for shelf in 3:
+			_box(self, Vector3(x, 0.85 + shelf * 0.72, -2.42), Vector3(1.9, 0.09, 0.05), "#e8dcc0", 0.25)
+			for item in 4:
+				_box(self, Vector3(x - 0.72 + item * 0.48, 1.08 + shelf * 0.72, -2.40), Vector3(0.30, 0.36, 0.05), ["#e75480", "#22c3d6", "#ffd23f", "#7fe0c3"][(i + item + shelf) % 4], 0.45)
+	_box(self, Vector3(0, 3.55, -2.35), Vector3(13.6, 0.55, 0.9), "#c2273a", 0.22)
+	_box(self, Vector3(0, 4.35, -2.45), Vector3(6.4, 0.85, 0.18), "#0e2a3a", 0.4)
+	var sign := Label3D.new()
+	sign.text = "MINIMARKET"
+	sign.font_size = 190
+	sign.modulate = Color("#7df3ff")
+	sign.outline_size = 18
+	sign.outline_modulate = Color("#083a4a")
+	sign.position = Vector3(0, 4.38, -2.30)
+	add_child(sign)
+	var open_sign := Label3D.new()
+	open_sign.text = "OPEN"
+	open_sign.font_size = 120
+	open_sign.modulate = Color("#ff5a7a")
+	open_sign.outline_size = 14
+	open_sign.outline_modulate = Color("#4a0e1e")
+	open_sign.position = Vector3(4.9, 2.85, -2.32)
+	add_child(open_sign)
+	# Squad pads with colored rings.
 	for i in 4:
-		var body := MeshInstance3D.new()
-		var cap := CapsuleMesh.new()
-		cap.radius = 0.42
-		cap.height = 1.8
-		body.mesh = cap
-		body.position = Vector3(-3.6 + i * 2.4, 0.9, 0)
-		var m := StandardMaterial3D.new()
-		m.albedo_color = COLORS[i]
-		body.material_override = m
-		add_child(body)
-		avatars.append(body)
+		var pad_x := -3.6 + i * 2.4
+		var pad := MeshInstance3D.new()
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = 0.78
+		cyl.bottom_radius = 0.86
+		cyl.height = 0.09
+		pad.mesh = cyl
+		pad.position = Vector3(pad_x, 0.045, 0)
+		var pm := StandardMaterial3D.new()
+		pm.albedo_color = Color("#1c2740")
+		pm.roughness = 0.35
+		pad.material_override = pm
+		add_child(pad)
+		var ring := MeshInstance3D.new()
+		var torus := TorusMesh.new()
+		torus.inner_radius = 0.70
+		torus.outer_radius = 0.80
+		ring.mesh = torus
+		ring.position = Vector3(pad_x, 0.10, 0)
+		var rm := StandardMaterial3D.new()
+		rm.albedo_color = COLORS[i]
+		rm.emission_enabled = true
+		rm.emission = COLORS[i]
+		rm.emission_energy_multiplier = 1.1
+		ring.material_override = rm
+		add_child(ring)
+		avatars.append(null)
+		avatar_keys.append("")
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	feedback = Feedback.new()
 	feedback.scope = "coop_lobby"
 	add_child(feedback)
-	status_label = _label(layer, Vector2(40, 24), 44)
-	seats_label = _label(layer, Vector2(40, 90), 30)
-	timer_label = _label(layer, Vector2(40, 470), 34)
+	status_label = _label(layer, Vector2(40, 20), 42)
+	seats_label = _label(layer, Vector2(40, 78), 27)
+	timer_label = _label(layer, Vector2(40, 452), 32)
+	look_label = _label(layer, Vector2(40, 500), 30)
+	# Wardrobe controls: character + 5 presets, before Ready.
+	var row := HBoxContainer.new()
+	row.position = Vector2(40, 548)
+	row.add_theme_constant_override("separation", 12)
+	layer.add_child(row)
+	for spec in [["< HERO", -1, 0], ["HERO >", 1, 0], ["< OUTFIT", 0, -1], ["OUTFIT >", 0, 1]]:
+		var b := Button.new()
+		b.text = spec[0]
+		b.custom_minimum_size = Vector2(168, 58)
+		b.add_theme_font_size_override("font_size", 25)
+		b.pressed.connect(_cycle_look.bind(spec[1], spec[2]))
+		row.add_child(b)
 	if from_menu:
 		var back := Button.new()
 		back.text = "BACK"
-		back.position = Vector2(40, 610)
-		back.custom_minimum_size = Vector2(220, 64)
-		back.add_theme_font_size_override("font_size", 28)
+		back.position = Vector2(40, 622)
+		back.custom_minimum_size = Vector2(220, 58)
+		back.add_theme_font_size_override("font_size", 27)
 		back.pressed.connect(func() -> void:
 			multiplayer.multiplayer_peer = null
 			get_tree().change_scene_to_file("res://menu/title.tscn"))
@@ -292,6 +410,9 @@ func _refresh() -> void:
 	if status_label == null:
 		return
 	status_label.text = "FIND MATCH  •  CO-OP LOBBY (PRUEBA)"
+	if look_label != null:
+		var data: Array = Presets.preset_data(my_character, my_preset)
+		look_label.text = "WARDROBE: %s  •  outfit %d/5 %s" % [Presets.NAMES.get(my_character, my_character), my_preset + 1, data[0]]
 	var lines: Array[String] = []
 	for i in 4:
 		if i < session.seats.size():
@@ -299,7 +420,23 @@ func _refresh() -> void:
 			lines.append("Seat %d: %s  preset %d  %s" % [i + 1, s["character"], int(s["preset"]) + 1, "READY" if bool(s["ready"]) else "not ready"])
 		else:
 			lines.append("Seat %d: OPEN" % (i + 1))
-		avatars[i].visible = i < session.seats.size()
+		var key := ""
+		if i < session.seats.size():
+			key = "%s/%d" % [session.seats[i]["character"], int(session.seats[i]["preset"])]
+		if key != avatar_keys[i]:
+			avatar_keys[i] = key
+			if is_instance_valid(avatars[i]):
+				avatars[i].queue_free()
+				avatars[i] = null
+			if key != "":
+				var av: Node3D = Presets.build_avatar(session.seats[i]["character"], int(session.seats[i]["preset"]))
+				av.position = Vector3(-3.6 + i * 2.4, 0.10, 0)
+				av.rotation.y = 0.0 # eyes at +z: faces camera / Angelo
+				av.set_meta("pose_phase", float(i) * 1.37)
+				add_child(av)
+				avatars[i] = av
+		if is_instance_valid(avatars[i]):
+			avatars[i].visible = i < session.seats.size()
 	seats_label.text = "\n".join(lines)
 	if session.phase == "lobby":
 		timer_label.text = "Lobby %ds  •  Wardrobe before Ready" % int(ceil(session.lobby_left))
