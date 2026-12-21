@@ -69,7 +69,7 @@ static func plant(b:Dictionary,x:float,y:float,z:float)->void:
 	for off in [Vector3(-0.12,0.49,0.05),Vector3(0.12,0.57,-0.05),Vector3(0.0,0.67,0.02),Vector3(0.09,0.48,0.09),Vector3(-0.05,0.53,-0.08)]:
 		put(b,"green" if off.y<0.55 else "litgreen",Vector3(x,y,z)+off,Vector3(0.16,0.15,0.14))
 
-static func living_store(root:Node3D,b:Dictionary)->void:
+static func living_store(root:Node3D,b:Dictionary,paneled_base:bool=false)->void:
 	# Contrast: teal chilled aisle, amber checkout signage, gray kickplates.
 	for realm in [Vector3(-5.12,2.75,1.04), Vector3(4.89,2.57,1.1)]:
 		put(b,"frame",realm,Vector3(0.19,0.23,2.72))
@@ -107,7 +107,15 @@ static func living_store(root:Node3D,b:Dictionary)->void:
 	# planter silhouettes help establish depth without competing with zombies.
 	put(b,"edge",Vector3(-2.08,0.76,-8.70),Vector3(8.9,0.088,0.155))
 	put(b,"frame",Vector3(-6.44,0.19,-8.78),Vector3(0.84,0.38,0.18))
-	put(b,"frame",Vector3(-2.26,0.21,-8.78),Vector3(6.96,0.42,0.15))
+	if paneled_base:
+		# Four pressed panels, with recessed seams against a dark backer and
+		# a folded steel lip. All faces fit the original kickplate envelope.
+		put(b,"frame",Vector3(-2.26,0.21,-8.83),Vector3(6.96,0.42,0.05))
+		for i in range(4):
+			put(b,"edge",Vector3(-4.87+i*1.74,0.203,-8.758),Vector3(1.714,0.342,0.094))
+		put(b,"edge",Vector3(-2.26,0.399,-8.755),Vector3(6.96,0.042,0.10))
+	else:
+		put(b,"frame",Vector3(-2.26,0.21,-8.78),Vector3(6.96,0.42,0.15))
 	put(b,"wood",Vector3(-4.14,0.819,-8.60),Vector3(0.78,0.13,0.18))
 	for i in range(5):
 		put(b,"green",Vector3(-4.44+0.14*float(i),0.96+0.028*float(i%3),-8.58),Vector3(0.18,0.16+0.06*float(i%3),0.13))
@@ -270,7 +278,7 @@ static func apply(g:Node3D)->void:
 		put(b,"frame",Vector3(x,3.48,-5.88),Vector3(0.056,0.65,0.056))
 		put(b,"wood",Vector3(x,3.16,-5.88),Vector3(0.40,0.10,0.40))
 		put(b,"lamp",Vector3(x,3.01,-5.88),Vector3(0.32,0.23,0.33))
-	living_store(root,b)
+	living_store(root,b,g.district == 1 and g.wave_mode and not g.night_district)
 	shop_wear(root,b)
 	front_bins(b)
 	batch(root,b,mats)

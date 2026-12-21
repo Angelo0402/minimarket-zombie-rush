@@ -1,3 +1,9 @@
+# Visual R16 | Recessed display-wall kickplate
+
+- Replaced the plain steel strip under D1's rear display window with four recessed steel panels, a dark backer and a folded top lip, keeping exactly the same overall visual envelope. This is the display wall, not the playable boarded window. Five extra instances in two existing batches (+60 box triangles); no new materials, lights, shadows or colliders.
+- Actual Title → Play comparison against the pre-R16 art preserved 351 collision boxes (hash 3004123982), 38 lights and the 28 aisle batches. The window vault, board repair, ground entrance, aisle materials and Mystery Box tests still pass. The older floor smoke test still expects 350 boxes/36 lights and failed identically on the baseline and candidate; the floor shader was present in both.
+- Six Astra 6.2 lanes: localized art, architecture/live-path audit, in-game geometry test, route regressions, mesh budget and capture feasibility. Native verification only; no rendered screenshot/GIF or Android/Galaxy evidence. Next R17: shelves and product readability using existing batches/materials where feasible; keep aisles and game paths clear.
+
 # Visual R15 | Boarded-window vault animation
 
 - The ordinary walker now visibly reaches and braces with both arms, leans forward and lifts its legs one after the other during the existing window vault. The pose blends onto the current animated joints and fades to zero at landing. No new meshes, colliders, or gameplay state. The .82-second crossing, approach, barrier rules and attack timing are unchanged.
