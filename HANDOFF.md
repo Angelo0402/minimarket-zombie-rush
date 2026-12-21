@@ -1,3 +1,12 @@
+# Dot ↔ Muse | Zombie traspasa pared: colisión de entradas | PRUEBA
+
+**2026-12-20 noche (ET)** · Rama `muse/night-colision-prueba` desde `1efaf08`. Main intacto, sin push, sin APK. Angelo vio zombie traspasar pared en GIF.
+
+- Causa: la "ventana" era vidrio sobre pared frontal sólida (sin hueco) y la entrada escribía `actor.position` directo, sin colisión. Gates traseros rozaban carros, laterales cruzaban poste de lámpara, wall-weapon estaba en la ruta de trepada.
+- Fix: hueco real en pared entre mullions (x=±3.9±0.685, sill 0.77, header 2.19) + pane central roto/abierto en fachada; guard `entry_move` chequea cada paso pie/cintura/cabeza contra `map_boxes`+carros (radio cuerpo), slide en pared, reroute en 2 etapas por la puerta si apunta a pier sólido, timeout 2.5s a navegación normal; lanes gate movidos; wall-weapon al pier de la puerta; arco trepada meseta 0.85 libra sill.
+- Test nuevo `zombie_entry_collision_smoke`: camina las 9 rutas reales paso a paso, cero cruces sólidos, rogue contra pier rerutea por puerta. PASS Godot 4.8 + `zombie_scale_entry_smoke`, `lobby_presets_entry_smoke`, `v52_market_doorway_route_smoke`, `night_elite_smoke`. GIF gameplay real `minimarket-zombie-colision-ventana-PRUEBA.gif`. Galaxy FPS sin medir; teléfono sin probar.
+
+---
 # Dot ↔ Muse | Zombies escala/entradas + persistencia look | PRUEBA
 
 **2026-12-20 noche (ET)** · Misma rama `muse/integracion-lobby-presets-prueba`. Main intacto, sin APK aparte. Angelo: zombies muy grandes, entradas animadas, seguir toda la noche.

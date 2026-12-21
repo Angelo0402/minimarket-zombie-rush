@@ -41,20 +41,31 @@ func block(local:Vector3, dim:Vector3, color:Color, origin:=Vector3.ZERO, yaw:=0
 
 func market_window(cx:float, door_z:float, side:float)->void:
 	var o:=Vector3(cx,1.48,door_z+0.212)
-	block(Vector3.ZERO,Vector3(4.10,1.37,0.029),glass_blue,o,0.0,true)
+	# Center pane is broken/open (real entry hole between the mullions,
+	# Angelo 2026-12-20); only the side panes keep glass/shelves/lines.
+	for pane in [-1.415,1.415]:
+		block(Vector3(pane,0,0),Vector3(1.37,1.37,0.029),glass_blue,o,0.0,true)
+	# Glass shards clinging to the mullions of the open pane.
+	block(Vector3(-0.64,0.52,0.01),Vector3(0.10,0.34,0.02),glass_blue,o,0.0,true)
+	block(Vector3(0.65,-0.48,0.01),Vector3(0.09,0.28,0.02),glass_blue,o,0.0,true)
+	block(Vector3(-0.30,0.66,0.01),Vector3(0.42,0.09,0.02),glass_blue,o,0.0,true)
 	for edge in [-1.0,1.0]:
 		block(Vector3(0,edge*0.73,0.034),Vector3(4.33,0.115,0.127),steel,o)
 		block(Vector3(edge*2.11,0,0.035),Vector3(0.123,1.51,0.132),charcoal,o)
 	for x in [-0.72,0.73]:
 		block(Vector3(x,0,0.043),Vector3(0.075,1.36,0.102),steel,o)
 	block(Vector3(0,-0.74,0.14),Vector3(4.46,0.085,0.127),sill,o)
-	block(Vector3(0,0.24,0.024),Vector3(4.09,0.040,0.024),blue_line,o,0.0,true)
-	block(Vector3(-0.53,0.49,0.025),Vector3(2.01,0.067,0.029),blue_line,o,0.0,true)
+	for pane in [-1.415,1.415]:
+		block(Vector3(pane,0.24,0.024),Vector3(1.37,0.040,0.024),blue_line,o,0.0,true)
+	block(Vector3(-1.415,0.49,0.025),Vector3(1.20,0.067,0.029),blue_line,o,0.0,true)
 	block(Vector3(1.63,0.37,0.029),Vector3(0.45,0.053,0.028),blue_line,o,0.0,true)
 	for shelf_y in [-0.35,-0.01]:
-		block(Vector3(-0.04,shelf_y,0.018),Vector3(3.93,0.043,0.020),glass_dark,o)
+		for pane in [-1.415,1.415]:
+			block(Vector3(pane,shelf_y,0.018),Vector3(1.30,0.043,0.020),glass_dark,o)
 		for i in range(8):
 			var x:=-1.74+0.46*float(i)
+			if absf(x)<0.85:
+				continue # nothing floats in the open entry pane
 			var h:=0.12+0.044*float((i+2)%3)
 			var tone:Color=[Color("#ad9f75"),Color("#78958d"),Color("#8d8271"),Color("#5d828a")][i%4]
 			block(Vector3(x,shelf_y+h*0.5,0.025),Vector3(0.14,h,0.019),tone,o)
@@ -68,8 +79,9 @@ func market_window(cx:float, door_z:float, side:float)->void:
 		coffee_notice(o)
 
 func coffee_notice(o:Vector3)->void:
-	# Weathered coffee advertisement adhered to the center pane, outside the combat lane.
-	var p:=o+Vector3(0,0.17,0.106)
+	# Weathered coffee advertisement on the side pane; center pane is the
+	# open zombie entry, nothing adhered across it.
+	var p:=o+Vector3(-1.415,0.17,0.106)
 	var ink:=Color("#543c37")
 	var paper:=Color("#f1c985")
 	block(Vector3.ZERO,Vector3(1.18,0.70,0.012),paper,p)
