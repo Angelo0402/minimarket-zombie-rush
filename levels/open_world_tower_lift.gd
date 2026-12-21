@@ -8,6 +8,8 @@ var upstairs:=false
 var action:=Button.new()
 var curtain:=ColorRect.new()
 var caption:=Label.new()
+var street_fx:Node
+var street_fx_mode:=Node.PROCESS_MODE_INHERIT
 
 func setup(g:Node3D)->void:
 	game=g
@@ -43,26 +45,32 @@ func _process(_dt:float)->void:
 
 func request()->bool:
 	if not in_range(): return false
+	var destination_upstairs:=not upstairs
 	riding=true
 	game.reset_controls()
 	if is_instance_valid(game.fx):
 		game.fx.end_flame()
+		if destination_upstairs:
+			street_fx=game.fx
+			street_fx_mode=street_fx.process_mode
+			street_fx.process_mode=Node.PROCESS_MODE_DISABLED
 	if is_instance_valid(game.flame_sound):
 		game.flame_sound.stop()
 	action.hide()
-	caption.text="FLOOR 1  •  STREET" if upstairs else "FLOOR 2  •  ARCADE LANDING"
+	caption.text="FLOOR 2  •  ARCADE LANDING" if destination_upstairs else "FLOOR 1  •  STREET"
 	curtain.modulate.a=0
 	curtain.show()
 	var tween:=create_tween()
 	tween.tween_property(curtain,"modulate:a",1.0,.2)
-	tween.tween_callback(_arrive)
+	tween.tween_callback(_arrive.bind(destination_upstairs))
 	tween.tween_interval(.25)
 	tween.tween_property(curtain,"modulate:a",0.,.20)
 	tween.tween_callback(_finish)
 	return true
 
-func _arrive()->void:
-	upstairs=not upstairs
+func _arrive(destination_upstairs:bool)->void:
+	if not riding or upstairs==destination_upstairs: return
+	upstairs=destination_upstairs
 	game.player.position=ARCADE if upstairs else STREET
 	game.tower_landing.visible=upstairs
 	game.yaw=-PI*0.5 if upstairs else PI*0.5
@@ -73,3 +81,6 @@ func _finish()->void:
 	game.reset_controls()
 	curtain.hide()
 	riding=false
+	if not upstairs and is_instance_valid(street_fx):
+		street_fx.process_mode=street_fx_mode
+		street_fx=null
