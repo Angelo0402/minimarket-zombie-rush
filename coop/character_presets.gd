@@ -10,7 +10,7 @@ const NAMES := {
 # preset: [label, shirt, pants, shoes, hair, skin]
 const PRESETS := {
 	"hero_a": [
-		["Night Clerk", "#315bb4", "#263555", "#e8e4da", "#2b1c14", "#c98a5e"],
+		["Black Hoodie", "#17181d", "#20222a", "#e86a17", "#16110d", "#c98a5e"],
 		["Neon Runner", "#12b5a5", "#14202e", "#ffd23f", "#101418", "#c98a5e"],
 		["Orange Shift", "#ea8c48", "#3a2c22", "#292130", "#542c21", "#c98a5e"],
 		["Red Jacket", "#c2273a", "#1d2436", "#f2f2f2", "#1a120c", "#c98a5e"],
@@ -136,8 +136,8 @@ static func build_avatar(character: String, preset: int) -> Node3D:
 	_part(head, Vector3(0, 0.16, 0), Vector3(0.52, 0.42, 0.48), p[5]) # skull oval
 	_part(head, Vector3(0, -0.02, 0.03), Vector3(0.40, 0.24, 0.40), p[5]) # jaw
 	for sx in [-1.0, 1.0]:
-		_part(head, Vector3(sx * 0.16, 0.01, 0.15), Vector3(0.18, 0.20, 0.18), p[5]) # cheek
-		_part(head, Vector3(sx * 0.26, 0.10, 0), Vector3(0.09, 0.16, 0.12), _dark(p[5], 0.22)) # ear
+		_part(head, Vector3(sx * 0.16, 0.01, 0.15), Vector3(0.18, 0.15, 0.18), p[5]) # cheek
+		_part(head, Vector3(sx * 0.26, 0.08, 0), Vector3(0.09, 0.12, 0.12), _dark(p[5], 0.22)) # ear
 		_part(head, Vector3(sx * 0.125, 0.16, 0.23), Vector3(0.11, 0.065, 0.04), "#f6f2ea") # eye white
 		_part(head, Vector3(sx * 0.125, 0.155, 0.255), Vector3(0.055, 0.055, 0.035), "#1c1c22") # pupil
 		_part(head, Vector3(sx * 0.13, 0.20, 0.21), Vector3(0.15, 0.03, 0.035), p[4], "capsule", 0.0, Vector3(0, 0, sx * -0.18)) # brow
@@ -149,20 +149,27 @@ static func build_avatar(character: String, preset: int) -> Node3D:
 	_part(head, Vector3(0, 0.40, -0.05), Vector3(0.34, 0.09, 0.34), _light(p[4], 0.18))
 	var long_hair := character in ["hero_b", "hero_d"]
 	for sx in [-1.0, 1.0]:
-		_part(head, Vector3(sx * 0.245, 0.10 if long_hair else 0.19, -0.02), Vector3(0.15, 0.52 if long_hair else 0.30, 0.32), p[4])
-		_part(head, Vector3(sx * 0.13, 0.44, 0.05), Vector3(0.26, 0.12, 0.30), p[4])
-	_part(head, Vector3(0, 0.08 if long_hair else 0.20, -0.20), Vector3(0.50, 0.58 if long_hair else 0.36, 0.20), p[4])
+		_part(head, Vector3(sx * 0.245, 0.10 if long_hair else 0.14, -0.02), Vector3(0.14, 0.52 if long_hair else 0.18, 0.32), p[4]) # fade side
+		_part(head, Vector3(sx * 0.13, 0.44 if long_hair else 0.38, 0.05), Vector3(0.26, 0.12 if long_hair else 0.09, 0.30), p[4])
+	_part(head, Vector3(0, 0.08 if long_hair else 0.16, -0.20), Vector3(0.50, 0.58 if long_hair else 0.24, 0.20), p[4]) # fade back
 	# Torso: layered shirt, tapered waist, hips, collar, belt, pocket.
 	_part(body, Vector3(0, 0.95, 0), Vector3(0.60, 0.58, 0.37), p[1], "taper_up")
 	_part(body, Vector3(0, 0.73, 0), Vector3(0.52, 0.36, 0.33), _dark(p[1], 0.28), "cylinder")
 	_part(body, Vector3(0, 0.62, 0), Vector3(0.53, 0.30, 0.35), p[2])
 	for sx in [-1.0, 1.0]:
-		_part(body, Vector3(sx * 0.29, 1.12, 0), Vector3(0.28, 0.28, 0.31), p[1]) # shoulder
+		_part(body, Vector3(sx * 0.29, 1.12, 0), Vector3(0.28, 0.22, 0.31), p[1]) # shoulder
 		_part(body, Vector3(sx * 0.215, 0.94, 0.12), Vector3(0.24, 0.48, 0.18), p[1]) # jacket side
 	_part(body, Vector3(0, 0.94, 0.145), Vector3(0.35, 0.45, 0.16), _light(p[1], 0.22)) # inner layer
 	_part(body, Vector3(0, 1.20, 0.02), Vector3(0.42, 0.14, 0.35), p[3], "cylinder", 0.25) # collar accent
-	_part(body, Vector3(0, 1.16, -0.20), Vector3(0.42, 0.24, 0.22), _dark(p[1], 0.35)) # hood roll
-	_part(body, Vector3(0, 0.78, 0.19), Vector3(0.34, 0.16, 0.08), _dark(p[1], 0.18)) # pouch pocket
+	_part(body, Vector3(0, 1.16, -0.16), Vector3(0.34, 0.20, 0.18), _dark(p[1], 0.28)) # hood roll
+	# Backpack foto Angelo, same volumes/colors as match player: dark pack,
+	# flap, pocket, accent straps front+back (p[3] = shoes/accent).
+	_part(body, Vector3(0, 0.94, -0.22), Vector3(0.38, 0.50, 0.20), "#202329")
+	_part(body, Vector3(0, 1.06, -0.30), Vector3(0.31, 0.27, 0.09), "#2b2f36")
+	_part(body, Vector3(0, 0.77, -0.31), Vector3(0.26, 0.24, 0.08), "#202329")
+	for sx in [-1.0, 1.0]:
+		_part(body, Vector3(sx * 0.13, 0.98, 0.15), Vector3(0.06, 0.44, 0.04), p[3], "capsule", 0.0, Vector3(0, 0, sx * -0.16))
+		_part(body, Vector3(sx * 0.08, 0.86, -0.35), Vector3(0.055, 0.30, 0.04), p[3], "capsule")
 	_part(body, Vector3(0, 0.665, 0), Vector3(0.55, 0.09, 0.37), "#292130", "cylinder") # belt
 	_part(body, Vector3(0, 0.665, 0.185), Vector3(0.13, 0.09, 0.045), p[3]) # buckle
 	var arms: Array[Node3D] = []
@@ -208,7 +215,7 @@ static func build_avatar(character: String, preset: int) -> Node3D:
 		shin.add_child(foot)
 		_part(foot, Vector3(0, 0.02, 0.05), Vector3(0.26, 0.17, 0.40), p[3], "sphere", 0.12) # sneaker
 		_part(foot, Vector3(0, 0.015, 0.18), Vector3(0.23, 0.14, 0.20), p[3], "sphere", 0.12) # toe
-		_part(foot, Vector3(0, -0.055, 0.05), Vector3(0.27, 0.07, 0.43), "#f2f2f2") # sole
+		_part(foot, Vector3(0, -0.055, 0.05), Vector3(0.27, 0.06, 0.41), p[3]) # sole accent
 		_part(foot, Vector3(0, 0.09, -0.05), Vector3(0.23, 0.16, 0.23), p[3], "sphere", 0.12) # heel
 	preload("res://character_skeleton.gd").attach_to(actor, body, head, arms[0], arms[1])
 	return actor
