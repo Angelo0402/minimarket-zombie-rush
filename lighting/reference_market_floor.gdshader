@@ -18,8 +18,8 @@ void fragment(){
  float fleck=tile_variation(floor(w*35.0));
  float wear=tile_variation(floor(w*4.5));
  // Visual2-luz photo: dark blue-gray wet tile, not beige checker.
- vec3 slate_a=vec3(.150,.180,.225);
- vec3 slate_b=vec3(.115,.145,.190);
+ vec3 slate_a=vec3(.105,.130,.170);
+ vec3 slate_b=vec3(.080,.102,.140);
  vec3 base=mix(slate_a,slate_b,checker)*mix(.88,1.12,tile)*mix(.94,1.04,fleck)*mix(.94,1.06,wear);
  ALBEDO=mix(vec3(.045,.055,.075),base,tile_face);
  ROUGHNESS=mix(.70,.30,tile_face)+.06*tile;
@@ -54,5 +54,5 @@ void fragment(){
  // orange shelf-side sheen, and the red OPEN reflection under its pier.
  float shelf_orange=streak(w.x,3.35,1.85)*smoothstep(-6.5,-1.0,w.y)*(1.0-smoothstep(5.5,8.6,w.y));
  float open_red=streak(w.x,2.32,0.62)*smoothstep(4.6,7.6,w.y);
- EMISSION=(vec3(.012,.016,.024)+vec3(.045,.075,.095)*fixture+vec3(.040,.085,.115)*along*threshold*panel+vec3(.030,.50,.66)*kick+vec3(.13,.065,.022)*warm+vec3(.020,.30,.42)*door_cyan+vec3(.24,.100,.024)*shelf_orange+vec3(.34,.028,.022)*open_red)*mix(.40,1.0,tile_face);
+ EMISSION=(vec3(.012,.016,.024)+vec3(.045,.075,.095)*fixture+vec3(.040,.085,.115)*along*threshold*panel+vec3(.030,.50,.66)*kick+vec3(.13,.065,.022)*warm+vec3(.026,.40,.56)*door_cyan+vec3(.34,.140,.030)*shelf_orange+vec3(.48,.038,.028)*open_red)*mix(.40,1.0,tile_face);
 }
