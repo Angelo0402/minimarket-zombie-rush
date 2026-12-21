@@ -23,12 +23,20 @@ func _ready()->void:
 	still.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	add_child(still)
 	still.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var button_backdrop := ColorRect.new()
+	button_backdrop.color = Color("#090f20")
+	button_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(button_backdrop)
+	button_backdrop.anchor_right = 0.355
+	button_backdrop.anchor_top = 0.535
+	button_backdrop.anchor_bottom = 1.0
 	play=menu_button("PLAY",0.552,0.685)
 	play.pressed.connect(start_run)
-	settings_button=menu_button("SETTINGS",0.700,0.825)
-	settings_button.pressed.connect(open_settings)
-	multiplayer_button=menu_button("MULTIPLAYER",0.845,0.965)
+	multiplayer_button=menu_button("MULTIPLAYER",0.700,0.825)
 	multiplayer_button.pressed.connect(open_multiplayer)
+	settings_button=menu_button("SETTINGS",0.845,0.965)
+	settings_button.pressed.connect(open_settings)
+	get_viewport().scaling_3d_scale = ControlSettings.read_render_scale(ControlSettings.read())
 	settings_wrap=PanelContainer.new()
 	var panel_style:=StyleBoxFlat.new()
 	panel_style.bg_color=Color(0.02,0.04,0.10,0.94)
@@ -63,24 +71,29 @@ func _ready()->void:
 
 func menu_button(label_text:String, top:float, bottom:float)->Button:
 	var b:=Button.new()
-	b.text=""
+	b.text=label_text
+	b.add_theme_font_size_override("font_size", 32)
 	b.tooltip_text=label_text
 	b.anchor_left=0.042
 	b.anchor_right=0.330
 	b.anchor_top=top
 	b.anchor_bottom=bottom
 	b.focus_mode=Control.FOCUS_ALL
-	var empty:=StyleBoxEmpty.new()
-	b.add_theme_stylebox_override("normal",empty)
+	var normal:=StyleBoxFlat.new()
+	normal.bg_color=Color("#132136")
+	normal.border_color=Color("#286072")
+	normal.set_border_width_all(2)
+	normal.set_corner_radius_all(16)
+	b.add_theme_stylebox_override("normal",normal)
 	var hover:=StyleBoxFlat.new()
-	hover.bg_color=Color(1,1,1,0.10)
+	hover.bg_color=Color("#1d4357")
 	hover.border_color=Color(1,1,1,0.85)
 	hover.set_border_width_all(3)
 	hover.set_corner_radius_all(18)
 	b.add_theme_stylebox_override("hover",hover)
 	b.add_theme_stylebox_override("focus",hover)
 	var pressed:=hover.duplicate() as StyleBoxFlat
-	pressed.bg_color=Color(1,0.85,0.1,0.24)
+	pressed.bg_color=Color("#31546b")
 	b.add_theme_stylebox_override("pressed",pressed)
 	add_child(b)
 	items.append(b)

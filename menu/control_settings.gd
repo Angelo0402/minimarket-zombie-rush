@@ -28,3 +28,10 @@ static func save_value(key:String,value:Variant)->Error:
 	var file:=read()
 	file.set_value(CONTROLS,key,value)
 	return file.save(SETTINGS_PATH)
+
+
+static func read_render_scale(file: ConfigFile) -> float:
+	var value: Variant = file.get_value(CONTROLS, "render_scale", 1.0)
+	if (value is float or value is int) and is_equal_approx(float(value), 0.75):
+		return 0.75
+	return 1.0
