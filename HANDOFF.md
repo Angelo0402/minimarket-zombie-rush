@@ -1,3 +1,9 @@
+# Visual R15 | Boarded-window vault animation
+
+- The ordinary walker now visibly reaches and braces with both arms, leans forward and lifts its legs one after the other during the existing window vault. The pose blends onto the current animated joints and fades to zero at landing. No new meshes, colliders, or gameplay state. The .82-second crossing, approach, barrier rules and attack timing are unchanged.
+- From Title → Play, a natural walker tore down three boards and completed the climb without crossing early or attacking during the crossing. The pose probe sampled 49 frames and verified movement in both arms and both legs, then verified the same actor and wave after landing. The existing repair/next-wave, walker gait, ground entry, heavy hit and attack timeline regressions passed. Native headless only; no rendered GIF, Galaxy proof or APK.
+- Six Astra 6.2 lanes: climb implementation, real route pose test, combat regression, transition audit, active animation audit, and capture/render budget review. Scope is one vault; this is not a new full clip library or dog/crawler animation set. Next R16: inspect minimarket geometry from real Title → Play and improve one localized wall/column/frame detail without changing walkable layout or collision.
+ 
 # Visual R14 | Distinctive heavy work vest
 
 - Replaced the ordinary solo D1 brute's block torso and vest overlays with a tapered work vest, uneven shoulders, torn hem and silver bands. One cached opaque surface (256 triangles) on the same spine mount; no new material pass, lighting, colliders, or gameplay changes. Preserved other enemies' art, including the rooftop boss.

@@ -135,8 +135,26 @@ func step(enemy: Node3D, dt: float) -> bool:
 	beat += dt
 	var t := clampf(beat / CLIMB_TIME, 0.0, 1.0)
 	enemy.position = OUTSIDE.lerp(INSIDE, smoothstep(0.0, 1.0, t)) + Vector3.UP * (sin(t * PI) * 0.32)
-	Motion.animate(enemy, "walker", 0.76, 0.17 + t * 0.56, recoil, dt)
+	Motion.animate(enemy, "walker", 0.0, -1.0, recoil, dt)
+	pose_window_climb(enemy, t)
 	if t >= 1.0:
 		enemy.position = INSIDE
 		release_route()
 	return true
+
+## A reach, brace and staggered step over the sill, layered on the existing
+## joint drivers only. The existing entry state still owns motion and timing.
+static func pose_window_climb(actor:Node3D, t:float)->void:
+	var brace := smoothstep(0.0,0.19,t)*(1.0-smoothstep(0.60,0.94,t))
+	var lead := smoothstep(0.12,0.42,t)*(1.0-smoothstep(0.52,0.84,t))
+	var trail := smoothstep(0.38,0.65,t)*(1.0-smoothstep(0.72,1.0,t))
+	var body := actor.get_node("Body") as Node3D
+	var left := body.get_node("ArmL") as Node3D
+	var right := body.get_node("ArmR") as Node3D
+	var leg_l := actor.get_node("LegL") as Node3D
+	var leg_r := actor.get_node("LegR") as Node3D
+	left.rotation.x = lerpf(left.rotation.x,-1.51,brace)
+	right.rotation.x = lerpf(right.rotation.x,-1.25,brace)
+	body.rotation.x = lerpf(body.rotation.x,0.30,brace)
+	leg_l.rotation.x = lerpf(leg_l.rotation.x,-0.97,lead)
+	leg_r.rotation.x = lerpf(leg_r.rotation.x,-0.78,trail)
