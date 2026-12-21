@@ -475,3 +475,7 @@ Pinned Dot 02e55d5 and Muse d102f9c. Dot owns HUD and visual hierarchy; Muse sys
 - Integrador: default partida alineado hoodie negro/naranja, mount test actualizado, camara alejada de 1.63 a 2.35m tras revisar GIF (hero tapaba), guard camara foto.
 - Tests PASS: human_photo_guard xvfb real, player_human_proportions, character_skeleton, locomotion, zombie_entry_collision, lobby_presets_entry, wardrobe_round_presets. Guard headless proxy falla medicion overlay (usar xvfb, ver header test). Perf nodes/meshes preexistente, Galaxy FPS y 2 telefonos sin probar.
 - GIF gameplay real lobby->partida: `minimarket-humano2-foto-lobby-partida-PRUEBA.gif`. Pendiente honesto: torso/mochila de espalda aun redondo tipo pote, brazos aim se leen oscuros, lobby avatar pequeno tras HOST; siguiente ronda builder unico humano lobby/partida sin overlay esferas. Pantalla Angelo manda.
+
+## Division Dot/Muse (Angelo 2026-12-21 05:33)
+- Dot = character model + skeleton + animaciones personaje (rama `dot/v930-visual-integration` `5a17747`, rig 16 solo D1). Muse PARA trabajo en modelo player, skeleton, animaciones personaje y wardrobe visual. Nada borrado sin ok de Angelo.
+- Muse = ambiente/luz interior foto, HUD, lobby UI/menu/settings, QA integracion. Sin pisarse: ramas separadas, una version final, merge solo con ok Angelo, no main/APK.
