@@ -488,7 +488,7 @@ func _ready() -> void:
 		place_rifle()
 		wall_weapon=WallWeapon.new()
 		wall_weapon.game=self
-		wall_weapon.position=Vector3(3.9,0,9.58)
+		wall_weapon.position=Vector3(2.32,0,9.58) # door pier, clear of window entry
 		add_child(wall_weapon)
 	camera=Camera3D.new()
 	camera.fov=65
@@ -583,7 +583,7 @@ func setup_checkpoint()->void:
 	if district==1 and not is_instance_valid(wall_weapon):
 		wall_weapon=WallWeapon.new()
 		wall_weapon.game=self
-		wall_weapon.position=Vector3(3.9,0,9.58)
+		wall_weapon.position=Vector3(2.32,0,9.58) # door pier, clear of window entry
 		add_child(wall_weapon)
 
 func save_checkpoint(claimed:bool)->void:
@@ -696,8 +696,14 @@ func build_room() -> void:
 	box(self,Vector3(7.15,1.9,0),Vector3(0.3,3.8,18),wall)
 	box(self,Vector3(0,1.9,-9.03),Vector3(14.5,3.8,0.25),wall)
 	for side in [-1,1]:
-		var x:=float(side)*4.32
-		box(self,Vector3(x,1.9,DOOR_Z),Vector3(5.78,3.8,0.25),wall)
+		# Front wall with a REAL window opening (Angelo 2026-12-20: zombies
+		# crossed the solid wall). Hole between the facade mullions:
+		# x=side*3.9+-0.685, sill top y=0.77, header bottom y=2.19.
+		var s:=float(side)
+		box(self,Vector3(s*2.3225,1.9,DOOR_Z),Vector3(1.785,3.8,0.25),wall) # door pier
+		box(self,Vector3(s*5.8975,1.9,DOOR_Z),Vector3(2.625,3.8,0.25),wall) # corner pier
+		box(self,Vector3(s*3.9,0.385,DOOR_Z),Vector3(1.37,0.77,0.25),wall) # sill
+		box(self,Vector3(s*3.9,2.995,DOOR_Z),Vector3(1.37,1.61,0.25),wall) # header
 	box(self,Vector3(0,3.44,DOOR_Z),Vector3(2.85,0.72,0.28),steel)
 	var trim:=mat(Color("#4bd8ff"),0.45,0.50)
 	box(self,Vector3(0,3.12,DOOR_Z+0.18),Vector3(3.10,0.12,0.19),trim)
@@ -1424,7 +1430,9 @@ func build_street() -> void:
 	for side in [-1,1]:
 		var x:=float(side)
 		box(self,Vector3(x*6.75,1.46,DOOR_Z+0.18),Vector3(0.47,2.00,0.08),glass)
-		box(self,Vector3(x*3.9,1.48,DOOR_Z+0.16),Vector3(4.20,1.42,0.09),glass)
+		# Side panes only: center pane is the open/broken entry window.
+		box(self,Vector3(x*2.5075,1.48,DOOR_Z+0.16),Vector3(1.415,1.42,0.09),glass)
+		box(self,Vector3(x*5.2925,1.48,DOOR_Z+0.16),Vector3(1.415,1.42,0.09),glass)
 		box(self,Vector3(x*5.6,1.93,12.48),Vector3(0.16,3.85,0.17),post)
 		box(self,Vector3(x*5.45,3.67,12.48),Vector3(0.58,0.23,0.42),warm)
 		lamp(Vector3(x*5.43,3.4,12.5),Color("#ffb86f"),2.6,8.2)
@@ -1887,10 +1895,10 @@ const ENTRY_POINTS:Array=[
 	[Vector3(3.9,0,10.5),Vector3(3.9,0,7.9),"window"],
 	[Vector3(-2.9,0,14.6),Vector3(-2.9,0,13.1),"ground"],
 	[Vector3(2.9,0,18.9),Vector3(2.9,0,17.4),"ground"],
-	[Vector3(-4.5,0,19.2),Vector3(-4.5,0,17.2),"gate"],
-	[Vector3(4.5,0,19.2),Vector3(4.5,0,17.2),"gate"],
-	[Vector3(-6.9,0,12.4),Vector3(-5.2,0,12.4),"gate"],
-	[Vector3(6.9,0,12.4),Vector3(5.2,0,12.4),"gate"],
+	[Vector3(-4.2,0,19.2),Vector3(-4.2,0,17.0),"gate"], # clear of parked-car corners
+	[Vector3(4.2,0,19.2),Vector3(4.2,0,17.0),"gate"],
+	[Vector3(-6.9,0,13.6),Vector3(-5.2,0,13.6),"gate"], # clear of lamp posts z=12.48
+	[Vector3(6.9,0,13.6),Vector3(5.2,0,13.6),"gate"],
 ]
 var entry_cursor:=0
 func pick_entry(kind:="walker")->Array:
@@ -2093,6 +2101,74 @@ func can_collect_standard_coin(token:Node3D)->bool:
 
 const EnemyCover:=preload("res://levels/enemy_cover_navigation.gd")
 
+# Angelo 2026-12-20: entry movement used to write actor.position directly,
+# so a zombie crossed the solid front wall at the (glass-over-wall) window.
+# Every entry step is now collision-checked at foot/waist/head height
+# against solid map boxes + car volumes grown by the body radius. Blocked
+# steps slide along the wall; a route aimed at a solid pier reroutes
+# through the door opening; a long-blocked entry hands over to normal
+# navigation. It can stall or detour, never cross a solid.
+func entry_segment_clear(a:Vector3,b:Vector3,s:float)->bool:
+	for h in [0.05,0.71,1.30]:
+		var pa:=Vector3(a.x,a.y+h*s,a.z)
+		var pb:=Vector3(b.x,b.y+h*s,b.z)
+		for raw:AABB in map_boxes:
+			var body:=AABB(raw.position-Vector3(EnemyCover.BODY_RADIUS,0,EnemyCover.BODY_RADIUS),
+				raw.size+Vector3(EnemyCover.BODY_RADIUS*2.0,0,EnemyCover.BODY_RADIUS*2.0))
+			if body.has_point(pa) or body.intersects_segment(pa,pb)!=null:
+				return false
+		for car in cars:
+			var raw:AABB=car.volume
+			var body:=AABB(raw.position-Vector3(EnemyCover.BODY_RADIUS,0,EnemyCover.BODY_RADIUS),
+				raw.size+Vector3(EnemyCover.BODY_RADIUS*2.0,0,EnemyCover.BODY_RADIUS*2.0))
+			if body.has_point(pa) or body.intersects_segment(pa,pb)!=null:
+				return false
+	return true
+
+func entry_move(actor:Node3D,heading:Vector3,dist:float,next_y:float,dt:float)->void:
+	var old:=actor.position
+	var proposed:=old+heading*dist
+	proposed.y=next_y
+	var moved:=0.0
+	if entry_segment_clear(old,proposed,actor.scale.y):
+		actor.position=proposed
+		moved=dist
+	else:
+		for slide in [Vector3(proposed.x,old.y,old.z),Vector3(old.x,old.y,proposed.z)]:
+			slide.y=next_y
+			if slide.distance_to(old)>0.0001 and entry_segment_clear(old,slide,actor.scale.y):
+				moved=Vector2(slide.x-old.x,slide.z-old.z).length()
+				actor.position=slide
+				break
+	if moved<dist*0.25:
+		# Aimed at a solid pier from outside: reroute through the door frame.
+		var through:Vector3=actor.get_meta("entering_through",Vector3.ZERO)
+		if old.z>DOOR_Z and through.z<DOOR_Z and absf(through.x)>0.01:
+			# Two-stage: slide along the facade to in front of the door
+			# first (a direct diagonal wedges into the door-trim corner),
+			# then walk through the frame.
+			actor.set_meta("entering_through",Vector3(0,0,9.9))
+			actor.set_meta("entering_final",Vector3(0,0,8.1))
+			actor.set_meta("entering_from",old)
+			actor.set_meta("entering_kind","door")
+			actor.position.y=0.0
+			actor.rotation.x=0.0
+			actor.rotation.z=0.0
+		var stuck:=float(actor.get_meta("entering_stuck",0.0))+dt
+		actor.set_meta("entering_stuck",stuck)
+		if stuck>2.5:
+			# Never force through: normal cover navigation takes over.
+			actor.remove_meta("entering_through")
+			actor.remove_meta("entering_stuck")
+			if actor.has_meta("entering_final"):
+				actor.remove_meta("entering_final")
+			actor.position.y=0.0
+			actor.rotation.x=0.0
+			actor.rotation.z=0.0
+			clear_entry_mound(actor)
+	else:
+		actor.set_meta("entering_stuck",0.0)
+
 func process_wave(dt: float) -> void:
 	if chapter_transfer_active:
 		return
@@ -2143,28 +2219,36 @@ func process_wave(dt: float) -> void:
 			var to:=through-actor.position
 			to.y=0.0
 			if to.length()<0.22:
-				actor.remove_meta("entering_through")
-				actor.position.y=0.0
-				actor.rotation.x=0.0
-				actor.rotation.z=0.0
-				clear_entry_mound(actor)
+				if actor.has_meta("entering_final"):
+					actor.set_meta("entering_through",actor.get_meta("entering_final"))
+					actor.remove_meta("entering_final")
+					actor.set_meta("entering_from",actor.position)
+					actor.set_meta("entering_stuck",0.0)
+				else:
+					actor.remove_meta("entering_through")
+					actor.position.y=0.0
+					actor.rotation.x=0.0
+					actor.rotation.z=0.0
+					clear_entry_mound(actor)
 			else:
 				var heading:=to.normalized()
 				var total:=maxf(Vector2(from.x,from.z).distance_to(Vector2(through.x,through.z)),0.01)
 				var done:=1.0-clampf(to.length()/total,0.0,1.0)
 				# Door = slow shoulder-push ramp; window/ground = cautious first steps.
 				var pace:=lerpf(0.45,1.0,done) if entry_kind=="door" else 0.8 if entry_kind=="window" else 0.75 if entry_kind=="ground" else 1.0
-				actor.position+=heading*float(actor.get_meta("speed"))*pace*dt
+				var step:=float(actor.get_meta("speed"))*pace*dt
+				var done_next:=1.0-clampf(maxf(to.length()-step,0.0)/total,0.0,1.0)
+				# Climb plateau clears the 0.77 sill with feet until past it
+				# on both sides, head under the 2.19 header.
+				var next_y:=pow(sin(done_next*PI),0.55)*0.85 if entry_kind=="window" else 0.0
+				entry_move(actor,heading,step,next_y,dt)
 				if entry_kind=="window":
-					actor.position.y=sin(done*PI)*0.55 # climb through window
 					actor.rotation.x=sin(done*PI)*0.35
 					actor.rotation.z=sin(done*PI)*0.18 # roll over the sill
 				elif entry_kind=="door":
-					actor.position.y=0.0
 					actor.rotation.x=sin(done*PI)*0.22 # shoulder-push lean
 					actor.rotation.z=sin(done*TAU)*0.05
 				else:
-					actor.position.y=0.0
 					actor.rotation.x=move_toward(actor.rotation.x,0.0,dt*1.4)
 					actor.rotation.z=0.0
 				actor.rotation.y=lerp_angle(actor.rotation.y,atan2(heading.x,heading.z),minf(dt*12.0,1.0))
