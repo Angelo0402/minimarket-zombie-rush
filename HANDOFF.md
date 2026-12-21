@@ -1,3 +1,10 @@
+# v930 | Paid Mystery Box in solo D1
+
+- Separate wall-side box with a warm spotlight, hinged lid, its own arcade sounds, and a 4.5-second reward roll. Preserves the old checkpoint chest and wall weapon. The roll still uses 45%/30%/17%/6.5%/1.5%; the final tier remains the fictional Prism Ray Pistol rather than a shop purchase.
+- OPEN spends $30 once. TAKE transfers the reward without another debit. Same-offer press/release ownership and emulated-input rejection guard against duplicate payment; stale or canceled gestures do not collect or buy. A new valid gesture can buy again.
+- Native Title → Play → D1 checked insufficient funds, paid roll, 4.5s timing, free Epic take, duplicate release/emulated mouse rejection, one Prism shot costing one charge, and a genuinely new purchase. Wall weapon/checkpoint/flinch and handgun muzzle regressions passed. Android touch and on-screen appearance are unverified.
+- Six Astra 6.2 assignments: box state, art, integration, gameplay QA, input review and regressions. Next: original fictional launcher as a separate reward without changing tier odds.
+
 # v930 animation 5/5 | Directional hit and dash recovery
 
 - The organic solo D1 hero leans away from accepted hits and resumes the prior torso posture over about 0.41 s, without taking over the arm angles used by firing and reload. Other rigs retain their old hit reaction. During a real dash both legs take a distinct pose and blend back without changing root motion, camera rules or collision.

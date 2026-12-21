@@ -30,6 +30,11 @@ const FrozenDepot=preload("res://levels/frozen_depot.gd")
 const BoilerTunnels=preload("res://levels/boiler_tunnels.gd")
 const Campaign=preload("res://levels/campaign_catalog.gd")
 const Opening=preload("res://menu/opening.gd")
+const PrismFX = preload("res://levels/prism_pistol_fx.gd")
+var prism_glow:Material
+var prism_sound:AudioStreamPlayer
+const D1MysteryBox = preload("res://levels/d1_mystery_box.gd")
+var mystery_box:Node3D
 const CheckpointChest=preload("res://levels/checkpoint_chest.gd")
 const WallWeapon=preload("res://levels/wall_weapon.gd")
 var wall_weapon:Node3D
@@ -531,6 +536,9 @@ func _ready() -> void:
 	add_child(muzzle_sprite)
 	muzzle_sprite.configure(self,light_flash)
 	build_ui()
+	if district==1 and wave_mode and not night_district:
+		mystery_box=D1MysteryBox.new()
+		mystery_box.setup(self)
 	if is_instance_valid(chapter_world):
 		build_chapter_travel_ui()
 	if district==1:
@@ -667,6 +675,28 @@ func arcade_weapon_key()->String:
 
 func weapon_xp_status()->Dictionary:
 	return arcade_weapon_xp.status(arcade_weapon_key())
+
+func can_claim_mystery_weapon(key:String)->bool:
+	return key in ["pistol","rifle"] or (Arsenal.CATALOG.has(key) and special_meshes.has(key) and special_capacity(key)>0)
+
+func claim_mystery_weapon(key:String,tier:String)->bool:
+	if not can_claim_mystery_weapon(key):
+		return false
+	var old_tier:=String(chest_rewards.get(key,"Common"))
+	var ranks:=D1MysteryBox.TIERS
+	chest_rewards[key]=tier if ranks.find(tier)>=ranks.find(old_tier) else old_tier
+	if key=="pistol":
+		pistol_ammo=PISTOL_CAPACITY
+		equip(false)
+	elif key=="rifle":
+		weapon_collected=true
+		rifle_ammo=rifle_capacity()
+		equip(true)
+	else:
+		upgrades[key]=true
+		special_ammo[key]=special_capacity(key)
+		equip_special(key)
+	return true
 
 func active_weapon_rarity()->String:
 	var key:=arcade_weapon_key()
@@ -1103,6 +1133,8 @@ func _notification(what:int)->void:
 			reset_controls()
 
 func reset_controls() -> void:
+	if is_instance_valid(mystery_box):
+		mystery_box.cancel_pointer()
 	gamepad.reset()
 	cancel_arsenal_fire()
 	player_dash.cancel()
@@ -1145,6 +1177,16 @@ func _input(e: InputEvent) -> void:
 			return
 		if e is InputEventMouseButton and e.pressed and is_instance_valid(pause_panel.hud_button_at(e.position)):
 			# Leave native mouse clicks for GUI, not the gameplay trigger.
+			return
+	if is_instance_valid(mystery_box) and not chapter_transfer_active:
+		if mystery_box.handle(e):
+			get_viewport().set_input_as_handled()
+			return
+		if mystery_box.mouse_over(e):
+			return
+		if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode==KEY_E and mystery_box.near():
+			mystery_box.interact()
+			get_viewport().set_input_as_handled()
 			return
 	if is_instance_valid(shop_interactions) and shop_interactions.handle(e):
 		get_viewport().set_input_as_handled()
@@ -1595,6 +1637,8 @@ func trigger_interval() -> float:
 
 func constrain_move(old: Vector3, target: Vector3) -> Vector3:
 	var out:=target
+	if is_instance_valid(mystery_box) and not day_chapter_active:
+		out=mystery_box.constrain(old,out)
 	var wide:=district==1 and wave_mode
 	if wide and is_instance_valid(chapter_world):
 		if day_chapter_active and is_instance_valid(day_exteriors):
@@ -1742,7 +1786,13 @@ func emit_round(mode:String,rifle_shot:bool)->void:
 			HeroHandgunRecoil.accept(player)
 	if player.has_meta(&"hero_reload_pose_left"):
 		player.set_meta(&"hero_reload_pose_left", 0.0)
-	var player_sound:=flame_sound if mode=="flame" else rifle_sound if rifle_shot or mode=="minigun" or (Arsenal.CATALOG.has(mode) and mode!="smg") else fire_sound
+	if mode=="ray_pistol" and not is_instance_valid(prism_sound):
+		prism_sound=AudioStreamPlayer.new()
+		prism_sound.stream=PrismFX.cue()
+		prism_sound.bus=WORLD_AUDIO
+		prism_sound.volume_db=-11.0
+		add_child(prism_sound)
+	var player_sound:=prism_sound if mode=="ray_pistol" else flame_sound if mode=="flame" else rifle_sound if rifle_shot or mode=="minigun" or (Arsenal.CATALOG.has(mode) and mode!="smg") else fire_sound
 	player_sound.pitch_scale=(1.09 if mode=="minigun" else 0.985)+float(ammo%4)*0.009
 	player_sound.play()
 	var muzzle_z:float=-0.83 if not mode.is_empty() else -0.70 if rifle_shot else -0.49
@@ -1826,9 +1876,14 @@ func launch_shot(muzzle: Vector3, rifle_shot: bool, mode: String="") -> void:
 	add_child(node)
 	node.position=muzzle
 	node.look_at(muzzle+direction,Vector3.UP)
-	var color:=rifle_glow if rifle_shot or mode=="minigun" or (Arsenal.CATALOG.has(mode) and mode!="smg") else pistol_glow
-	box(node,Vector3.ZERO,Vector3(0.126,0.126,0.20),color)
-	box(node,Vector3(0,0,0.24),Vector3(0.048,0.048,0.43),color)
+	if mode=="ray_pistol":
+		if not is_instance_valid(prism_glow):
+			prism_glow=arcade_glow(Color("#7affef"))
+		PrismFX.pulse(self,node,prism_glow)
+	else:
+		var color:=rifle_glow if rifle_shot or mode=="minigun" or (Arsenal.CATALOG.has(mode) and mode!="smg") else pistol_glow
+		box(node,Vector3.ZERO,Vector3(0.126,0.126,0.20),color)
+		box(node,Vector3(0,0,0.24),Vector3(0.048,0.048,0.43),color)
 	var profile:=Arsenal.profile(mode)
 	var velocity:float=float(profile.get("velocity",17.0 if mode=="flame" else 34.0 if mode=="minigun" else 29.0 if rifle_shot else 21.0))
 	var damage:int=int(profile.get("damage",2 if rifle_shot or mode=="flame" else 1))+rarity_damage()

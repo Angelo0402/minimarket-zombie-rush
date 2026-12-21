@@ -2,7 +2,9 @@ extends RefCounted
 
 # Original cartoon silhouettes only. Units are game coordinates, components
 # are decorative solids. Models remain attached to the existing arm mount.
+const PrismArt := preload("res://levels/prism_pistol_visual.gd")
 const TIPS := {
+	"ray_pistol":PrismArt.TIP,
 	"sniper":Vector3(0,0.025,-1.045),
 	"smg":Vector3(0,0.020,-0.637),
 	"burst_rifle":Vector3(0,0.020,-0.812),
@@ -17,6 +19,8 @@ static func build(g:Node3D,mount:Node3D,kind:String)->void:
 	var toy_metal:Material=g.mat(Color("#6489a3"),0.55,0.08)
 	var ivory:Material=g.mat(Color("#d9ded2"),0.65,0.08)
 	match kind:
+		"ray_pistol":
+			PrismArt.build(g,mount)
 		"sniper":
 			var violet:Material=g.mat(Color("#9578e5"),0.58,0.24)
 			var lens:Material=g.arcade_glow(Color("#f5c8ff"))
