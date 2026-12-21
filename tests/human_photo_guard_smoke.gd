@@ -309,8 +309,11 @@ func run() -> void:
 	check("camera_player_visible", g.player.visible)
 	check("camera_boom_not_collapsed", g.camera_extension >= 1.30)
 	check("camera_hero_left_of_reticle", center_x >= 0.08 and center_x <= 0.44)
-	check("camera_hero_height_in_frame", height_frac >= 0.20 and height_frac <= 0.52)
-	check("camera_hero_full_body_in_frame", st.y / vp.y >= 0.10 and sf.y / vp.y <= 0.99)
+	# Angelo photo composition (2026-12-21): hero left foreground, crown in
+	# frame, hip crop (feet below frame) like the reference; far/chibi
+	# framing (height ~0.32) must fail this.
+	check("camera_hero_height_in_frame", height_frac >= 0.45 and height_frac <= 0.75)
+	check("camera_hero_crown_in_frame_hip_crop", st.y / vp.y >= 0.35 and st.y / vp.y <= 0.55 and sf.y / vp.y >= 0.95 and sf.y / vp.y <= 1.15)
 	check("camera_fov_shoulder", cam.fov >= 58.0 and cam.fov <= 72.0)
 	var cam_in_wall := false
 	for wall in g.map_boxes:

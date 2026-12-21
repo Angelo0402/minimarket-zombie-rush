@@ -42,7 +42,7 @@ func run()->void:
 		pose_before.append(sk.get_node("Visual_Leg_L").transform)
 	var weapon:Node3D=g.pistol_mesh
 	var hand:BoneAttachment3D=weapon.get_parent()
-	var in_place:bool=weapon.global_position.is_equal_approx(hero.to_global(Vector3(0.43,1.03,-0.34)))
+	var in_place:bool=weapon.global_position.is_equal_approx(hero.to_global(Vector3(0.10,1.00,-0.50)))
 	var mounts:bool=hand.name=="Visual_Arm_R" and g.rifle_mesh.get_parent()==hand
 	for candidate in g.special_meshes.values():
 		mounts=mounts and candidate.get_parent()==hand

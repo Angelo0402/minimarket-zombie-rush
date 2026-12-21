@@ -469,3 +469,9 @@ Pinned Dot 02e55d5 and Muse d102f9c. Dot owns HUD and visual hierarchy; Muse sys
 - Tests PASS: hud_no_duplicate_smoke, hud_layout_smoke, visual2_interior_capture. visual2_photo_interior_guard: HUD PASS, perf_nodes/meshes FAIL preexistente (1982/1424 vs techos 1950/1380).
 - GIF gameplay real: `minimarket-hud-sin-duplicado-PRUEBA.gif`. Galaxy FPS y 2 telefonos sin probar.
 - Ronda 2 HUD: GRENADE/DASH/WEAPON translucidos 0.85, fuente menor. Tests hud_no_duplicate + hud_layout + visual2_interior_capture PASS. GIF `minimarket-hud-botones-ligeros-PRUEBA.gif`.
+
+## Humano2 foto PRUEBA (Dec 21, Muse 6 agentes)
+- Rama `muse/integracion-lobby-presets-prueba`, base `db79a51`, sin main/APK. Asientos: arte hero ~7 cabezas hoodie/mochila naranja/fade, gameplay camara shoulder boom 2.35m fov58 aim dos manos zombies runner/brute < player, sesion default foto Black Hoodie avatar lobby espejo partida, feel gait/aim/flinch/reach, luz contraste cian/naranja sin luces nuevas, QA guard humano foto.
+- Integrador: default partida alineado hoodie negro/naranja, mount test actualizado, camara alejada de 1.63 a 2.35m tras revisar GIF (hero tapaba), guard camara foto.
+- Tests PASS: human_photo_guard xvfb real, player_human_proportions, character_skeleton, locomotion, zombie_entry_collision, lobby_presets_entry, wardrobe_round_presets. Guard headless proxy falla medicion overlay (usar xvfb, ver header test). Perf nodes/meshes preexistente, Galaxy FPS y 2 telefonos sin probar.
+- GIF gameplay real lobby->partida: `minimarket-humano2-foto-lobby-partida-PRUEBA.gif`. Pendiente honesto: torso/mochila de espalda aun redondo tipo pote, brazos aim se leen oscuros, lobby avatar pequeno tras HOST; siguiente ronda builder unico humano lobby/partida sin overlay esferas. Pantalla Angelo manda.

@@ -140,8 +140,8 @@ const CAMERA_RESTORE_SPEED:=8.0
 # unchanged (AVATAR_SCALE, same as lobby/coop) so he reads human, not giant.
 # Projected 16:9: head center x~0.28, crown y~0.30, right shoulder x~0.39,
 # feet below frame; aspect_scale keeps that framing on wider phones.
-const SHOULDER_BOOM:=Vector3(0.64,1.12,1.50)
-const SHOULDER_LOOK_DOWN:=0.55
+const SHOULDER_BOOM:=Vector3(0.72,1.55,2.15)
+const SHOULDER_LOOK_DOWN:=0.80
 const SHOULDER_REFERENCE_ASPECT:=16.0/9.0
 const SHOULDER_HIDE_NEAR:=0.72
 const SHOULDER_SHOW_AFTER:=0.92
@@ -816,11 +816,11 @@ func character(actor: Node3D, zombie: bool, kind: String="walker") -> void:
 	# pw slims every width/depth; zombies keep their authored bulk.
 	var pw:=1.0 if zombie else 0.74
 	var skin_c:=Color("#85af4b") if zombie else Color("#f2af7d")
-	var cloth_c:=Color("#ea8c48") if kind=="runner" else Color("#8d435e") if kind=="brute" else Color("#76505d") if zombie else Color("#315bb4")
-	var trousers_c:=Color("#43364d") if zombie else Color("#263555")
-	var hair_c:=Color("#506531") if zombie else Color("#542c21")
-	var shoes_c:=Color("#292130")
-	var accent_c:=Color("#e32937")
+	var cloth_c:=Color("#ea8c48") if kind=="runner" else Color("#8d435e") if kind=="brute" else Color("#76505d") if zombie else Color("#17181d")
+	var trousers_c:=Color("#43364d") if zombie else Color("#20222a")
+	var hair_c:=Color("#506531") if zombie else Color("#16110d")
+	var shoes_c:=Color("#292130") if zombie else Color("#e86a17")
+	var accent_c:=Color("#e32937") if zombie else Color("#e86a17")
 	if not zombie:
 		# Lobby look persists into the match: ALL preset colors (shirt,
 		# pants, shoes/accent, hair, skin), same IDs the host validated.
