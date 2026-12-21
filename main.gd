@@ -1876,11 +1876,12 @@ func announce(message: String, duration:=2.0) -> void:
 	banner_left=duration
 
 const WALKER_HP:=3
-# Angelo 2026-12-20: normal zombies smaller than the player (0.78) and well
-# under the door lintel (~3.08); brute bigger, boss (RooftopBoss.SCALE) huge.
-const WALKER_SCALE:=0.72
-const RUNNER_SCALE:=0.68
-const BRUTE_SCALE:=1.22
+# Angelo 2026-12-20 photo: every normal zombie is smaller than the player
+# (0.78) and well under the door lintel (~3.08). Brute reads bigger through
+# width/shoulders, not height; boss (RooftopBoss.SCALE) remains huge.
+const WALKER_SCALE:=0.66
+const RUNNER_SCALE:=0.62
+const BRUTE_SCALE:=0.74
 func zombie_scale(kind:String,is_boss:=false)->float:
 	return RooftopBoss.SCALE if is_boss else BRUTE_SCALE if kind=="brute" else RUNNER_SCALE if kind=="runner" else WALKER_SCALE
 const WALKER_DAMAGE:=12
