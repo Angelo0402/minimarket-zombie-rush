@@ -815,6 +815,9 @@ func character(actor: Node3D, zombie: bool, kind: String="walker") -> void:
 		box(leg,Vector3(0,-0.51,0.033 if zombie else -0.033),Vector3(0.27,0.18,0.35),dark)
 	var rig:Skeleton3D=preload("res://character_skeleton.gd").attach_to(actor,body,head,arms[0],arms[1])
 	preload("res://levels/reference_character_art.gd").apply(self,rig,zombie,kind)
+	# Keep combat/root scale unchanged: this only changes the walker silhouette.
+	if zombie and kind == "walker" and not actor.get_meta("roof_boss", false) and not actor.get_meta(&"night_elite", false):
+		rig.scale = Vector3.ONE * 0.88
 	if zombie and district==1:
 		rig.enable_market_wall_guard(MARKET_WALL_POSE,kind)
 

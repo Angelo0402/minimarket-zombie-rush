@@ -59,6 +59,8 @@ static func guard(rig:Skeleton3D,poses:Array,kind:String)->Dictionary:
 		return {"weight":1.0,"local_offset":Vector3.ZERO}
 	var side:=1.0 if p.z>=WALL_CENTER else -1.0
 	var base:=actor.global_transform
+	var actor_basis := base.basis
+	base.basis = actor_basis.scaled_local(rig.scale)
 	var shapes:=collect_shapes(rig,kind)
 	var shift:=needed_shift(rig,shapes,poses,base,side,1.0)
 	if shift<=0.0:
@@ -79,7 +81,7 @@ static func guard(rig:Skeleton3D,poses:Array,kind:String)->Dictionary:
 				hi=mid
 		weight=lo
 		shift=needed_shift(rig,shapes,poses,base,side,weight)
-	return {"weight":weight,"local_offset":base.basis.inverse()*Vector3(0,0,shift*side)}
+	return {"weight":weight,"local_offset":actor_basis.inverse()*Vector3(0,0,shift*side)}
 
 static func needs_fall_redirect(actor:Node3D)->bool:
 	var p:=actor.global_position
