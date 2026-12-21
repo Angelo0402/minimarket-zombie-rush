@@ -30,6 +30,8 @@ const FrozenDepot=preload("res://levels/frozen_depot.gd")
 const BoilerTunnels=preload("res://levels/boiler_tunnels.gd")
 const Campaign=preload("res://levels/campaign_catalog.gd")
 const Opening=preload("res://menu/opening.gd")
+const NightFeel=preload("res://night_feel.gd")
+var night_rain: AudioStreamPlayer
 const CheckpointChest=preload("res://levels/checkpoint_chest.gd")
 const WallWeapon=preload("res://levels/wall_weapon.gd")
 var wall_weapon:Node3D
@@ -247,6 +249,10 @@ func build_audio() -> void:
 	loop.loop_end=roundi(loop.get_length()*loop.mix_rate)
 	hum.stream=loop
 	hum.play()
+	# Night rain under the existing ambience, same bus so hero ducking
+	# still covers it; day districts keep their audio untouched.
+	if night_district:
+		night_rain=NightFeel.start_rain(self,WORLD_AUDIO,-30.0)
 
 func hero_react(cue: String, priority:=1) -> bool:
 	if not hero_clips.has(cue) or tick<float(hero_cooldowns.get(cue,0.0)):

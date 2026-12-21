@@ -9,6 +9,8 @@ extends Node3D
 const Session := preload("res://coop/coop_session.gd")
 const Feedback := preload("res://coop/feedback_button.gd")
 const Presets := preload("res://coop/character_presets.gd")
+const NightFeel := preload("res://night_feel.gd")
+var night_feel: CanvasLayer
 var feedback: CanvasLayer
 const PORT := 24567
 const MAP_SCENE := "res://coop/coop_map.tscn"
@@ -195,6 +197,11 @@ func _load_map_then_loaded() -> void:
 		print("COOP ", role, " dropping during loading (test)")
 		_finish({"ok": true, "role": role, "dropped": true, "phase": session.phase})
 		return
+	# Feel: fade + procedural sting over the load; Loaded still waits
+	# only for map_ready below, the fade never gates the session.
+	night_feel = NightFeel.new()
+	add_child(night_feel)
+	night_feel.fade_in_sting()
 	var err := ResourceLoader.load_threaded_request(MAP_SCENE)
 	if err != OK:
 		_load_failed("load_threaded_request %d" % err)
@@ -221,6 +228,8 @@ func _load_map_then_loaded() -> void:
 	if session.phase != "loading":
 		return # aborted while loading; never mark loaded into a dead session
 	map_ready_seen = true
+	if is_instance_valid(night_feel):
+		night_feel.fade_out()
 	print("COOP ", role, " map_ready + match loaded -> Loaded")
 	if role == "host":
 		session.mark_loaded(1)
