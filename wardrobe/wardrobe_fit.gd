@@ -84,6 +84,11 @@ func apply(next:Dictionary)->void:
 		if not previous_styles.has(slot) or int(previous_styles[slot])!=index:
 			for old:GeometryInstance3D in pieces[slot]:
 				old.hide()
+				# Leave the tree before queue_free: a queued node still owns
+				# its name, so the rebuilt Wardrobe_<slot>_* part would be
+				# auto-renamed @MultiMeshInstance3D@N and name lookups break.
+				if old.get_parent()!=null:
+					old.get_parent().remove_child(old)
 				old.queue_free()
 			pieces[slot].clear()
 			build(slot,index)
@@ -95,11 +100,40 @@ func apply(next:Dictionary)->void:
 func b(a:Array,x:float,y:float,z:float,w:float,h:float,d:float,tone:=1.0)->void:
 	a.append([Transform3D(Basis.from_scale(Vector3(w,h,d)),Vector3(x,y,z)),Color(tone,tone,tone)])
 
+## Photo direction (Angelo ref): main clothing volumes read round/puffy
+## (hoodie torso, hood, cap dome, pant legs, shoe uppers), not blocky.
+## A piece whose smallest side is a real volume (>=0.10) renders as a unit
+## sphere scaled to the same bbox (ellipsoid, same joint/pos/size/color);
+## thin details (zipper, stripes, brim, sole, glasses) stay flat boxes.
+## Node names, slots, style indices and colors are unchanged, so lobby
+## presets, host-validated IDs and saved profiles apply exactly as before.
+const ROUND_MIN_SIDE:=0.10
+
 func put(slot:String,joint:String,data:Array)->void:
+	var round_data:Array=[]
+	var flat_data:Array=[]
+	for entry:Array in data:
+		var size:Vector3=(entry[0] as Transform3D).basis.get_scale()
+		if minf(size.x,minf(size.y,size.z))>=ROUND_MIN_SIDE:
+			round_data.append(entry)
+		else:
+			flat_data.append(entry)
+	_put_group(slot,joint,round_data,true)
+	_put_group(slot,joint,flat_data,false)
+
+func _put_group(slot:String,joint:String,data:Array,round_piece:bool)->void:
 	if data.is_empty():
 		return
 	var mesh:=MultiMesh.new()
-	mesh.mesh=BoxMesh.new()
+	if round_piece:
+		var sphere:=SphereMesh.new()
+		sphere.radius=0.5
+		sphere.height=1.0
+		sphere.radial_segments=16
+		sphere.rings=8
+		mesh.mesh=sphere
+	else:
+		mesh.mesh=BoxMesh.new()
 	mesh.transform_format=MultiMesh.TRANSFORM_3D
 	mesh.use_colors=true
 	mesh.instance_count=data.size()
@@ -111,8 +145,9 @@ func put(slot:String,joint:String,data:Array)->void:
 	mat.vertex_color_is_srgb=true
 	mat.roughness=0.83
 	var part:=MultiMeshInstance3D.new()
-	part.name="Wardrobe_"+slot
+	part.name="Wardrobe_"+slot+("_round" if round_piece else "_flat")
 	part.set_meta(OWNED,true)
+	part.set_meta("wardrobe_round",round_piece)
 	part.multimesh=mesh
 	part.material_override=mat
 	rig.get_node(joint).add_child(part)
