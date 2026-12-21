@@ -1,3 +1,10 @@
+# Open world checkpoint | First tower lobby
+
+- Started from Muse's verified shared-branch merge d9cd41b. Restored all eight changed blobs exactly and rechecked Mercer Night, default Play endless, north route, camera and Night HUD in Godot 4.8. Preserved the merged Codex visual files; no branch deletion or alternate build.
+- Replaced one east facade in North Street with an enterable ground-floor lobby: open street entrance, windows, reception/bench and an inactive elevator fixture. Seven shadowless geometry/material batches, no additional dynamic lights. The upper silhouette is decorative; no elevator destination or upper floor is playable yet.
+- Actual Title → Play, using production collision, entered and exited the same doorway, blocked facade/back wall, and let a deliberately staged runner follow both ways. HUD and round stayed on the same scene. Eight new wall/furniture/ceiling volumes replace one old solid (367 total); movement ignores the overhead ceiling, while cover rays see it. Existing north spawn, endless, HUD, window, market materials, cooler/shelf and Mystery Box tests passed.
+- Six Astra 6.2 lanes: lobby geometry, live test, merged baseline, enemy cover/pursuit, HUD/camera regressions and budget. No rendered/device proof and no APK. Next: first real elevator destination (Neon Arcade on floor 2), preserving the same run and an actual return path, staged before any rooftop work. Muse owns multiplayer lobby and roster, not this building's foyer.
+
 # Merge Codex f5c3ff9 into Dot 8afdc76 (Angelo approved 2026-12-21)
 
 - One shared branch: dot/v930-visual-integration. Mercer night detail, aisle detail, skyline, wet streets from Codex; open world + Night District HUD from Dot kept. Legacy day chapter stays off unless enable_legacy_day_chapter. Incomplete levels/d1_dog_round.gd left out: it preloads missing levels/d1_survival.gd and was not connected to gameplay; its dog test section removed from mercer_night_world_smoke. Mercer smoke: 0 failures (Godot 4.3 VM; HUD/endless tests need newer Godot scene_changed, not run here). Main untouched.

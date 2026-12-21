@@ -1670,6 +1670,9 @@ func trigger_interval() -> float:
 		return 0.145
 	return (0.13 if using_rifle else 0.29)*(0.64 if upgrades.has("rapid") else 1.0)*float({"Common":1.0,"Uncommon":0.86,"Rare":0.76,"Ultra":0.64}.get(active_weapon_rarity(),1.0))
 
+func is_in_north_tower(p:Vector3) -> bool:
+	return p.x>8.52 and p.x<15.45 and p.z>79.2 and p.z<88.8
+
 func constrain_move(old: Vector3, target: Vector3) -> Vector3:
 	var out:=target
 	if is_instance_valid(mystery_box) and not day_chapter_active:
@@ -2364,6 +2367,14 @@ func process_wave(dt: float) -> void:
 					steer=MarketBlock.heading(actor,seam,tick) if actor.position.z<61.8 else seam-actor.position
 				elif actor.position.z >= MarketBlock.END_Z and player.position.z < MarketBlock.END_Z:
 					steer=Vector3(0.0,0.0,61.5)-actor.position
+				if actor.position.z>=77.0 and actor.position.z<=91.0:
+					var from_lobby:=is_in_north_tower(actor.position)
+					var to_lobby:=is_in_north_tower(player.position)
+					if from_lobby!=to_lobby:
+						var threshold:=Vector3(7.7 if from_lobby else 9.28,0.0,84.0)
+						if absf(actor.position.z-84.0)>0.65:
+							threshold.x=clampf(actor.position.x,7.7,14.95) if from_lobby else minf(actor.position.x,7.7)
+						steer=threshold-actor.position
 			elif district==1 and wave_mode and maxf(actor.position.z,player.position.z)>MarketBlock.START_Z:
 				steer=MarketBlock.heading(actor,actor.position+steer,tick)
 			var heading:=steer.normalized()

@@ -1,10 +1,11 @@
 extends RefCounted
 ## North street, in world coordinates. No changes to the round director.
+const TOWER = preload("res://levels/open_world_tower_lobby.gd")
 const WET = preload("res://levels/north_street_wet.gd")
 const COLORS = ["#30363e","#62646a","#a18b77","#334652","#795650","#233540","#3c707a","#efa35d","#72cad1","#c4b897","#62615a","#333037"]
 const LOTS = [
 	[-1,70.,9.,5.6,2],[1,71.,10.,8.,4],[-1,83.,12.,9.4,4],
-	[1,84.,10.,5.3,2],[-1,98.,13.,6.8,3],[1,99.,14.,11.,3]
+	[-1,98.,13.,6.8,3],[1,99.,14.,11.,3]
 ]
 
 static func _box(b:Array, mat:int, p:Vector3, s:Vector3)->void:
@@ -19,6 +20,7 @@ static func _solids()->Array[AABB]:
 	if not _solid_cache.is_empty(): return _solid_cache
 	var a:Array[AABB]=[]
 	for l in LOTS: a.append(_lot_box(l))
+	a.append_array(TOWER.solids())
 	# Small outdoor fixtures; feet and projectiles use the same footprints.
 	for z in [70.,82.,94.,106.]:
 		for d in [-1.,1.]:
@@ -98,11 +100,13 @@ static func build(g:Node3D)->void:
 		batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(batch)
 	WET.build(root)
+	TOWER.build(g)
 
 static func _free(p:Vector3)->bool:
 	if p.z<62.55: return true
 	if p.z>111.65 or absf(p.x)>(2.45 if p.z<64.5 else 15.65): return false
 	for v in _solids():
+		if v.position.y>p.y+1.75 or v.end.y<p.y: continue
 		if p.x>v.position.x-.32 and p.x<v.end.x+.32 and p.z>v.position.z-.32 and p.z<v.end.z+.32: return false
 	return true
 
