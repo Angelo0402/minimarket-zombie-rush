@@ -222,6 +222,10 @@ func build(slot:String,index:int)->void:
 				elif index==2:
 					b(a,0,-0.325,-0.168,0.193,0.145,0.037,0.67)
 				put(slot,"Visual_Leg_"+side,a)
+				a=[]
+				b(a,0,-0.15,0,0.22,0.37,0.24)
+				b(a,0,-0.28,0,0.23,0.11,0.25,0.82)
+				put(slot,"Visual_Shin_"+side,a)
 		"shoes":
 			for side:String in ["L","R"]:
 				a=[]
