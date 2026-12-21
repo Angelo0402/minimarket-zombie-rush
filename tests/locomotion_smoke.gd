@@ -27,6 +27,16 @@ func run()->void:
 	for i in range(90):
 		g.walk(hero,0.0,1.0/60.0)
 	var rested:=absf(hero.get_node("LegL").rotation.x)<0.05 and absf(hero.get_node("LegL/ShinL").rotation.x)<0.05
-	var ok:=opposite and max_knee>0.4 and min_knee>=-0.001 and max_bob>0.02 and no_snap and rested
-	print("LOCOMOTION opposite=",opposite," knee=",min_knee,"..",max_knee," bob=",max_bob," no_snap=",no_snap," rested=",rested)
+	# Idle pose -> anim: head look-around and toe-tap keep moving at rest.
+	var head_min:=999.0
+	var head_max:=-999.0
+	var foot_max:=0.0
+	for i in range(240):
+		g.walk(hero,0.0,1.0/60.0)
+		head_min=minf(head_min,hero.get_node("Body/Head").rotation.y)
+		head_max=maxf(head_max,hero.get_node("Body/Head").rotation.y)
+		foot_max=maxf(foot_max,hero.get_node("LegL/ShinL/FootL").rotation.x)
+	var idle_alive:=(head_max-head_min)>0.08 and foot_max>0.02
+	var ok:=opposite and max_knee>0.4 and min_knee>=-0.001 and max_bob>0.02 and no_snap and rested and idle_alive
+	print("LOCOMOTION opposite=",opposite," knee=",min_knee,"..",max_knee," bob=",max_bob," no_snap=",no_snap," rested=",rested," idle_alive=",idle_alive," head_range=",head_max-head_min," foot_tap=",foot_max)
 	quit(0 if ok else 1)

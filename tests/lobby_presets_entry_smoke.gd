@@ -24,18 +24,32 @@ func run() -> void:
 	await process_frame
 	var rig: Skeleton3D = av.get_node("CharacterSkeleton")
 	check("skeleton_15_bones", rig.get_bone_count() == 15)
-	check("avatar_smaller", av.scale.x < 0.9)
+	check("avatar_pequeno", is_equal_approx(av.scale.x, Presets.AVATAR_SCALE) and av.scale.x <= 0.80)
 	var arm_before: float = av.get_node("Body/ArmL").rotation.x
 	Presets.pose(av, 1.25, false)
 	check("pose_moves_arm", absf(av.get_node("Body/ArmL").rotation.x - arm_before) > 0.001)
+	# Pose -> anim: hands and feet move over time, not a statue.
+	var hand_a: float = av.get_node("Body/ArmL/ForearmL/HandL").rotation.z
+	Presets.pose(av, 1.85, false)
+	check("pose_animates_hand", absf(av.get_node("Body/ArmL/ForearmL/HandL").rotation.z - hand_a) > 0.01)
+	var foot_min := 999.0
+	var foot_max := -999.0
+	for i in range(60):
+		Presets.pose(av, float(i) * 0.05, false)
+		var fx: float = av.get_node("LegL/ShinL/FootL").rotation.x
+		foot_min = minf(foot_min, fx)
+		foot_max = maxf(foot_max, fx)
+	check("pose_animates_foot", foot_max - foot_min > 0.03)
 	Presets.pose(av, 1.25, true)
 	check("ready_arms_up", av.get_node("Body/ArmL").rotation.z < -2.0)
+	check("ready_knees_bend", av.get_node("LegL/ShinL").rotation.x > 0.15 and av.get_node("LegR/ShinR").rotation.x > 0.15)
+	check("ready_ankles_counter", av.get_node("LegL/ShinL/FootL").rotation.x < -0.1)
 	# Real game: openers spawn at entries and walk through, never pop inside.
 	var g = (load("res://main.tscn") as PackedScene).instantiate()
 	root.add_child(g)
 	await process_frame
 	await process_frame
-	check("player_smaller", g.player.scale.x < 0.9)
+	check("player_pequeno_same_as_lobby", is_equal_approx(g.player.scale.x, Presets.AVATAR_SCALE) and g.player.scale.x <= 0.80)
 	check("player_skeleton_15", g.player.get_node("CharacterSkeleton").get_bone_count() == 15)
 	var entering := 0
 	for a in g.wave_actors:

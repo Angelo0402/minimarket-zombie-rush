@@ -32,22 +32,26 @@ static func animate(a:Node3D,amount:float,dt:float,running:bool)->void:
 			shin.rotation.x=maxf(0.0,-cos(phase if side=="L" else phase+PI))*(1.05 if running else 0.72)*amp
 		var foot:=_joint(a,"Leg"+side+"/Shin"+side+"/Foot"+side)
 		if foot:
-			foot.rotation.x=(-s*0.34+maxf(0.0,cos(phase if side=="L" else phase+PI))*0.28)*amp
+			# Walk cycle + idle toe-tap (alternating) so the pose never freezes.
+			var tap:=0.0 if zombie else 0.06*maxf(0.0,sin(float(a.get_meta("loco_idle",0.0))*1.75+(0.0 if side=="L" else PI)))*(1.0-blend)
+			foot.rotation.x=(-s*0.34+maxf(0.0,cos(phase if side=="L" else phase+PI))*0.28)*amp+tap
 	if zombie:
 		return
 	var body:=_joint(a,"Body")
 	var head:=_joint(a,"Body/Head")
-	var idle:=sin(float(a.get_meta("loco_idle",0.0))+dt*1.6)
-	a.set_meta("loco_idle",float(a.get_meta("loco_idle",0.0))+dt*1.6)
+	var idle_phase:=float(a.get_meta("loco_idle",0.0))+dt*1.6
+	var idle:=sin(idle_phase)
+	a.set_meta("loco_idle",idle_phase)
 	if body and Time.get_ticks_msec()>int(a.get_meta("flinch_until_ms",0)):
 		var bob:=absf(cos(phase))*(0.055 if running else 0.032)*amp
 		body.position.y=bob+idle*0.006*(1.0-blend)
 		body.rotation.z=swing*0.055*amp
 		body.rotation.y=-swing*0.09*amp
 		body.rotation.x=(0.14 if running else 0.05)*amp
-	if head:
-		head.rotation.y=swing*0.045*amp
-		head.rotation.z=-swing*0.03*amp
+	if head and Time.get_ticks_msec()>int(a.get_meta("flinch_until_ms",0)):
+		# Idle look-around fades out as the walk cycle takes over.
+		head.rotation.y=swing*0.045*amp+0.14*sin(idle_phase*0.42)*(1.0-blend)
+		head.rotation.z=-swing*0.03*amp+0.03*sin(idle_phase*0.63)*(1.0-blend)
 	for side in ["L","R"]:
 		var s:=swing if side=="L" else swing2
 		var fore:=_joint(a,"Body/Arm"+side+"/Forearm"+side)

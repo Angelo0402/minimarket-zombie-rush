@@ -471,7 +471,7 @@ func _ready() -> void:
 	player=Node3D.new()
 	add_child(player)
 	player.position=Vector3(0,0,16.1)
-	player.scale=Vector3.ONE*0.86 # Angelo: character not so big
+	player.scale=Vector3.ONE*preload("res://coop/character_presets.gd").AVATAR_SCALE # Angelo: character pequeno, same as lobby
 	character(player,false)
 	if district==1 and wave_mode:
 		# Day geometry is loaded only on the first confirmed departure. Later

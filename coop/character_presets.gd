@@ -38,7 +38,7 @@ const PRESETS := {
 		["Lilac Dream", "#b79ced", "#3a2c5a", "#ffffff", "#4a2c6b", "#f2c49b"],
 	],
 }
-const AVATAR_SCALE := 0.86 # Angelo: character not so big on screen.
+const AVATAR_SCALE := 0.78 # Angelo: character pequeno, lobby and match share this.
 
 static func valid(character: String, preset: int) -> bool:
 	return PRESETS.has(character) and preset >= 0 and preset < PRESETS[character].size()
@@ -159,10 +159,20 @@ static func pose(actor: Node3D, t: float, ready: bool) -> void:
 				arm.rotation.x = 0.14 * sin(t * 1.8 + phase) * dir
 		var fore := body.get_node_or_null("Arm" + sfx + "/Forearm" + sfx) as Node3D
 		if fore:
-			fore.rotation.x = -0.35 - 0.10 * sin(t * 1.8 + phase) * dir if not ready else -0.25
+			fore.rotation.x = -0.35 - 0.10 * sin(t * 1.8 + phase) * dir if not ready else -0.25 + 0.20 * sin(t * 6.0 + phase) * dir
+		var hand := body.get_node_or_null("Arm" + sfx + "/Forearm" + sfx + "/Hand" + sfx) as Node3D
+		if hand:
+			# Pose -> anim: wrists wave when ready, sway loose when idle.
+			hand.rotation.z = (0.45 * sin(t * 6.0 + phase) * dir) if ready else (0.08 * sin(t * 1.8 + phase) * dir)
+			hand.rotation.x = -0.10 * sin(t * 2.1 + phase) * dir
 		var leg := actor.get_node_or_null("Leg" + sfx) as Node3D
 		if leg:
 			leg.rotation.x = 0.05 * sin(t * 1.4 + phase) * dir
 		var shin := actor.get_node_or_null("Leg" + sfx + "/Shin" + sfx) as Node3D
 		if shin:
-			shin.rotation.x = 0.06 + 0.04 * sin(t * 1.4 + phase + PI) * dir
+			# Ready bounce bends both knees; idle keeps a small weight shift.
+			shin.rotation.x = (0.22 + 0.18 * absf(sin(t * 5.0 + phase))) if ready else (0.06 + 0.04 * sin(t * 1.4 + phase + PI) * dir)
+		var foot := actor.get_node_or_null("Leg" + sfx + "/Shin" + sfx + "/Foot" + sfx) as Node3D
+		if foot:
+			# Ankles counter the knee so feet stay planted; idle toe-tap alternates.
+			foot.rotation.x = (-0.18 - 0.14 * absf(sin(t * 5.0 + phase))) if ready else (0.07 * maxf(0.0, sin(t * 2.8 + phase)) * dir)
