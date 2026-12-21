@@ -1,3 +1,10 @@
+# Open world checkpoint | Walkable second-floor Arcade room
+
+- Expanded the lift landing from 9×9 m to 9×21 m, with eight decorative arcade cabinets, two bright display styles, carpet insets, illuminated trim and a clear return aisle. Same lift/return destination, scene and state. No dynamic lights, combat upstairs, playable cabinets, or extra floors.
+- Native Title → Play verified the old-room negative control, then on the expanded floor rode the lift, walked deep into the room, stopped at cabinet and wall collision, and returned with health, wallet and round intact. Lift preservation, lobby pursuit, HUD, camera and endless checks passed. No new rendered evidence or APK.
+- Reconciled 17 exact changed blobs from the shared branch's roster commit 564c494. Godot 4.8 check loaded tactical, rescue, police, medic and military, each with 36 bones and eight animation clips. This establishes import/play calls, not visual likeness, Galaxy or two-device multiplayer. Muse owns those files; this checkpoint did not overwrite them.
+- Six Astra 6.2 lanes: art, live route test, roster baseline, budget, prospective sector combat design and regressions. Next: limited arcade combat experiment with sector-tagged enemies/doors and held shared wave budget; retain actors and stats across return and protect all inter-room traces. If unsafe, keep upstairs noncombat and work on a separate verified backlog item.
+
 # Open world checkpoint | Two-way tower lift
 
 - The tower's ground-floor lift now goes to a physically walkable second-floor arcade landing, with a short screen transition and a button to return to the same foyer. Proximity check, duplicate-press guard and touch/E activation use the original run. Two cabinet fixtures are decorative. This is not the full Neon Arcade map, active combat upstairs, or the rooftop.

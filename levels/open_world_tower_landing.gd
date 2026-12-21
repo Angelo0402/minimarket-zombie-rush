@@ -2,12 +2,12 @@ extends RefCounted
 ## Isolated second-floor landing; only reveal its geometry while upstairs.
 const ORIGIN:=Vector3(59.5,0,84.5)
 const VIEW_WALLS:Array[AABB]=[
-	AABB(Vector3(54.96,0,80),Vector3(.12,3.2,9)),
-	AABB(Vector3(63.92,0,80),Vector3(.12,3.2,9)),
-	AABB(Vector3(55,0,79.96),Vector3(9,3.2,.12)),
-	AABB(Vector3(55,0,88.92),Vector3(9,3.2,.12))
+	AABB(Vector3(54.96,0,74),Vector3(.12,3.2,21)),
+	AABB(Vector3(63.92,0,74),Vector3(.12,3.2,21)),
+	AABB(Vector3(55,0,73.96),Vector3(9,3.2,.12)),
+	AABB(Vector3(55,0,94.92),Vector3(9,3.2,.12))
 ]
-const CABINETS:=[Vector2(62.8,81.4),Vector2(62.8,83.1)]
+const CABINETS:=[Vector2(62.8,81.4),Vector2(62.8,83.1),Vector2(62.8,77.4),Vector2(62.8,86.8),Vector2(62.8,90.1),Vector2(62.8,92.6),Vector2(55.9,77.4),Vector2(55.9,90.1)]
 static func build(g:Node3D)->Node3D:
 	var root:=Node3D.new()
 	root.name="TowerArcadeLanding"
@@ -16,22 +16,47 @@ static func build(g:Node3D)->Node3D:
 	g.add_child(root)
 	var palette:=["#272433","#48445b","#442958","#181927","#35ccda","#fa5893","#9b8d88"]
 	var b:=[[],[],[],[],[],[],[]]
-	add(b,0,0,-0.1,0,9,.2,9)
-	add(b,1,0,3.3,0,9,.16,9)
+	add(b,0,0,-0.1,0,9,.2,21)
+	add(b,1,0,3.3,0,9,.16,21)
 	for d in [-1.,1.]:
-		add(b,2,d*4.48,1.6,0,.12,3.2,9)
-		add(b,1,0,1.6,d*4.48,9,3.2,.12)
-		add(b,4,0,2.62,d*4.37,8.75,.045,.05)
+		add(b,2,d*4.48,1.6,0,.12,3.2,21)
+		add(b,1,0,1.6,d*10.48,9,3.2,.12)
+		add(b,4,0,2.62,d*10.37,8.75,.045,.05)
 	for z in [-.98,-.02]:
 		add(b,6,-4.36,1.25,z,.08,2.5,.92)
 	add(b,5,-4.28,2.63,-.5,.06,.12,1.95)
 	for i in CABINETS.size():
 		var pos:Vector2=CABINETS[i]-Vector2(ORIGIN.x,ORIGIN.z)
-		add(b,3,pos.x,.75,pos.y,.90,1.5,1.18)
-		add(b,1,pos.x-.18,1.35,pos.y,.68,.90,1.12)
-		add(b,4+i,pos.x-.54,1.50,pos.y,.03,.38,.81)
-		add(b,3,pos.x-.48,.94,pos.y,.27,.18,1.10)
-		add(b,5-i,pos.x-.54,1.05,pos.y-.25,.065,.13,.065)
+		var face:=1.0 if pos.x<0 else -1.0
+		var glow:=4+i%2
+		var accent:=5-i%2
+		var height:=1.45+.09*float(i%3)
+		add(b,3,pos.x,.72,pos.y,.85,1.44,1.08)
+		add(b,1,pos.x+face*.15,height,pos.y,.60,.82,1.04)
+		add(b,glow,pos.x+face*.46,height,pos.y,.035,.43,.78)
+		add(b,2,pos.x+face*.15,height+.51,pos.y,.68,.23,1.12)
+		add(b,accent,pos.x+face*.50,height+.52,pos.y,.025,.055,.72)
+		add(b,3,pos.x+face*.48,.95,pos.y,.21,.13,1.02)
+		add(b,accent,pos.x+face*.49,1.09,pos.y-.25,.075,.16,.075)
+		for button in 3:
+			add(b,glow,pos.x+face*.5,1.03,pos.y+.06+.095*button,.06,.036,.06)
+		# Original screen glyphs: staggered bars over the glowing screen.
+		for bar in 3:
+			add(b,3,pos.x+face*.485,height-.12+.08*((bar+i)%3),pos.y-.20+.19*bar,.012,.06,.11)
+	for side in [-1.,1.]:
+		for row in 8:
+			var z:float=-8.9+row*2.55
+			add(b,1,side*4.36,1.0,z,.08,1.85,.12)
+			add(b,4+row%2,side*4.33,2.60,z,.06,.06,1.88)
+			add(b,2,side*2.12,.008,z,.12,.012,.66)
+	# Acoustic panels and ceiling light housings frame the long central aisle.
+	for j in 5:
+		var z:float=-8.+4.*j
+		add(b,3,0,3.13,z,2.36,.18,.36)
+		add(b,4+j%2,0,3.02,z,1.94,.04,.13)
+	for j in 7:
+		add(b,2,-3.+j,1.62,10.34,.65,1.36,.12)
+		add(b,4+j%2,-3.+j,1.62,10.25,.07,.30+.19*(j%4),.055)
 	for i in palette.size():
 		var m:=StandardMaterial3D.new()
 		m.albedo_color=Color(palette[i])
@@ -55,7 +80,7 @@ static func add(b:Array,i:int,x:float,y:float,z:float,w:float,h:float,d:float)->
 	b[i].append(Transform3D(Basis.from_scale(Vector3(w,h,d)),Vector3(x,y,z)))
 
 static func valid(p:Vector3)->bool:
-	if p.x<55.45 or p.x>63.55 or p.z<80.45 or p.z>88.55:return false
+	if p.x<55.45 or p.x>63.55 or p.z<74.45 or p.z>94.55:return false
 	for c in CABINETS:
 		if absf(p.x-c.x)<.94 and absf(p.z-c.y)<.88:return false
 	return true
