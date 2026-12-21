@@ -1,3 +1,10 @@
+# Visual R06 | Organic D1 hero, technical verification
+
+- Reconciled the old visual branch with the integrated protagonist. The donor ends at R05; the integrated branch already has the skinned 16-bone organic mesh. Kept it instead of overwriting it or changing the active wardrobe, lobby, camera or co-op.
+- Added a native Title → Play → D1 regression that validates all 2,771 vertices in the visible organic mesh and samples actual blended vertex motion while the player walks. It covers UV/normal data, normalized weights, valid binds, and both elbow and knee pairs. Existing articulation, directional gait, appearance/wardrobe and local co-op checks also passed. Resource warnings at shutdown remain.
+- Six Astra 6.2 assignments: donor comparison, live controls, render feasibility, mesh audit, lobby/wardrobe scope and deformation QA. This is a technical checkpoint, not visual sign-off. The cloud display could not start, so there is no new gameplay GIF, rendered comparison or Galaxy verification.
+- Run the added check with an isolated profile: `godot --headless --fixed-fps 60 --path . --script res://tests/v930_hero_skin_smoke.gd`. Fixed tick is for repeatability, not a frame-rate result. Continue with the playable hooded protagonist's clothing/details; retain the R06 capture as pending until an actual renderer is available.
+
 # v930 | Echo Resonator
 
 - Solo D1 Mystery Box: Ultra still has 6.5% total (3.25% Heavy Rifle, 3.25% Echo Resonator); Epic remains 1.5%, Prism only. Same $30 OPEN, 4.5 seconds, free single TAKE.
