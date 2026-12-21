@@ -1,3 +1,10 @@
+# Visual R12 | Five looks for the ordinary D1 walker
+
+- Base civilian, red clerk with cap, violet shirt, denim and workwear. The same rig, stats and behavior drive all five. The look is locked to the actor at spawn using existing wave and successful spawn ordinal; actor deaths never reroll it. Only scoped solo D1 ordinary walkers opt in. Legacy/special paths keep their previous art.
+- Shirt variation uses cached vertex colors with no more triangles, surfaces or shader passes; the clerk cap adds four triangles on the same head surface. The mesh caches are bounded to the legacy entry plus five looks per builder.
+- Actual Title → Play wave one spawned two different looks, both using the assigned cached meshes and original health/scale. A separate builder check verified all five palettes, one surface per piece and no material pass. Ground rise, boarded-window approach and walker scale passed headless after integration. No new GIF, renderer comparison, Galaxy test or APK.
+- Six Astra 6.2 assignments: torso palettes, head detail, deterministic routing audit, live test, regression and budget. Next R13: modular combinations for more diversity, avoiding repeated looks within a crowd and retaining a bounded cache. R10 four playable avatars remains open.
+
 # Visual R11 | Ordinary zombie face, shirt, and hands
 
 - Gave the original D1 walker's face an uneven gaze, darker olive cheeks and irregular teeth. Added a torn, asymmetric shirt hem and faded pocket, plus knuckle contours and a slight curl in each hand. These use the same four existing one-surface meshes and triangle counts; only 45 additional indexed vertices across those meshes.

@@ -20,8 +20,10 @@ static func point(j:int,i:int,r11:bool)->Vector3:
 		elif r11 and i%N==6: y+=.017
 	return Vector3(sin(t)*float(p[1])*fold,y,cos(t)*float(p[2])*fold-.009)
 
-static func build(r11:bool=false)->ArrayMesh:
-	if cache.has(r11): return cache[r11]
+# 0 civilian, 1 clerk, 2 violet knit, 3 denim, 4 workwear.
+static func build(r11:bool=false,variant:int=0)->ArrayMesh:
+	var key := clampi(variant,0,4) if r11 else -1
+	if cache.has(key): return cache[key]
 	var s:=SurfaceTool.new()
 	s.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for j in R.size()-1:
@@ -36,6 +38,7 @@ static func build(r11:bool=false)->ArrayMesh:
 			elif r11 and i in [2,3,4] and j==4: c=Color("#afa88c")
 			elif r11 and i in [8,9,10,11,12,13,14,15] and j==6: c=Color("#bab096")
 			elif r11 and i==5 and j in [1,2]: c=Color("#a69a80")
+			if key>0: c=clothing(key,j,i)
 			tri(s,point(j,i,r11),point(j+1,i,r11),point(j,i+1,r11),c)
 			tri(s,point(j,i+1,r11),point(j+1,i,r11),point(j+1,i+1,r11),c)
 	for i in N:
@@ -48,8 +51,30 @@ static func build(r11:bool=false)->ArrayMesh:
 	m.vertex_color_is_srgb=true
 	m.roughness=.92
 	s.set_material(m)
-	cache[r11]=s.commit()
-	return cache[r11]
+	cache[key]=s.commit()
+	return cache[key]
+
+static func clothing(variant:int,j:int,i:int)->Color:
+	var placket := i==0 or i==N-1
+	var pocket := i in [2,3,4] and j in [4,5]
+	match variant:
+		1:
+			if j>=6 or placket: return Color("#59232c")
+			if i in [2,3] and j==5: return Color("#d4c3a0")
+			return Color("#a94b45") if j>0 else Color("#713432")
+		2:
+			if j>=6 or j==0: return Color("#432c52")
+			if j==2 or j==4: return Color("#815e91")
+			return Color("#6b467c")
+		3:
+			if placket: return Color("#b09b78")
+			if j>=6 or pocket: return Color("#63849b")
+			return Color("#45647f") if j>0 else Color("#314963")
+		4:
+			if j==3 or j==5: return Color("#c0ab78")
+			if j>=6 or placket: return Color("#6c4d36")
+			return Color("#a87743") if j>0 else Color("#81603d")
+	return Color("#c8bea1")
 
 static func tri(s:SurfaceTool,a:Vector3,b:Vector3,c:Vector3,color:Color)->void:
 	for p:Vector3 in [a,b,c]:

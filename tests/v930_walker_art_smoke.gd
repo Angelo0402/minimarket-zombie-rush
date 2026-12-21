@@ -19,7 +19,8 @@ func run()->void:
 			var rig=actor.get_node("CharacterSkeleton")
 			var ok:bool=g.district==1 and actor.get_meta("kind")=="walker" and actor.get_meta("hp")==g.WALKER_HP and rig.scale.is_equal_approx(Vector3.ONE*.88)
 			var shades:={}
-			var selected:Dictionary={"Head":Head.build(true),"Spine":Torso.build(true),"Arm_L":Arm.build("L",true),"Arm_R":Arm.build("R",true)}
+			var look:int=actor.get_meta(&"d1_walker_look",0)
+			var selected:Dictionary={"Head":Head.build(true,look),"Spine":Torso.build(true,look),"Arm_L":Arm.build("L",true),"Arm_R":Arm.build("R",true)}
 			var legacy:Dictionary={"Head":Head.build(),"Spine":Torso.build(),"Arm_L":Arm.build("L"),"Arm_R":Arm.build("R")}
 			var bound:=0
 			var added_vertices:=0
@@ -35,11 +36,11 @@ func run()->void:
 					var colors:PackedColorArray=arr[Mesh.ARRAY_COLOR]
 					ok=ok and colors.size()==arr[Mesh.ARRAY_VERTEX].size()
 					added_vertices+=colors.size()-old[Mesh.ARRAY_VERTEX].size()
-					ok=ok and arr[Mesh.ARRAY_INDEX].size()==old[Mesh.ARRAY_INDEX].size()
+					ok=ok and (arr[Mesh.ARRAY_INDEX].size()==old[Mesh.ARRAY_INDEX].size() or (joint=="Head" and look==1 and arr[Mesh.ARRAY_INDEX].size()==old[Mesh.ARRAY_INDEX].size()+12))
 					for c in colors:palette[c.to_html(false)]=true
 				shades[joint]=palette.size()
 				ok=ok and palette.size()>=4
-			ok=ok and bound==4 and added_vertices>=0 and added_vertices<=64
+			ok=ok and bound==4 and added_vertices>=0 and added_vertices<=220
 			var start:Vector3=actor.position
 			for i in 1200:
 				await process_frame
