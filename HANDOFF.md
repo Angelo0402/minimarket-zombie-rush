@@ -1,3 +1,10 @@
+# Visual R14 | Distinctive heavy work vest
+
+- Replaced the ordinary solo D1 brute's block torso and vest overlays with a tapered work vest, uneven shoulders, torn hem and silver bands. One cached opaque surface (256 triangles) on the same spine mount; no new material pass, lighting, colliders, or gameplay changes. Preserved other enemies' art, including the rooftop boss.
+- Actual Title → Play test used deliberate production spawns. Verified art only on D1 brute, scale 1.54, health 8, speed .87, and player contact followed by a hit reducing brute health to 7. Modular walkers, ground emergence and boarded window regressions passed. Two ObjectDB instances were reported at heavy test shutdown. No rendered clip, Galaxy or APK verification this round.
+- Dogs 5/10/15 and boss 11 exist as co-op director phases, not demonstrated as playable in the integrated campaign. The reachable rooftop boss is D8's last local wave, a distinct encounter. Crawler conversion is explicitly deferred in grenade code. No enemy schedule or co-op changes were made.
+- Six Astra 6.2 assignments: spawn-path audit, vest builder, boss audit, live smoke test, walker/window/ground regressions, and mesh budget. Next R15: scope animation polish to an actually playable existing path; preserve hit timing, route transitions and all protected gameplay. R10 selectable skinned roster remains open.
+
 # Visual R13 | Twenty modular ordinary-walker looks
 
 - Combined the five R12 outfits with four head silhouettes and olive tones. Jaw width, temple shape, eyelids and nose offsets distinguish the face profiles; the clerk's red cap and each outfit stay recognizable. These are 20 modular looks, not 20 separate rigs or enemy types.

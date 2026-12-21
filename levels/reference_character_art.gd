@@ -240,6 +240,17 @@ static func decorate_zombie(g:Node3D,rig:Skeleton3D,kind:String)->void:
 		shirt.mesh = preload("res://art/enemies/walker_torso_mesh.gd").build(r11,look)
 		shirt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		spine.add_child(shirt)
+	elif brute and not boss and bool(actor.get_meta(&"d1_heavy_vest", false)):
+		for child in spine.get_children():
+			if child is MeshInstance3D and child.mesh is BoxMesh:
+				var size:Vector3 = child.mesh.size
+				if size.is_equal_approx(Vector3(0.61,0.57,0.34)) or size.is_equal_approx(Vector3(0.39,0.105,0.035)):
+					child.hide()
+		var vest := MeshInstance3D.new()
+		vest.name = "BruteVest"
+		vest.mesh = preload("res://art/enemies/brute_vest_mesh.gd").build()
+		vest.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		spine.add_child(vest)
 	else:
 		voxel(spine,key+"/spine",torso)
 	for side in ["L","R"]:
