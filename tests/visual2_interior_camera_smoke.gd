@@ -23,7 +23,7 @@ func run() -> void:
 		" cam=", g.camera.position, " ext=", g.camera_extension)
 	var p: Vector3 = g.player.position
 	# Spawn: interior aisle, clear of every collision volume at waist height.
-	check("spawn_interior", p.z < g.DOOR_Z - 2.0 and p.z > 2.0 and absf(p.x) < 4.25)
+	check("spawn_interior", p.z < g.DOOR_Z - 2.0 and p.z > -2.0 and absf(p.x) < 4.25)
 	var clear := true
 	for body: AABB in g.map_boxes:
 		if body.grow(0.27).has_point(p + Vector3.UP * 0.73):

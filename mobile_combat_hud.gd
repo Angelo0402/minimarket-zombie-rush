@@ -168,8 +168,9 @@ func _draw() -> void:
 		var cash_end:=cp.x+23.0+font.get_string_size(cash_text,HORIZONTAL_ALIGNMENT_LEFT,-1,26).x
 		outlined(font,Vector2(maxf(hp.x+120.0,cash_end+15.0),hp.y+75.0),"LOW HEALTH",20,CRITICAL)
 
-	var nth:=str(maxi(1,wave))
-	digits(nth,Vector2(floorf(size.x*0.5-digit_width(nth.length(),8)*0.5),22),8,INK)
+	var round_pill:=Rect2(size.x*0.5-118,14,236,58)
+	pixel_box(round_pill,Color("#101b30e8"))
+	centered(font,Vector2(size.x*0.5,55),"ROUND  %d"%maxi(1,wave),32,INK)
 	if show_polish() and show_enemies and opponents==0 and next_wave_seconds>0:
 		var s:="NEXT WAVE  %d s" % next_wave_seconds
 		var width:=font.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x
@@ -179,10 +180,11 @@ func _draw() -> void:
 	var warning:=ammo_warning()
 	var ammo_tint:=AMBER if not warning.is_empty() else INK if rounds>0 else CRITICAL
 	pixel_box(Rect2(ammo,Vector2(188,44)),Color("#141b31ed"))
-	for i in 3:
-		ammo_pixel(ammo+Vector2(15+i*15,9))
-	var rem:=str(maxi(0,rounds))
-	digits(rem,ammo+Vector2(176-digit_width(rem.length(),5),10),5,ammo_tint)
+	draw_set_transform(ammo+Vector2(14,10),0.0,Vector2.ONE*0.62)
+	draw_weapon(Vector2.ZERO,INK)
+	draw_set_transform(Vector2.ZERO)
+	var rem:=("%d / ∞"%maxi(0,rounds)) if weapon=="PISTOL" else str(maxi(0,rounds))
+	right_text(font,ammo+Vector2(176,36),rem,30,ammo_tint)
 	var status:="LOW FUEL" if warning=="LOW AMMO" and weapon=="FLAMETHROWER" else warning
 	var s:=weapon if status.is_empty() else weapon+" / "+status
 	var width:=font.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,20).x

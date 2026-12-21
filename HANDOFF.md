@@ -446,3 +446,9 @@ Pinned Dot 02e55d5 and Muse d102f9c. Dot owns HUD and visual hierarchy; Muse sys
 - Feedback button now visible top-right on main menu (scope `main_menu`), reusing local save + clipboard + clean GitHub issue form, no token, no text in URL. Panel widened so Review on GitHub is not clipped.
 - Capture QA `tests/multiplayer_feedback_capture.gd` PASS (feedback panel, music, multiplayer lobby open); `tests/menu_music_capture.gd` PASS (Play/Settings/volume/gameplay).
 - APK PRUEBA side-by-side `.prueba`, versionCode 930, 31.49 MB, MD5 `2c1b7e2190dd6f0062e44218100c79e2`, ZIP OK, debug sign v2/v3 verified, INTERNET permission verified in manifest. Phone verdict pending. No main/Dot merge, no publish, no push.
+
+## Visual foto interior PRUEBA (Dec 20 night, Muse 6 agentes)
+- Rama `muse/integracion-lobby-presets-prueba`, base `74fadc6`, sin main/APK. Interior distrito 1 hacia puerta: shelves densos izquierda, coolers derecha, OPEN rojo, ventana rota, luz cian/naranja, piso tile mojado, spawn interior shoulder baja, zombies redondos/ojos amarillos escala menor, entradas puerta/ventana sin traspasar pared.
+- HUD distrito 1: ROUND pill centro, pistola ammo/∞ arriba derecha, health roja/coins izquierda. Night HUD tambien pulido foto.
+- Tests PASS: visual2_photo_interior_guard, visual2_interior_camera_smoke, visual2_hud_photo_smoke 8/8, zombie_visual2_smoke, zombie_entry_collision_smoke, lobby_ready_to_match_smoke.
+- GIF gameplay real: `minimarket-visual-foto-interior-PRUEBA.gif`. Pendiente honesto: modelos aun blocky vs foto, Galaxy FPS y 2 telefonos sin probar, pantalla Angelo manda.

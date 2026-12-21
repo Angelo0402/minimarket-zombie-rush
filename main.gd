@@ -487,7 +487,7 @@ func _ready() -> void:
 		# rifle on the floor are in frame; hero left, aim through the door.
 		# x offsets the shoulder boom so the center ray crosses x=0.
 		# Street/exit route stays real through the doorway.
-		player.position=Vector3(2.10,0,5.60)
+		player.position=Vector3(1.55,0,0.80)
 		yaw=PI
 	else:
 		player.position=Vector3(0,0,16.1)
