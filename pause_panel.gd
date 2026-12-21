@@ -43,11 +43,12 @@ func _ready() -> void:
 	start_button.text="START"
 	start_button.tooltip_text="Pause the game"
 	start_button.focus_mode=Control.FOCUS_NONE
-	start_button.add_theme_font_size_override("font_size",23)
+	start_button.add_theme_font_size_override("font_size",18)
+	start_button.modulate.a=0.82
 	start_button.offset_left=30.0
-	start_button.offset_right=143.0
-	start_button.offset_top=105.0
-	start_button.offset_bottom=160.0
+	start_button.offset_right=122.0
+	start_button.offset_top=108.0
+	start_button.offset_bottom=150.0
 	ui.add_child(start_button)
 	start_button.pressed.connect(toggle_pause)
 	overlay=Label.new()

@@ -1050,8 +1050,11 @@ func build_ui() -> void:
 	hint.anchor_right=1.0
 	hint.anchor_top=1.0
 	hint.anchor_bottom=1.0
-	hint.offset_top=-47
-	hint.add_theme_font_size_override("font_size",20)
+	hint.offset_top=-40
+	hint.add_theme_font_size_override("font_size",18)
+	hint.add_theme_constant_override("outline_size",7)
+	hint.add_theme_color_override("font_outline_color",Color("#0c141a"))
+	hint.add_theme_color_override("font_color",Color("#e8f4f2"))
 	hint.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	ui.add_child(hint)
 
@@ -2107,7 +2110,10 @@ func start_wave() -> void:
 	wave_delay=-1.0
 	groan_cd=0.42
 	var suffix: String=CAMPAIGN_WAVE_CUES.get(district,["","  •  RUNNERS","  •  BRUTE"])[wave-1]
-	announce("ROUND %d%s" % [wave,suffix])
+	# HUD pill already reads ROUND n; banner only carries the special cue,
+	# never a second ROUND line under it (Angelo HUD polish 2026-12-20).
+	if not suffix.strip_edges().is_empty():
+		announce(suffix.strip_edges().trim_prefix("•").strip_edges())
 
 func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false)->void:
 	var actor:=Node3D.new()
