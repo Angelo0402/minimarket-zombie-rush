@@ -1,0 +1,6 @@
+# V930 integration: minimarket interior material grade
+Reuse the R04 palette on the existing v930 refrigerator trim, shelf hardware and paper labels. Distinguish satin-painted hardware from matte printed labels while retaining the original merchandise colors, light fixtures and LED emission. Do not import the extra R04 aisle geometry: v930 already has its own labels, hardware and fronts; combining both would risk overlap and add draw work.
+
+A/B through the real title into D1: same 350 ordered collision boxes, 28 original market-art batches (including transforms and shadow flags), 36 lights (same transforms, colors, energy and shadows), 65° shoulder FOV and 2 grenades. Candidate metal .16/.60 and label roughness .88, original dominant cyan LED emission retained. The boarded-window and normal reinforcement tests passed on the candidate. No platform requirements, HUD, world, lobby or co-op changes. Headless structural verification only; artwork appearance and Galaxy performance not claimed.
+
+Reproduce with tests/v930_aisle_materials_smoke.gd. Run -- --baseline on parent before the material change, compare AISLE_STRUCTURE, then run without on candidate. Run tests/v930_boarded_entry_smoke.gd and tests/v930_spawn_visibility_smoke.gd for gameplay regression.

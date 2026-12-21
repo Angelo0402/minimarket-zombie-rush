@@ -1,5 +1,7 @@
 extends RefCounted
 
+const NightPalette = preload("res://art/materials/night_palette.gd")
+
 const FLOOR=preload("res://lighting/reference_market_floor.gdshader")
 const CEILING=preload("res://lighting/reference_market_ceiling.gdshader")
 
@@ -123,6 +125,16 @@ static func apply(g:Node3D)->void:
 		"city1":["#1c2447",0.15],"city2":["#292f52",0.18],"window":["#e9ab58",0.62],"window2":["#597ac9",0.30],"lead":["#28324a",0.05],"litgreen":["#80eca8",0.48],"cream":["#b99a86",0.0],"rust":["#904735",0.0]}
 	for key in paint:
 		mats[key]=g.mat(Color(paint[key][0]),0.70,float(paint[key][1]))
+	# Use the R04 paper/metal grade on the existing v930 fixture batches.
+	# Preserve actual bulbs, glass trim, colored items and every transform.
+	if g.district == 1 and g.wave_mode and not g.night_district:
+		var hardware := NightPalette.PAINTED_HARDWARE
+		var paper := NightPalette.PRINTED_PAPER
+		mats["frame"] = g.mat(Color(paint.frame[0]).lerp(NightPalette.PAINTED_STEEL, 0.30), hardware.y, 0.0, hardware.x)
+		mats["edge"] = g.mat(Color(paint.edge[0]).lerp(NightPalette.COLD_HIGHLIGHT, 0.24), hardware.y, 0.0, hardware.x)
+		mats["endcap"] = g.mat(Color(paint.endcap[0]).lerp(NightPalette.REFLECTION_HIGH, 0.24), hardware.y, 0.0, hardware.x)
+		mats["label"] = g.mat(Color(paint.label[0]).lerp(NightPalette.PAPER_CREAM, 0.28), paper.y, 0.0, paper.x)
+		mats["white"] = g.mat(Color(paint.white[0]).lerp(NightPalette.PAPER_CREAM, 0.16), paper.y, 0.0, paper.x)
 	var ceil_surface:=ShaderMaterial.new()
 	ceil_surface.shader=CEILING
 	for child in g.get_children():
