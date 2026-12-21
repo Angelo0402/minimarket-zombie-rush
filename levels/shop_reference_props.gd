@@ -239,3 +239,4 @@ static func apply(g:Node3D)->void:
 	wood_and_souvenirs(root)
 	wine_and_store_rack(root)
 	counter_stock(root)
+	preload("res://levels/photo_interior_props.gd").apply(root)
