@@ -1398,9 +1398,19 @@ func walk(a: Node3D, amount: float) -> void:
 	a.get_node("LegL").rotation.x=sin(tick*10.0)*amount*0.55
 	a.get_node("LegR").rotation.x=-sin(tick*10.0)*amount*0.55
 
+func district_pavement(color: Color, roughness: float, sidewalk := false) -> Material:
+	if district != 1 or not wave_mode or night_district:
+		return mat(color,roughness)
+	var surface := ShaderMaterial.new()
+	surface.shader = preload("res://lighting/d1_street_surface.gdshader")
+	surface.set_shader_parameter("pavement_color",color)
+	surface.set_shader_parameter("base_roughness",roughness)
+	surface.set_shader_parameter("is_sidewalk",sidewalk)
+	return surface
+
 func build_street() -> void:
-	var asphalt:=mat(Color("#313951"),0.50)
-	var curb:=mat(Color("#707986"),0.69)
+	var asphalt:=district_pavement(Color("#313951"),0.50)
+	var curb:=district_pavement(Color("#707986"),0.69,true)
 	var paint:=mat(Color("#e8aa4a"),0.72,0.06)
 	var post:=mat(Color("#202941"),0.45)
 	var glass:=mat(Color("#267bbb"),0.37,0.36)
@@ -2469,7 +2479,7 @@ func blood_pool(loc: Vector3) -> void:
 		blood_marks.pop_front().queue_free()
 
 func build_block_extension() -> void:
-	var asphalt:=mat(Color("#2e374d"),0.72)
+	var asphalt:=district_pavement(Color("#2e374d"),0.72)
 	var walk_tile:=mat(Color("#69738a"))
 	var concrete:=mat(Color("#434d68"))
 	var stripe:=mat(Color("#f6d581"),0.7,0.17)

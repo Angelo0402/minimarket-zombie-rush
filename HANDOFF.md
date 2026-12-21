@@ -1,3 +1,9 @@
+# v930 visual integration | D1 street material
+
+- Ported the existing Visual40 pavement shader to three existing D1 surfaces: two asphalt slabs and one curb. It adds varied roughness, worn marks and dampness near the market, without new geometry, textures, draw passes or lights. Other modes retain their original materials.
+- Godot 4.8 headless, Title → D1: the material assignments and sidewalk flag pass. Walked with the actual joystick route into the minimarket and back out; unchanged 350 collision boxes and 36 lights. Aisle, boarded entry and reinforcement visibility regressions pass.
+- Six Astra 6.2 tasks: shader, level mount, route test, visual branch comparison, native regression and render review. No visual capture, Galaxy check or APK.
+
 # v930 visual integration | Minimarket ceramic floor
 
 - Selectively ported the worn finish to D1's existing ceramic floor: subtler beige-gray tiles and grout, worn paths and irregular sheen. The existing cyan cooler spill and warm fixture contribution are unchanged. This uses the existing opaque surface and adds no texture samples, mesh, collider or lights.
