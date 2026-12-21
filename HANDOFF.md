@@ -1,3 +1,9 @@
+# v930 visual integration | D1 walker arms
+
+- Replaced the ordinary walker's blocky arm art with rounded shoulders, ragged sleeve edges and tapered hands. Keeps the original shoulder pivots, reach and 0.88 visual scale. Other enemies, camera, HUD and lobby are unchanged. No new elbow or wrist articulation.
+- Godot 4.8 headless, Title → D1: both arm meshes and wall bounds pass; window climb, repair and next round, emergence, and spawn visibility pass. Staged contact QA in the actual D1 level passed 18 checks, including one 12 HP walker hit and no damage behind an opaque barrier.
+- Six Astra 6.2 tasks: mesh, mount, geometry/wall QA, combat QA, entry QA, topology review. No rendered GIF, device FPS or APK from this round.
+
 # v930 visual integration | D1 walker head
 
 - The ordinary walker has a new original, rounded mesh with a tapered jaw, brow, nose, eyes and teeth in place of the box head. It is attached directly to the existing head joint, retaining the 0.88 visual rig scale and the original gameplay root. No camera, AI, spawn rules, damage, lobby or HUD edits. Special enemies retain their former appearance.

@@ -119,7 +119,8 @@ static func decorate_zombie(g:Node3D,rig:Skeleton3D,kind:String)->void:
 	var key:="roof_boss" if boss else kind
 	var head:Node3D=rig.get_node("Visual_Head")
 	var spine:Node3D=rig.get_node("Visual_Spine")
-	if kind == "walker" and not boss and not actor.get_meta(&"night_elite", false):
+	var ordinary_walker := kind == "walker" and not boss and not bool(actor.get_meta(&"night_elite", false))
+	if ordinary_walker:
 		# Keep the animated joint; replace only its visible primitive payload.
 		for child in head.get_children():
 			if child is GeometryInstance3D:
@@ -225,7 +226,17 @@ static func decorate_zombie(g:Node3D,rig:Skeleton3D,kind:String)->void:
 		var hand:Array=[]
 		var shoe:Array=[]
 		var sl:=0.109 if brute else 0.08
-		if not boss:
+		if ordinary_walker:
+			# The sculpt includes a palm; retain the original animated pivot.
+			for child in arm.get_children():
+				if child is MeshInstance3D and child.mesh is BoxMesh and (child.position.is_equal_approx(Vector3(0,-0.06,0)) or child.position.is_equal_approx(Vector3(0,-0.29,0)) or child.position.is_equal_approx(Vector3(0,-0.46,0.024))):
+					child.hide()
+			var limb := MeshInstance3D.new()
+			limb.name = "WalkerArm"
+			limb.mesh = preload("res://art/enemies/walker_arm_mesh.gd").build(side)
+			limb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			arm.add_child(limb)
+		elif not boss:
 			block(hand,0,-0.064,0.009,0.258 if brute else 0.201,0.204 if brute else 0.188,0.285 if brute else 0.242,top)
 			block(hand,0,-0.124,0.123 if brute else 0.105,0.209 if brute else 0.171,0.083,0.085,accent if runner or brute else shadow)
 			block(hand,sl,-0.304,0.037,0.069,0.152,0.151,"#748741")
