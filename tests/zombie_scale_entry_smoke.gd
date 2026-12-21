@@ -23,7 +23,8 @@ func run() -> void:
 	check("walker_smaller_than_player", rig_h * g.zombie_scale("walker") < player_h)
 	check("runner_smaller_than_player", rig_h * g.zombie_scale("runner") < player_h)
 	check("walker_well_under_door", rig_h * g.zombie_scale("walker") < door_h * 0.55)
-	check("brute_bigger_than_player_fits_door", rig_h * g.zombie_scale("brute") > player_h and rig_h * g.zombie_scale("brute") < door_h)
+	check("brute_smaller_than_player_fits_door", rig_h * g.zombie_scale("brute") < player_h and rig_h * g.zombie_scale("brute") < door_h)
+	check("brute_tallest_normal_zombie", g.zombie_scale("brute") > g.zombie_scale("walker") and g.zombie_scale("walker") > g.zombie_scale("runner"))
 	check("boss_big", rig_h * g.zombie_scale("brute", true) > rig_h * g.zombie_scale("brute") * 1.4)
 	# Entry kinds exist; brute never routed through window/ground.
 	var kinds := {}

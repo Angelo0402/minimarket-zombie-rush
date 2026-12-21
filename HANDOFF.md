@@ -1,3 +1,13 @@
+# Dot ↔ Muse | Zombies visual2 foto: redondos, ropa, ojos amarillos | PRUEBA
+
+**2026-12-20 noche (ET)** · Rama `muse/visual2-zombies-prueba` desde `74fadc6`. Main intacto, sin push, sin APK. Asiento Zombies/Entradas; cámara/HUD/props sin tocar.
+
+- Base no trae GLB de zombie: se reutiliza el esqueleto procedural de 15 huesos. Zombies normales ocultan las cajas base y usan siluetas redondeadas (esferas/cápsulas/cilindros en MultiMesh por joint, colores por instancia, sin assets pagos/copiados): walker chaqueta azul rota + pelo oscuro, runner camisa naranja + gorra roja, brute ancho morado + pelo rizado cobrizo. Ojos amarillos emisivos, boca/dientes, dedos, rodillas rotas.
+- Escala foto: walker 0.66, runner 0.62, brute 0.74; todos menores que player 0.78. Brute se lee grande por ancho/hombros. Boss rooftop conserva escala/arte previos.
+- Entradas/colisión `f5b5154` y rondas intactas: puerta y ventana rota reales, guard sin traspasar pared. Tests Godot 4.8 PASS: `zombie_visual2_smoke` (34 checks), `zombie_scale_entry_smoke`, `zombie_entry_collision_smoke` (9 rutas + rogue), `character_skeleton_smoke`. Captura gameplay real revisada en VM (brute puerta, runner/walker ventanas); Galaxy FPS/teléfono sin probar.
+
+---
+
 # Dot ↔ Muse | Zombie traspasa pared: colisión de entradas | PRUEBA
 
 **2026-12-20 noche (ET)** · Rama `muse/night-colision-prueba` desde `1efaf08`. Main intacto, sin push, sin APK. Angelo vio zombie traspasar pared en GIF.
