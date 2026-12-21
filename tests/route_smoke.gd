@@ -2,7 +2,8 @@ extends SceneTree
 func _initialize() -> void:
 	call_deferred("run")
 
-func steer(g: Node, goal: Vector2, frames: int=420) -> bool:
+# 900: match spawn is inside the minimarket now, first leg exits the door.
+func steer(g: Node, goal: Vector2, frames: int=900) -> bool:
 	var touch:=InputEventScreenTouch.new()
 	touch.index=9
 	touch.position=Vector2(122,350)
