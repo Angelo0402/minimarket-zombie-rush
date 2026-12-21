@@ -36,6 +36,14 @@ var map_loading := false
 var map_ready_seen := false
 var drop_mode := "" # "" | "client" | "host" (test driver)
 var from_menu := false
+var ready_button: Button
+var find_button: Button
+var host_button: Button
+var back_button: Button
+var wardrobe_buttons: Array = []
+var menu_note := "" # player-facing lobby status override (menu flow)
+var preview_avatar: Node3D
+var preview_key := ""
 
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -51,43 +59,104 @@ func _ready() -> void:
 			drop_mode = arg.trim_prefix("--drop=")
 	if get_tree().has_meta("coop_from_menu") and bool(get_tree().get_meta("coop_from_menu")):
 		from_menu = true
-		role = "host"
+		role = "menu" # player picks FIND MATCH or HOST; nothing auto-starts
 		get_tree().remove_meta("coop_from_menu")
-	var look_cfg := ConfigFile.new()
-	if look_cfg.load("user://coop_look.cfg") == OK:
-		var saved_char := String(look_cfg.get_value("look", "character", my_character))
-		var saved_preset := int(look_cfg.get_value("look", "preset", my_preset))
-		if Presets.valid(saved_char, saved_preset):
-			my_character = saved_char
-			my_preset = saved_preset
+	var saved_look := Presets.load_look()
+	if not saved_look.is_empty():
+		my_character = String(saved_look["character"])
+		my_preset = int(saved_look["preset"])
 	session = Session.new(lobby_seconds, prep_seconds)
 	_build_room()
 	if role == "host":
-		session.join(1, my_character, my_preset)
-		var peer := WebSocketMultiplayerPeer.new()
-		var err := peer.create_server(PORT)
-		if err != OK:
-			_finish({"ok": false, "error": "create_server %d" % err})
-			return
-		multiplayer.multiplayer_peer = peer
-		multiplayer.peer_disconnected.connect(_on_peer_disconnected)
+		_start_host()
 	elif role == "client":
 		if my_character == "hero_a":
 			my_character = "hero_b"
-		# Find Match (local proof): directory returns the open session;
-		# the player never types a code or IP.
-		var peer := WebSocketMultiplayerPeer.new()
-		var err := peer.create_client("ws://127.0.0.1:%d" % PORT)
-		if err != OK:
-			_finish({"ok": false, "error": "create_client %d" % err})
-			return
-		multiplayer.multiplayer_peer = peer
-		multiplayer.connected_to_server.connect(_on_connected)
-		multiplayer.server_disconnected.connect(_on_server_disconnected)
-		multiplayer.connection_failed.connect(func() -> void: print("COOP client connection_failed"))
+		_start_client()
+	elif role == "menu":
+		menu_note = "Pick FIND MATCH or HOST - wardrobe first if you want"
+		if find_button != null:
+			find_button.grab_focus()
 	else:
 		_capture()
 	_refresh()
+
+## Host this lobby. From the phone menu a failure returns to the choice
+## buttons with a plain status; the test driver keeps its quit contract.
+func _start_host() -> void:
+	elapsed = 0.0
+	role = "host"
+	var join_reason: String = session.join(1, my_character, my_preset)
+	if join_reason != "":
+		_menu_failed("Could not host (%s) - try FIND MATCH" % join_reason)
+		return
+	var peer := WebSocketMultiplayerPeer.new()
+	var err := peer.create_server(PORT)
+	if err != OK:
+		session.leave(1)
+		if from_menu:
+			_menu_failed("Could not host - try FIND MATCH or BACK")
+		else:
+			_finish({"ok": false, "error": "create_server %d" % err})
+		return
+	multiplayer.multiplayer_peer = peer
+	if not multiplayer.peer_disconnected.is_connected(_on_peer_disconnected):
+		multiplayer.peer_disconnected.connect(_on_peer_disconnected)
+	menu_note = "Hosting - waiting for players (%d/4)" % session.seats.size()
+	_refresh()
+
+## Find Match (local proof): directory returns the open session; the
+## player never types a code or IP. Cross-WiFi still needs Angelo's
+## service decision - none deployed, and the UI never pretends otherwise.
+func _start_client() -> void:
+	elapsed = 0.0
+	role = "client"
+	var peer := WebSocketMultiplayerPeer.new()
+	var err := peer.create_client("ws://127.0.0.1:%d" % PORT)
+	if err != OK:
+		if from_menu:
+			_menu_failed("No match found - HOST instead, or BACK")
+		else:
+			_finish({"ok": false, "error": "create_client %d" % err})
+		return
+	multiplayer.multiplayer_peer = peer
+	if not multiplayer.connected_to_server.is_connected(_on_connected):
+		multiplayer.connected_to_server.connect(_on_connected)
+	if not multiplayer.server_disconnected.is_connected(_on_server_disconnected):
+		multiplayer.server_disconnected.connect(_on_server_disconnected)
+	if not multiplayer.connection_failed.is_connected(_on_connection_failed):
+		multiplayer.connection_failed.connect(_on_connection_failed)
+	menu_note = "Searching for a match..."
+	_refresh()
+
+func _on_connection_failed() -> void:
+	print("COOP client connection_failed")
+	if from_menu:
+		_menu_failed("No match found - HOST instead, or BACK")
+
+## Menu flow failure: back to FIND MATCH / HOST, fresh session, no quit,
+## no stuck "searching" screen.
+func _menu_failed(note: String) -> void:
+	multiplayer.multiplayer_peer = null
+	session = Session.new(lobby_seconds, prep_seconds)
+	sent_join = false
+	sent_ready = false
+	sent_loaded = false
+	finished = false
+	role = "menu"
+	menu_note = note
+	_refresh()
+	if find_button != null:
+		find_button.grab_focus()
+
+func _leave_to_menu() -> void:
+	multiplayer.multiplayer_peer = null
+	get_tree().change_scene_to_file("res://menu/title.tscn")
+
+func _unhandled_input(event: InputEvent) -> void:
+	if from_menu and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_leave_to_menu()
 
 func _on_peer_disconnected(peer_id: int) -> void:
 	print("COOP host peer_disconnected id=", peer_id, " phase=", session.phase)
@@ -96,6 +165,9 @@ func _on_peer_disconnected(peer_id: int) -> void:
 
 func _on_server_disconnected() -> void:
 	print("COOP client server_disconnected phase=", session.phase)
+	if from_menu:
+		_menu_failed("Host left - FIND MATCH again, HOST, or BACK")
+		return
 	session.host_left()
 	_finish({"ok": true, "role": role, "phase": session.phase,
 		"abort_reason": session.abort_reason, "seats": session.seats})
@@ -145,8 +217,9 @@ func rpc_join(character: String, preset: int) -> void:
 	var reason: String = session.join(peer_id, character, preset)
 	print("COOP host join peer=", peer_id, " char=", character, " preset=", preset, " result=", reason if reason != "" else "ok")
 	_broadcast()
-	if reason == "":
-		# Host readies once a second player is seated (test driver).
+	if reason == "" and not from_menu:
+		# Host readies once a second player is seated (test driver only;
+		# from the phone menu the player presses READY themselves).
 		session.set_ready(1, true)
 		_broadcast()
 
@@ -157,20 +230,64 @@ func rpc_look(character: String, preset: int) -> void:
 	session.set_look(multiplayer.get_remote_sender_id(), character, preset)
 	_broadcast()
 
-func _cycle_look(character_step: int, preset_step: int) -> void:
-	# Wardrobe before Ready (session locks look while Ready).
-	var ci := Presets.CHARACTERS.find(my_character)
-	my_character = Presets.CHARACTERS[posmod(ci + character_step, Presets.CHARACTERS.size())]
-	my_preset = posmod(my_preset + preset_step, 5)
-	var cfg := ConfigFile.new()
-	cfg.set_value("look", "character", my_character)
-	cfg.set_value("look", "preset", my_preset)
-	cfg.save("user://coop_look.cfg")
+func _my_seat() -> Dictionary:
 	if role == "host":
-		session.set_look(1, my_character, my_preset)
+		return session.seat_of(1)
+	if role == "client" and multiplayer.multiplayer_peer != null:
+		return session.seat_of(multiplayer.get_unique_id())
+	return {}
+
+func _cycle_look(character_step: int, preset_step: int) -> void:
+	# Wardrobe before Ready (session locks look while Ready). A rejected
+	# change (Ready lock / character taken) must not move the local look
+	# or the saved file away from the seat the host actually holds.
+	# Character cycling skips characters already seated in this lobby.
+	var seat := _my_seat()
+	if not seat.is_empty() and bool(seat["ready"]):
+		menu_note = "Wardrobe locked while READY - un-Ready to change"
+		_refresh()
+		return
+	var next_character := my_character
+	if character_step != 0:
+		var ci := Presets.CHARACTERS.find(my_character)
+		for step in range(1, Presets.CHARACTERS.size() + 1):
+			var candidate: String = Presets.CHARACTERS[posmod(ci + character_step * step, Presets.CHARACTERS.size())]
+			var taken := false
+			for s in session.seats:
+				if String(s["character"]) == candidate and s != seat:
+					taken = true
+			if not taken:
+				next_character = candidate
+				break
+	var next_preset := posmod(my_preset + preset_step, 5)
+	if role == "host":
+		var reason: String = session.set_look(1, next_character, next_preset)
+		if reason != "":
+			menu_note = "Look locked (%s)" % reason
+			_refresh()
+			return
+	my_character = next_character
+	my_preset = next_preset
+	Presets.save_look(my_character, my_preset)
+	menu_note = ""
+	if role == "host":
+		_broadcast()
+	elif role == "client" and sent_join:
+		rpc_id(1, "rpc_look", my_character, my_preset)
+	_refresh()
+
+func _toggle_ready() -> void:
+	var seat := _my_seat()
+	if seat.is_empty() or session.phase != "lobby":
+		return
+	var next_ready := not bool(seat["ready"])
+	if role == "host":
+		session.set_ready(1, next_ready)
 		_broadcast()
 	elif role == "client":
-		rpc_id(1, "rpc_look", my_character, my_preset)
+		sent_ready = next_ready
+		rpc_id(1, "rpc_ready", next_ready)
+	menu_note = "READY - waiting for the squad" if next_ready else ""
 	_refresh()
 
 @rpc("any_peer", "reliable")
@@ -203,9 +320,15 @@ func _process(delta: float) -> void:
 		if is_instance_valid(avatars[i]) and avatars[i].visible:
 			var ready: bool = i < session.seats.size() and bool(session.seats[i]["ready"])
 			Presets.pose(avatars[i], lobby_time, ready)
-	if finished or role == "capture":
+	if is_instance_valid(preview_avatar) and preview_avatar.visible:
+		Presets.pose(preview_avatar, lobby_time, false)
+	if finished or role == "capture" or role == "menu":
 		return
 	elapsed += delta
+	if from_menu and role == "client" and not sent_join and elapsed > 8.0:
+		elapsed = 0.0
+		_menu_failed("No match found - HOST instead, or BACK")
+		return
 	if elapsed > 25.0 and not from_menu:
 		_finish({"ok": false, "error": "timeout", "phase": session.phase})
 		return
@@ -219,7 +342,7 @@ func _process(delta: float) -> void:
 			sent_loaded = true
 			_load_map_then_loaded()
 	else:
-		if sent_join and not sent_ready and not session.seat_of(multiplayer.get_unique_id()).is_empty():
+		if not from_menu and sent_join and not sent_ready and not session.seat_of(multiplayer.get_unique_id()).is_empty():
 			sent_ready = true
 			rpc_id(1, "rpc_ready", true)
 		if session.phase == "loading" and not sent_loaded:
@@ -243,11 +366,13 @@ func _finish(result: Dictionary) -> void:
 	# keep the lobby + BACK on screen instead of quitting the whole game.
 	if from_menu:
 		finished = true
-		if status_label != null:
-			if bool(result.get("ok", false)):
-				status_label.text = "CO-OP LOBBY (PRUEBA)"
-			else:
-				status_label.text = "MULTIPLAYER UNAVAILABLE - TAP BACK"
+		if session.phase == "prep" or session.phase == "in_match":
+			menu_note = "MATCH STARTING - GOOD LUCK"
+		elif session.phase == "aborted":
+			menu_note = "LOBBY CLOSED (%s) - TAP BACK" % session.abort_reason
+		elif not bool(result.get("ok", false)):
+			menu_note = "MULTIPLAYER UNAVAILABLE - TAP BACK"
+		_refresh()
 		print("COOP MENU RESULT ", JSON.stringify(result))
 		return
 	finished = true
@@ -382,28 +507,68 @@ func _build_room() -> void:
 	seats_label = _label(layer, Vector2(40, 78), 27)
 	timer_label = _label(layer, Vector2(40, 452), 32)
 	look_label = _label(layer, Vector2(40, 500), 30)
+	if from_menu:
+		# FIND MATCH / HOST choice: visible until the player is seated.
+		var choice := HBoxContainer.new()
+		choice.position = Vector2(40, 300)
+		choice.add_theme_constant_override("separation", 16)
+		layer.add_child(choice)
+		find_button = _lobby_button("FIND MATCH", Vector2(300, 72), 30)
+		find_button.pressed.connect(_start_client)
+		choice.add_child(find_button)
+		host_button = _lobby_button("HOST", Vector2(220, 72), 30)
+		host_button.pressed.connect(_start_host)
+		choice.add_child(host_button)
 	# Wardrobe controls: character + 5 presets, before Ready.
 	var row := HBoxContainer.new()
 	row.position = Vector2(40, 548)
 	row.add_theme_constant_override("separation", 12)
 	layer.add_child(row)
 	for spec in [["< HERO", -1, 0], ["HERO >", 1, 0], ["< OUTFIT", 0, -1], ["OUTFIT >", 0, 1]]:
-		var b := Button.new()
-		b.text = spec[0]
-		b.custom_minimum_size = Vector2(168, 58)
-		b.add_theme_font_size_override("font_size", 25)
+		var b := _lobby_button(spec[0], Vector2(168, 58), 25)
 		b.pressed.connect(_cycle_look.bind(spec[1], spec[2]))
 		row.add_child(b)
+		wardrobe_buttons.append(b)
 	if from_menu:
-		var back := Button.new()
-		back.text = "BACK"
-		back.position = Vector2(40, 622)
-		back.custom_minimum_size = Vector2(220, 58)
-		back.add_theme_font_size_override("font_size", 27)
-		back.pressed.connect(func() -> void:
-			multiplayer.multiplayer_peer = null
-			get_tree().change_scene_to_file("res://menu/title.tscn"))
-		layer.add_child(back)
+		back_button = _lobby_button("BACK", Vector2(220, 58), 27)
+		back_button.position = Vector2(40, 622)
+		back_button.pressed.connect(_leave_to_menu)
+		layer.add_child(back_button)
+		ready_button = _lobby_button("READY", Vector2(300, 58), 28)
+		ready_button.position = Vector2(276, 622)
+		ready_button.pressed.connect(_toggle_ready)
+		layer.add_child(ready_button)
+
+func _lobby_button(text: String, min_size: Vector2, points: int) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = min_size
+	b.add_theme_font_size_override("font_size", points)
+	b.add_theme_color_override("font_color", Color.WHITE)
+	b.add_theme_color_override("font_hover_color", Color("#ffcd72"))
+	b.add_theme_color_override("font_focus_color", Color("#ffcd72"))
+	b.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.35))
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.02, 0.04, 0.10, 0.88)
+	normal.border_color = Color("#33507e")
+	normal.set_border_width_all(2)
+	normal.set_corner_radius_all(14)
+	normal.set_content_margin_all(10)
+	b.add_theme_stylebox_override("normal", normal)
+	var focus := normal.duplicate() as StyleBoxFlat
+	focus.bg_color = Color(0.05, 0.16, 0.24, 0.94)
+	focus.border_color = Color("#22d3ee")
+	focus.set_border_width_all(3)
+	b.add_theme_stylebox_override("hover", focus)
+	b.add_theme_stylebox_override("focus", focus)
+	var pressed := focus.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color(0.30, 0.22, 0.05, 0.94)
+	pressed.border_color = Color("#ffcd72")
+	b.add_theme_stylebox_override("pressed", pressed)
+	var disabled := normal.duplicate() as StyleBoxFlat
+	disabled.bg_color = Color(0.02, 0.04, 0.10, 0.45)
+	b.add_theme_stylebox_override("disabled", disabled)
+	return b
 
 func _label(layer: CanvasLayer, pos: Vector2, size: int) -> Label:
 	var l := Label.new()
@@ -415,20 +580,64 @@ func _label(layer: CanvasLayer, pos: Vector2, size: int) -> Label:
 	layer.add_child(l)
 	return l
 
+func _clock(seconds: float) -> String:
+	var total := int(ceil(maxf(0.0, seconds)))
+	return "%d:%02d" % [total / 60, total % 60]
+
 func _refresh() -> void:
 	if status_label == null:
 		return
-	status_label.text = "FIND MATCH  •  CO-OP LOBBY (PRUEBA)"
+	if menu_note != "":
+		status_label.text = menu_note
+	elif session.phase == "loading":
+		status_label.text = "LOADING MAP..."
+	elif session.phase == "prep" or session.phase == "in_match":
+		status_label.text = "MATCH STARTING - GOOD LUCK"
+	elif session.phase == "aborted":
+		status_label.text = "LOBBY CLOSED (%s) - TAP BACK" % session.abort_reason
+	else:
+		status_label.text = "CO-OP LOBBY (PRUEBA)  •  %d/4 players  •  %d ready" % [session.seats.size(), session.ready_count()]
 	if look_label != null:
 		var data: Array = Presets.preset_data(my_character, my_preset)
 		look_label.text = "WARDROBE: %s  •  outfit %d/5 %s" % [Presets.NAMES.get(my_character, my_character), my_preset + 1, data[0]]
+	# Menu-flow controls follow the real state: choice until seated,
+	# READY only while seated in the lobby, wardrobe locked while Ready.
+	var seat := _my_seat()
+	var seated: bool = not seat.is_empty()
+	var i_am_ready: bool = seated and bool(seat["ready"])
+	if find_button != null:
+		find_button.visible = role == "menu"
+		host_button.visible = role == "menu"
+	if ready_button != null:
+		ready_button.visible = seated and session.phase == "lobby"
+		ready_button.text = "READY ✓ (tap to undo)" if i_am_ready else "READY"
+	for b in wardrobe_buttons:
+		b.disabled = i_am_ready or session.phase != "lobby"
+	# Before seating (menu choice) your own avatar previews on pad 1 so
+	# wardrobe changes are visible before FIND MATCH / HOST.
+	var show_preview: bool = from_menu and not seated and session.phase == "lobby"
+	var want_preview_key := "%s/%d" % [my_character, my_preset] if show_preview else ""
+	if want_preview_key != preview_key:
+		preview_key = want_preview_key
+		if is_instance_valid(preview_avatar):
+			preview_avatar.queue_free()
+			preview_avatar = null
+		if want_preview_key != "":
+			preview_avatar = Presets.build_avatar(my_character, my_preset)
+			preview_avatar.position = Vector3(-3.6, 0.10, 0)
+			preview_avatar.set_meta("pose_phase", 0.0)
+			add_child(preview_avatar)
+	if is_instance_valid(preview_avatar):
+		preview_avatar.visible = show_preview
+	var my_peer := 1 if role == "host" else (multiplayer.get_unique_id() if multiplayer.multiplayer_peer != null else -1)
 	var lines: Array[String] = []
 	for i in 4:
 		if i < session.seats.size():
 			var s: Dictionary = session.seats[i]
-			lines.append("Seat %d: %s  preset %d  %s" % [i + 1, s["character"], int(s["preset"]) + 1, "READY" if bool(s["ready"]) else "not ready"])
+			var who := "YOU" if int(s["peer"]) == my_peer else "PLAYER"
+			lines.append("%d  %s  %s  •  outfit %d/5  %s" % [i + 1, who, Presets.NAMES.get(String(s["character"]), String(s["character"])), int(s["preset"]) + 1, "READY ✓" if bool(s["ready"]) else "not ready"])
 		else:
-			lines.append("Seat %d: OPEN" % (i + 1))
+			lines.append("%d  OPEN - waiting..." % (i + 1))
 		var key := ""
 		if i < session.seats.size():
 			key = "%s/%d" % [session.seats[i]["character"], int(session.seats[i]["preset"])]
@@ -447,12 +656,14 @@ func _refresh() -> void:
 		if is_instance_valid(avatars[i]):
 			avatars[i].visible = i < session.seats.size()
 	seats_label.text = "\n".join(lines)
-	if session.phase == "lobby":
-		timer_label.text = "Lobby %ds  •  Wardrobe before Ready" % int(ceil(session.lobby_left))
+	if role == "menu":
+		timer_label.text = "2-4 players  •  all READY starts early"
+	elif session.phase == "lobby":
+		timer_label.text = "Lobby %s  •  Wardrobe before Ready" % _clock(session.lobby_left)
 	elif session.phase == "loading":
-		timer_label.text = "LOADING MAP... %ds" % int(ceil(session.loading_left))
+		timer_label.text = "LOADING MAP... %s" % _clock(session.loading_left)
 	elif session.phase == "prep":
-		timer_label.text = "PREP %ds  •  get ready" % int(ceil(session.prep_left))
+		timer_label.text = "PREP %s  •  get ready" % _clock(session.prep_left)
 	else:
 		timer_label.text = session.phase.to_upper()
 

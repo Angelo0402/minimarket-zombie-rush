@@ -39,9 +39,30 @@ const PRESETS := {
 	],
 }
 const AVATAR_SCALE := 0.78 # Angelo: character pequeno, lobby and match share this.
+const LOOK_PATH := "user://coop_look.cfg" # single persistence source: lobby writes, lobby+match read
 
 static func valid(character: String, preset: int) -> bool:
 	return PRESETS.has(character) and preset >= 0 and preset < PRESETS[character].size()
+
+## Persist the chosen look. Invalid IDs never touch the saved file.
+static func save_look(character: String, preset: int) -> Error:
+	if not valid(character, preset):
+		return ERR_INVALID_PARAMETER
+	var cfg := ConfigFile.new()
+	cfg.set_value("look", "character", character)
+	cfg.set_value("look", "preset", preset)
+	return cfg.save(LOOK_PATH)
+
+## {} when nothing valid is saved (solo default look stays untouched).
+static func load_look() -> Dictionary:
+	var cfg := ConfigFile.new()
+	if cfg.load(LOOK_PATH) != OK:
+		return {}
+	var character := String(cfg.get_value("look", "character", ""))
+	var preset := int(cfg.get_value("look", "preset", -1))
+	if not valid(character, preset):
+		return {}
+	return {"character": character, "preset": preset}
 
 static func preset_data(character: String, preset: int) -> Array:
 	if not valid(character, preset):
