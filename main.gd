@@ -939,11 +939,36 @@ func character(actor: Node3D, zombie: bool, kind: String="walker") -> void:
 	else:
 		rig = rig_script.attach_to(actor, body, head, arms[0], arms[1])
 	preload("res://levels/reference_character_art.gd").apply(self,rig,zombie,kind)
+	if not zombie and actor == player:
+		# Angelo's 5 Blender characters (36 bones): same GLB lobby + match.
+		var angelo_chars = preload("res://characters/angelo/angelo_characters.gd")
+		var angelo_root: Node3D = angelo_chars.spawn(angelo_chars.selected_id())
+		if angelo_root != null:
+			actor.add_child(angelo_root)
+			actor.set_meta("angelo_character", angelo_root)
+			actor.set_meta("angelo_character_id", angelo_root.get_meta("character_id"))
+			_hide_procedural_meshes(actor, angelo_root)
 	# Keep combat/root scale unchanged: this only changes the walker silhouette.
 	if zombie and kind == "walker" and not actor.get_meta("roof_boss", false) and not actor.get_meta(&"night_elite", false):
 		rig.scale = Vector3.ONE * 0.88
 	if zombie and district==1:
 		rig.enable_market_wall_guard(MARKET_WALL_POSE,kind)
+
+func _hide_procedural_meshes(node: Node, keep: Node) -> void:
+	for child in node.get_children():
+		if child == keep:
+			continue
+		if child is MeshInstance3D and not _under_held_item(child):
+			(child as MeshInstance3D).visible = false
+		_hide_procedural_meshes(child, keep)
+
+func _under_held_item(node: Node) -> bool:
+	var n: Node = node
+	while n != null:
+		if n.has_meta("held_item"):
+			return true
+		n = n.get_parent()
+	return false
 
 func collapse_limbs(fallen: Node3D, fall: Tween) -> void:
 	var body:Node3D=fallen.get_node("Body")
@@ -1482,6 +1507,14 @@ func _process(dt: float) -> void:
 			player.set_meta(&"hero_reload_pose_left", maxf(0.0, reload_left - dt))
 	else:
 		walk(player,1.0 if dashing else v.length())
+	if player.has_meta("angelo_character"):
+		var angelo_root: Node = player.get_meta("angelo_character")
+		var spd := (player.position - before_move).length() / maxf(dt, 0.001)
+		preload("res://characters/angelo/angelo_characters.gd").drive(angelo_root, spd,
+			absf(v.x) > absf(v.y) and v.length() > 0.4, dashing,
+			shoot_mouse or shoot_touch >= 0 or gamepad.trigger,
+			float(player.get_meta("hero_reload_pose_left", 0.0)) > 0.0,
+			is_instance_valid(flinch_tween) and flinch_tween.is_running())
 	move_camera(dt)
 	muzzle_sprite.tick(dt)
 	if at_tower_landing():

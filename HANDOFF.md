@@ -636,3 +636,8 @@ Pinned Dot 02e55d5 and Muse d102f9c. Dot owns HUD and visual hierarchy; Muse sys
 - Feedback button now visible top-right on main menu (scope `main_menu`), reusing local save + clipboard + clean GitHub issue form, no token, no text in URL. Panel widened so Review on GitHub is not clipped.
 - Capture QA `tests/multiplayer_feedback_capture.gd` PASS (feedback panel, music, multiplayer lobby open); `tests/menu_music_capture.gd` PASS (Play/Settings/volume/gameplay).
 - APK PRUEBA side-by-side `.prueba`, versionCode 930, 31.49 MB, MD5 `2c1b7e2190dd6f0062e44218100c79e2`, ZIP OK, debug sign v2/v3 verified, INTERNET permission verified in manifest. Phone verdict pending. No main/Dot merge, no publish, no push.
+
+### Angelo 5 characters, 36 bones (Muse, Dec 21)
+- Blender 5.3.1 official (winget, hash verified) on Angelo PC generated tactical/rescue/police/medic/military GLBs from `characters/angelo/tools/build_angelo_characters.py`: one base, 36 bones each (root/pelvis/spine_01/spine_02/chest/neck/head/jaw + arms/fingers + legs), 8 clips idle/walk/run/strafe/dash/shoot/reload/flinch. Codex advice (short): same skeleton/bind pose, in-place locomotion, upper-body shoot/reload, validate 36 bones/clips in Godot.
+- Same GLB in co-op lobby seats and match player (`characters/angelo/angelo_characters.gd`, selection persisted user://wardrobe.cfg [character] id). Procedural hero meshes hidden, held weapons kept.
+- Test `tests/angelo_characters_smoke.gd` PASS: 5/5 spawn, bones=36, 8 anims, drive run. VM Godot 4.3; PC Redot capture pending (PC locked during capture, Dot message pending unlock). Galaxy FPS/phone verdict pending. PRUEBA.

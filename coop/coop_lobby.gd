@@ -17,7 +17,7 @@ var out_path := ""
 var lobby_seconds := 60.0
 var prep_seconds := 60.0
 var session: RefCounted
-var my_character := "hero_a"
+var my_character := preload("res://characters/angelo/angelo_characters.gd").selected_id()
 var my_preset := 1
 var elapsed := 0.0
 var sent_join := false
@@ -247,16 +247,13 @@ func _build_room() -> void:
 	fm.albedo_color = Color(0.16, 0.18, 0.24)
 	floor_mesh.material_override = fm
 	add_child(floor_mesh)
+	# Same Angelo GLB (36 bones) as the match; seat character id picks the model.
+	var angelo_chars = preload("res://characters/angelo/angelo_characters.gd")
 	for i in 4:
-		var body := MeshInstance3D.new()
-		var cap := CapsuleMesh.new()
-		cap.radius = 0.42
-		cap.height = 1.8
-		body.mesh = cap
-		body.position = Vector3(-3.6 + i * 2.4, 0.9, 0)
-		var m := StandardMaterial3D.new()
-		m.albedo_color = COLORS[i]
-		body.material_override = m
+		var body: Node3D = angelo_chars.spawn(angelo_chars.IDS[i % angelo_chars.IDS.size()])
+		if body == null:
+			body = Node3D.new()
+		body.position = Vector3(-3.6 + i * 2.4, 0, 0)
 		add_child(body)
 		avatars.append(body)
 	var layer := CanvasLayer.new()
