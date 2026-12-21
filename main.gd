@@ -572,6 +572,9 @@ func _ready() -> void:
 		add_child(arcade_feedback)
 	elif is_open_world_run():
 		night_hud=NightHUD.attach(self,true)
+		tower_landing=TowerLanding.build(self)
+		tower_lift=TowerLift.new()
+		tower_lift.setup(self)
 	build_audio()
 	fx=CombatEffects.new()
 	fx.game=self
@@ -722,6 +725,14 @@ func rarity_damage()->int:
 
 const MarketBlock=preload("res://levels/market_block_expansion.gd")
 const OpenWorldNorth=preload("res://levels/open_world_north.gd")
+const TowerLanding=preload("res://levels/open_world_tower_landing.gd")
+const TowerLift=preload("res://levels/open_world_tower_lift.gd")
+var tower_lift:Node
+var tower_landing:Node3D
+
+func at_tower_landing()->bool:
+	return is_instance_valid(tower_lift) and bool(tower_lift.upstairs)
+
 const NorthSpawn=preload("res://levels/open_world_north_spawn.gd")
 @export var enable_legacy_day_chapter:=false
 
@@ -1168,6 +1179,15 @@ func reset_controls() -> void:
 	shoot_mouse=false
 
 func _input(e: InputEvent) -> void:
+	if is_instance_valid(tower_lift):
+		if tower_lift.riding:
+			get_viewport().set_input_as_handled()
+			return
+		if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode==KEY_E and tower_lift.request():
+			get_viewport().set_input_as_handled()
+			return
+		if (e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed and tower_lift.in_range() and tower_lift.action.get_global_rect().has_point(e.position):
+			return # Keep existing button as sole input owner.
 	if is_instance_valid(d1_boarded_entry):
 		if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_E and d1_boarded_entry.try_repair():
 			get_viewport().set_input_as_handled()
@@ -1271,7 +1291,7 @@ func _input(e: InputEvent) -> void:
 		return
 	if (e is InputEventMouseButton or e is InputEventScreenTouch) and e.pressed and is_instance_valid(switch_button) and switch_button.visible and switch_button.get_global_rect().has_point(e.position):
 		return
-	if (e is InputEventKey or e is InputEventScreenTouch or e is InputEventMouseButton) and player_dash.press(e,self,movement_world(movement_input())):
+	if not at_tower_landing() and (e is InputEventKey or e is InputEventScreenTouch or e is InputEventMouseButton) and player_dash.press(e,self,movement_world(movement_input())):
 		get_viewport().set_input_as_handled()
 		return
 	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode==KEY_Q:
@@ -1360,6 +1380,9 @@ func move_camera(dt:float=-1.0) -> void:
 	var visible_boom:=boom.length()
 	for wall in map_boxes:
 		visible_boom=obstruction_distance(pivot,ideal,wall,visible_boom)
+	if at_tower_landing():
+		for wall in TowerLanding.VIEW_WALLS:
+			visible_boom=obstruction_distance(pivot,ideal,wall,visible_boom)
 	for car in cars:
 		visible_boom=obstruction_distance(pivot,ideal,car.volume,visible_boom)
 	if dt<=0 or camera_extension<0.0 or visible_boom<camera_extension:
@@ -1389,6 +1412,8 @@ func movement_world(v:Vector2)->Vector3:
 	return Basis(Vector3.UP,yaw)*flat
 
 func _process(dt: float) -> void:
+	if is_instance_valid(tower_lift) and tower_lift.riding:
+		return
 	if chapter_transfer_active:
 		tick_chapter_travel(dt)
 		return
@@ -1459,6 +1484,8 @@ func _process(dt: float) -> void:
 		walk(player,1.0 if dashing else v.length())
 	move_camera(dt)
 	muzzle_sprite.tick(dt)
+	if at_tower_landing():
+		return # Noncombat landing. Do not lose or relocate the street wave.
 	advance_shots(dt)
 	advance_arsenal_burst(dt)
 	var firing:=shoot_mouse or shoot_touch>=0 or gamepad.trigger
@@ -1674,6 +1701,8 @@ func is_in_north_tower(p:Vector3) -> bool:
 	return p.x>8.52 and p.x<15.45 and p.z>79.2 and p.z<88.8
 
 func constrain_move(old: Vector3, target: Vector3) -> Vector3:
+	if at_tower_landing() and old.x>50.0:
+		return TowerLanding.constrain(old,target)
 	var out:=target
 	if is_instance_valid(mystery_box) and not day_chapter_active:
 		out=mystery_box.constrain(old,out)
@@ -1737,6 +1766,8 @@ func constrain_move(old: Vector3, target: Vector3) -> Vector3:
 	return out
 
 func throw_grenade()->void:
+	if at_tower_landing() or (is_instance_valid(tower_lift) and tower_lift.riding):
+		return
 	if grenades<=0 or chapter_transfer_active or intro_playing or changing_map or resetting_run or get_tree().paused or not is_instance_valid(fx):
 		return
 	grenades-=1
@@ -1750,6 +1781,8 @@ func throw_grenade()->void:
 	refresh()
 
 func stream_flamethrower(dt:float)->void:
+	if at_tower_landing() or (is_instance_valid(tower_lift) and tower_lift.riding):
+		return
 	if not is_instance_valid(fx) or int(special_ammo.get("flame",0))<=0:
 		return
 	if is_open_world_run():
@@ -1794,6 +1827,8 @@ func advance_arsenal_burst(dt:float)->void:
 		emit_round("burst_rifle",false)
 
 func fire() -> void:
+	if at_tower_landing() or (is_instance_valid(tower_lift) and tower_lift.riding):
+		return
 	if chapter_transfer_active:
 		return
 	if special_weapon=="flame" or changing_map or intro_playing or resetting_run or get_tree().paused or health<=0 or burst_left>0 or fire_cd>0.0 or not is_instance_valid(camera):

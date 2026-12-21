@@ -1,3 +1,10 @@
+# Open world checkpoint | Two-way tower lift
+
+- The tower's ground-floor lift now goes to a physically walkable second-floor arcade landing, with a short screen transition and a button to return to the same foyer. Proximity check, duplicate-press guard and touch/E activation use the original run. Two cabinet fixtures are decorative. This is not the full Neon Arcade map, active combat upstairs, or the rooftop.
+- Movement and look work on the landing with bounded walls and camera clipping checks. Combat and unfinished street wave progression hold while upstairs or riding; actors and queue remain in place. Firing and grenades are disabled on the landing. No fake reset, kill or payout.
+- Native Title → Play demonstrated out-of-range rejection, one ride at a time, walking on floor 2, actual return, same player/HUD/round, preservation of health, wallet, ammunition, grenades, the active wave actors and queue. Existing tower pursuit, north, HUD, endless and Mercer checks passed. Six Astra 6.2 lanes. No rendered/device evidence or APK.
+- Next: expand the landing to a real Neon Arcade floor with separate floor-aware enemies/cover, maintain return and HUD contracts. Avoid importing the legacy arcade scene's global environment/input/campaign state. Never ship a fake destination.
+
 # Open world checkpoint | First tower lobby
 
 - Started from Muse's verified shared-branch merge d9cd41b. Restored all eight changed blobs exactly and rechecked Mercer Night, default Play endless, north route, camera and Night HUD in Godot 4.8. Preserved the merged Codex visual files; no branch deletion or alternate build.
