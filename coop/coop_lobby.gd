@@ -29,8 +29,10 @@ var sent_join := false
 var sent_ready := false
 var sent_loaded := false
 var finished := false
+var title_label: Label
 var status_label: Label
-var seats_label: Label
+var slot_labels: Array = []
+var slot_state_labels: Array = []
 var timer_label: Label
 var avatars: Array = []
 var avatar_keys: Array = []
@@ -83,7 +85,7 @@ func _ready() -> void:
 			my_character = "hero_b"
 		_start_client()
 	elif role == "menu":
-		menu_note = "Pick FIND MATCH or HOST - wardrobe first if you want"
+		menu_note = "Choose FIND MATCH or HOST"
 		if find_button != null:
 			find_button.grab_focus()
 	else:
@@ -617,43 +619,164 @@ func _build_room() -> void:
 	feedback = Feedback.new()
 	feedback.scope = "coop_lobby"
 	add_child(feedback)
-	status_label = _label(layer, Vector2(40, 20), 42)
-	seats_label = _label(layer, Vector2(40, 78), 27)
-	timer_label = _label(layer, Vector2(40, 452), 32)
-	look_label = _label(layer, Vector2(40, 500), 30)
+	# UI layout (Muse seat, PRUEBA): dark panels keep text off the bright
+	# facade and clear of the 3D MINIMARKET sign. Title+status top-left,
+	# squad slots under it, FIND/HOST centered low, one bottom bar for
+	# BACK / wardrobe / READY. Anchored so wider/narrower screens keep
+	# the same reading order; avatar/preset visuals untouched.
+	var top_panel := _ui_panel(layer)
+	top_panel.anchor_right = 0.335 # clear of the 3D MINIMARKET sign
+	top_panel.offset_left = 24
+	top_panel.offset_top = 16
+	top_panel.offset_bottom = 124
+	var top_box := VBoxContainer.new()
+	top_box.add_theme_constant_override("separation", 2)
+	top_panel.add_child(top_box)
+	title_label = _make_label("CO-OP LOBBY", 36, Color("#ffcd72"))
+	top_box.add_child(title_label)
+	status_label = _make_label("", 25, Color.WHITE)
+	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	top_box.add_child(status_label)
+	# Squad slots top-right under Feedback: clear of the sign, the title
+	# panel, and every avatar pad. 2x2 cards, state word in color.
+	var seats_panel := _ui_panel(layer)
+	seats_panel.anchor_left = 0.635
+	seats_panel.anchor_right = 1.0
+	seats_panel.offset_left = 0
+	seats_panel.offset_right = -24
+	seats_panel.offset_top = 76
+	seats_panel.offset_bottom = 288
+	var seats_box := VBoxContainer.new()
+	seats_box.add_theme_constant_override("separation", 8)
+	seats_panel.add_child(seats_box)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 8)
+	seats_box.add_child(grid)
+	for i in 4:
+		var card := HBoxContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.add_theme_constant_override("separation", 10)
+		grid.add_child(card)
+		var chip := ColorRect.new()
+		chip.color = COLORS[i]
+		chip.custom_minimum_size = Vector2(10, 62)
+		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_child(chip)
+		var texts := VBoxContainer.new()
+		texts.add_theme_constant_override("separation", 0)
+		card.add_child(texts)
+		var slot := _make_label("", 23, Color.WHITE)
+		texts.add_child(slot)
+		slot_labels.append(slot)
+		var state := _make_label("", 22, Color("#9fb4d8"))
+		texts.add_child(state)
+		slot_state_labels.append(state)
+	timer_label = _make_label("", 23, Color("#7df3ff"))
+	seats_box.add_child(timer_label)
 	if from_menu:
-		# FIND MATCH / HOST choice: visible until the player is seated.
+		# FIND MATCH / HOST: equal size, plain subtitle, own accent color.
 		var choice := HBoxContainer.new()
-		choice.position = Vector2(40, 300)
-		choice.add_theme_constant_override("separation", 16)
+		choice.anchor_left = 0.5
+		choice.anchor_right = 0.5
+		choice.anchor_top = 1.0
+		choice.anchor_bottom = 1.0
+		choice.offset_left = -356
+		choice.offset_right = 356
+		choice.offset_top = -256
+		choice.offset_bottom = -156
+		choice.add_theme_constant_override("separation", 32)
 		layer.add_child(choice)
-		find_button = _lobby_button("FIND MATCH", Vector2(300, 72), 30)
+		find_button = _lobby_button("FIND MATCH\nJoin an open lobby", Vector2(340, 100), 29, Color("#22d3ee"))
 		find_button.pressed.connect(_start_client)
 		choice.add_child(find_button)
-		host_button = _lobby_button("HOST", Vector2(220, 72), 30)
+		host_button = _lobby_button("HOST\nCreate your lobby", Vector2(340, 100), 29, Color("#ff8c42"))
 		host_button.pressed.connect(_start_host)
 		choice.add_child(host_button)
-	# Wardrobe controls: character + 5 presets, before Ready.
+		find_button.focus_neighbor_right = host_button.get_path()
+		host_button.focus_neighbor_left = find_button.get_path()
+	# Bottom bar backing (controls sit on top of it).
+	var bottom_panel := _ui_panel(layer)
+	bottom_panel.anchor_right = 1.0
+	bottom_panel.anchor_top = 1.0
+	bottom_panel.anchor_bottom = 1.0
+	bottom_panel.offset_left = 24
+	bottom_panel.offset_right = -24
+	bottom_panel.offset_top = -116
+	bottom_panel.offset_bottom = -16
+	var wardrobe_x := 232.0 if from_menu else 40.0
+	look_label = _make_label("", 24, Color("#fafff1"))
+	look_label.anchor_top = 1.0
+	look_label.anchor_bottom = 1.0
+	look_label.offset_left = wardrobe_x
+	look_label.offset_top = -108
+	look_label.offset_bottom = -76
+	layer.add_child(look_label)
 	var row := HBoxContainer.new()
-	row.position = Vector2(40, 548)
-	row.add_theme_constant_override("separation", 12)
+	row.anchor_top = 1.0
+	row.anchor_bottom = 1.0
+	row.offset_left = wardrobe_x
+	row.offset_top = -72
+	row.offset_bottom = -20
+	row.add_theme_constant_override("separation", 10)
 	layer.add_child(row)
 	for spec in [["< HERO", -1, 0], ["HERO >", 1, 0], ["< OUTFIT", 0, -1], ["OUTFIT >", 0, 1]]:
-		var b := _lobby_button(spec[0], Vector2(168, 58), 25)
+		var b := _lobby_button(spec[0], Vector2(150, 52), 24)
 		b.pressed.connect(_cycle_look.bind(spec[1], spec[2]))
 		row.add_child(b)
 		wardrobe_buttons.append(b)
 	if from_menu:
-		back_button = _lobby_button("BACK", Vector2(220, 58), 27)
-		back_button.position = Vector2(40, 622)
+		back_button = _lobby_button("BACK", Vector2(180, 64), 27)
+		back_button.anchor_top = 1.0
+		back_button.anchor_bottom = 1.0
+		back_button.offset_left = 40
+		back_button.offset_right = 220
+		back_button.offset_top = -92
+		back_button.offset_bottom = -28
 		back_button.pressed.connect(_leave_to_menu)
 		layer.add_child(back_button)
-		ready_button = _lobby_button("READY", Vector2(300, 58), 28)
-		ready_button.position = Vector2(276, 622)
+		ready_button = _lobby_button("READY", Vector2(284, 72), 32, Color("#7fe07a"), Color(0.08, 0.32, 0.12, 0.96))
+		ready_button.toggle_mode = true
+		ready_button.anchor_left = 1.0
+		ready_button.anchor_right = 1.0
+		ready_button.anchor_top = 1.0
+		ready_button.anchor_bottom = 1.0
+		ready_button.offset_left = -324
+		ready_button.offset_right = -40
+		ready_button.offset_top = -100
+		ready_button.offset_bottom = -28
 		ready_button.pressed.connect(_toggle_ready)
 		layer.add_child(ready_button)
+		find_button.focus_neighbor_bottom = wardrobe_buttons[0].get_path()
+		host_button.focus_neighbor_bottom = ready_button.get_path()
+		back_button.focus_neighbor_right = wardrobe_buttons[0].get_path()
+		ready_button.focus_neighbor_left = wardrobe_buttons[3].get_path()
 
-func _lobby_button(text: String, min_size: Vector2, points: int) -> Button:
+func _ui_panel(layer: CanvasLayer) -> PanelContainer:
+	var panel := PanelContainer.new()
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.02, 0.04, 0.10, 0.86)
+	style.border_color = Color(0.20, 0.45, 0.62, 0.9)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(16)
+	style.set_content_margin_all(16)
+	panel.add_theme_stylebox_override("panel", style)
+	layer.add_child(panel)
+	return panel
+
+func _make_label(text: String, points: int, tint: Color) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.add_theme_font_size_override("font_size", points)
+	l.add_theme_color_override("font_color", tint)
+	l.add_theme_color_override("font_outline_color", Color("#0a0f1e"))
+	l.add_theme_constant_override("outline_size", 6)
+	return l
+
+func _lobby_button(text: String, min_size: Vector2, points: int, accent := Color("#33507e"), pressed_bg := Color(0.30, 0.22, 0.05, 0.94)) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.custom_minimum_size = min_size
@@ -664,8 +787,8 @@ func _lobby_button(text: String, min_size: Vector2, points: int) -> Button:
 	b.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.35))
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = Color(0.02, 0.04, 0.10, 0.88)
-	normal.border_color = Color("#33507e")
-	normal.set_border_width_all(2)
+	normal.border_color = accent
+	normal.set_border_width_all(3 if accent != Color("#33507e") else 2)
 	normal.set_corner_radius_all(14)
 	normal.set_content_margin_all(10)
 	b.add_theme_stylebox_override("normal", normal)
@@ -676,23 +799,13 @@ func _lobby_button(text: String, min_size: Vector2, points: int) -> Button:
 	b.add_theme_stylebox_override("hover", focus)
 	b.add_theme_stylebox_override("focus", focus)
 	var pressed := focus.duplicate() as StyleBoxFlat
-	pressed.bg_color = Color(0.30, 0.22, 0.05, 0.94)
+	pressed.bg_color = pressed_bg
 	pressed.border_color = Color("#ffcd72")
 	b.add_theme_stylebox_override("pressed", pressed)
 	var disabled := normal.duplicate() as StyleBoxFlat
 	disabled.bg_color = Color(0.02, 0.04, 0.10, 0.45)
 	b.add_theme_stylebox_override("disabled", disabled)
 	return b
-
-func _label(layer: CanvasLayer, pos: Vector2, size: int) -> Label:
-	var l := Label.new()
-	l.position = pos
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_shadow_color", Color.BLACK)
-	l.add_theme_constant_override("shadow_offset_x", 2)
-	l.add_theme_constant_override("shadow_offset_y", 2)
-	layer.add_child(l)
-	return l
 
 func _clock(seconds: float) -> String:
 	var total := int(ceil(maxf(0.0, seconds)))
@@ -722,7 +835,7 @@ func _refresh() -> void:
 	elif session.phase == "aborted":
 		status_label.text = "LOBBY CLOSED (%s) - TAP BACK" % session.abort_reason
 	else:
-		status_label.text = "CO-OP LOBBY (PRUEBA)  •  %d/4 players  •  %d ready" % [session.seats.size(), session.ready_count()]
+		status_label.text = "%d/4 players  •  %d ready" % [session.seats.size(), session.ready_count()]
 	if look_label != null:
 		var data: Array = Presets.preset_data(my_character, my_preset)
 		look_label.text = "WARDROBE: %s  •  outfit %d/5 %s" % [Presets.NAMES.get(my_character, my_character), my_preset + 1, data[0]]
@@ -736,7 +849,9 @@ func _refresh() -> void:
 		host_button.visible = role == "menu"
 	if ready_button != null:
 		ready_button.visible = seated and session.phase == "lobby"
-		ready_button.text = "READY ✓ (tap to undo)" if i_am_ready else "READY"
+		ready_button.set_pressed_no_signal(i_am_ready)
+		ready_button.text = "READY ✓" if i_am_ready else "READY"
+		ready_button.tooltip_text = "Tap to undo" if i_am_ready else "Tap when you are ready"
 	for b in wardrobe_buttons:
 		b.disabled = i_am_ready or session.phase != "lobby"
 	# Before seating (menu choice) your own avatar previews on pad 1 so
@@ -756,14 +871,19 @@ func _refresh() -> void:
 	if is_instance_valid(preview_avatar):
 		preview_avatar.visible = show_preview
 	var my_peer := 1 if role == "host" else (multiplayer.get_unique_id() if multiplayer.multiplayer_peer != null else -1)
-	var lines: Array[String] = []
 	for i in 4:
-		if i < session.seats.size():
-			var s: Dictionary = session.seats[i]
-			var who := "YOU" if int(s["peer"]) == my_peer else "PLAYER"
-			lines.append("%d  %s  %s  •  outfit %d/5  %s" % [i + 1, who, Presets.NAMES.get(String(s["character"]), String(s["character"])), int(s["preset"]) + 1, "READY ✓" if bool(s["ready"]) else "not ready"])
-		else:
-			lines.append("%d  OPEN - waiting..." % (i + 1))
+		if i < slot_labels.size():
+			if i < session.seats.size():
+				var s: Dictionary = session.seats[i]
+				var who := "YOU" if int(s["peer"]) == my_peer else "PLAYER"
+				slot_labels[i].text = "%d  %s · %s" % [i + 1, who, Presets.NAMES.get(String(s["character"]), String(s["character"]))]
+				var is_ready := bool(s["ready"])
+				slot_state_labels[i].text = "READY ✓" if is_ready else "NOT READY"
+				slot_state_labels[i].add_theme_color_override("font_color", Color("#7fe07a") if is_ready else Color("#ffcd72"))
+			else:
+				slot_labels[i].text = "%d  OPEN SLOT" % (i + 1)
+				slot_state_labels[i].text = "WAITING"
+				slot_state_labels[i].add_theme_color_override("font_color", Color("#9fb4d8"))
 		var key := ""
 		if i < session.seats.size():
 			key = "%s/%d" % [session.seats[i]["character"], int(session.seats[i]["preset"])]
@@ -781,11 +901,10 @@ func _refresh() -> void:
 				avatars[i] = av
 		if is_instance_valid(avatars[i]):
 			avatars[i].visible = i < session.seats.size()
-	seats_label.text = "\n".join(lines)
 	if role == "menu":
 		timer_label.text = "2-4 players  •  all READY starts early"
 	elif session.phase == "lobby":
-		timer_label.text = "Lobby %s  •  Wardrobe before Ready" % _clock(session.lobby_left)
+		timer_label.text = "Lobby %s  •  all READY starts early" % _clock(session.lobby_left)
 	elif session.phase == "loading":
 		timer_label.text = "LOADING MAP... %s" % _clock(session.loading_left)
 	elif session.phase == "prep":

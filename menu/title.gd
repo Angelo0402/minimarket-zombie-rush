@@ -82,6 +82,14 @@ func _ready()->void:
 	status_label.add_theme_color_override("font_outline_color",Color.BLACK)
 	status_label.add_theme_constant_override("outline_size",6)
 	status_label.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	var status_style:=StyleBoxFlat.new()
+	status_style.bg_color=Color(0.02,0.04,0.10,0.86)
+	status_style.border_color=Color("#33507e")
+	status_style.set_border_width_all(2)
+	status_style.set_corner_radius_all(12)
+	status_style.set_content_margin_all(10)
+	status_label.add_theme_stylebox_override("normal",status_style)
+	status_label.visible=false
 	status_label.anchor_left=0.36
 	status_label.anchor_right=0.98
 	status_label.anchor_top=0.905
@@ -164,6 +172,7 @@ func set_busy(value:bool)->void:
 func set_status(text:String)->void:
 	if is_instance_valid(status_label):
 		status_label.text=text
+		status_label.visible=text!=""
 
 func open_settings()->void:
 	if busy:

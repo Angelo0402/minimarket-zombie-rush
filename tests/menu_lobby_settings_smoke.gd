@@ -60,6 +60,7 @@ func run() -> void:
 	title.settings_button.pressed.emit()
 	await process_frame
 	check("settings_open", title.settings_wrap.visible and not title.play.visible and not title.feedback.visible)
+	check("settings_categories", title.settings.section_headers == ["CONTROLS", "AUDIO", "DISPLAY", "DEFAULTS"])
 	var panel = title.settings
 	panel.sound_slider.value = 0.5
 	await process_frame
@@ -86,6 +87,9 @@ func run() -> void:
 	if lobby != null:
 		await process_frame
 		check("choice_visible", lobby.role == "menu" and lobby.find_button.visible and lobby.host_button.visible)
+		check("choice_explained", lobby.find_button.text.contains("Join an open lobby") and lobby.host_button.text.contains("Create your lobby"))
+		check("choice_equal_size", lobby.find_button.size == lobby.host_button.size and lobby.find_button.size.y >= 90)
+		check("title_clear_of_choice", not lobby.title_label.get_global_rect().intersects(lobby.find_button.get_global_rect()) and not lobby.status_label.get_global_rect().intersects(lobby.host_button.get_global_rect()))
 		check("ready_hidden_unseated", not lobby.ready_button.visible)
 		check("preview_avatar", is_instance_valid(lobby.preview_avatar))
 		var preset_before: int = lobby.my_preset
@@ -96,11 +100,14 @@ func run() -> void:
 		await process_frame
 		check("host_seated", lobby.role == "host" and lobby.session.seats.size() == 1 and not lobby.find_button.visible)
 		check("ready_visible_seated", lobby.ready_button.visible)
-		check("seat_line_you", lobby.seats_label.text.contains("YOU"))
+		check("seat_line_you", lobby.slot_labels[0].text.contains("YOU"))
+		check("slot_state_not_ready", lobby.slot_state_labels[0].text == "NOT READY" and lobby.slot_state_labels[1].text == "WAITING")
+		check("lobby_title_status", lobby.title_label.text == "CO-OP LOBBY" and lobby.status_label.text.contains("Hosting"))
 		check("timer_clock", lobby.timer_label.text.contains("1:00") or lobby.timer_label.text.contains("0:59"))
 		lobby.ready_button.pressed.emit()
 		await process_frame
 		check("ready_on_locks_wardrobe", bool(lobby.session.seats[0]["ready"]) and lobby.wardrobe_buttons[0].disabled)
+		check("slot_state_ready", lobby.slot_state_labels[0].text == "READY ✓" and lobby.ready_button.button_pressed)
 		lobby.ready_button.pressed.emit()
 		await process_frame
 		check("ready_off_unlocks", not bool(lobby.session.seats[0]["ready"]) and not lobby.wardrobe_buttons[0].disabled)
