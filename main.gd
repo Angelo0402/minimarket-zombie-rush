@@ -379,23 +379,14 @@ func zombie_voice(actor: Node3D, event: String, delay:=0.0) -> void:
 
 
 func mat(c: Color, rough:=0.68, glow:=0.0, metal:=0.0) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color=c
-	m.roughness=rough
-	m.metallic=metal
-	if glow>0.0:
-		m.emission_enabled=true
-		m.emission=c
-		m.emission_energy_multiplier=glow
-	return m
+	# Shared/cached: identical params reuse one material (never mutate it).
+	return preload("res://shared_model_resources.gd").material(c,rough,glow,metal)
 
 func box(parent: Node3D, pos: Vector3, dim: Vector3, material: Material) -> MeshInstance3D:
 	if parent==self and dim.y>=0.12:
 		map_boxes.append(AABB(pos-dim*0.5,dim))
 	var b := MeshInstance3D.new()
-	var geom := BoxMesh.new()
-	geom.size=dim
-	b.mesh=geom
+	b.mesh=preload("res://shared_model_resources.gd").box_mesh(dim)
 	b.material_override=material
 	b.position=pos
 	parent.add_child(b)

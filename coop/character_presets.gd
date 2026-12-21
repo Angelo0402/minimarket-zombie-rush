@@ -73,18 +73,8 @@ static var _mat_cache: Dictionary = {}
 static var _mesh_cache: Dictionary = {}
 
 static func _mat(hex: String, glow := 0.0) -> StandardMaterial3D:
-	var key := hex + "/" + str(glow)
-	if _mat_cache.has(key):
-		return _mat_cache[key]
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(hex)
-	m.roughness = 0.72
-	if glow > 0.0:
-		m.emission_enabled = true
-		m.emission = Color(hex)
-		m.emission_energy_multiplier = glow
-	_mat_cache[key] = m
-	return m
+	# Shared/cached across avatar builds (never mutate the result).
+	return preload("res://shared_model_resources.gd").material(Color(hex), 0.72, glow)
 
 ## Night modelos arte PRUEBA: shared unit sphere/capsule/tapered cylinder,
 ## scaled per part. Same joint names/preset colors/scale as before.
