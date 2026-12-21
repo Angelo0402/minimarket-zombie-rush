@@ -70,20 +70,12 @@ static func preset_data(character: String, preset: int) -> Array:
 	return PRESETS[character][preset]
 
 static func _mat(hex: String, glow := 0.0) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(hex)
-	m.roughness = 0.72
-	if glow > 0.0:
-		m.emission_enabled = true
-		m.emission = Color(hex)
-		m.emission_energy_multiplier = glow
-	return m
+	# Shared/cached across avatar builds (never mutate the result).
+	return preload("res://shared_model_resources.gd").material(Color(hex), 0.72, glow)
 
 static func _box(parent: Node3D, pos: Vector3, size: Vector3, hex: String, glow := 0.0) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	mi.mesh = mesh
+	mi.mesh = preload("res://shared_model_resources.gd").box_mesh(size)
 	mi.position = pos
 	mi.material_override = _mat(hex, glow)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
