@@ -104,6 +104,7 @@ var camera: Camera3D
 var enemy: Node3D
 var coin: Node3D
 var light_flash: OmniLight3D
+const HeroDashPose = preload("res://levels/hero_dash_pose.gd")
 const HeroReloadPose = preload("res://levels/hero_reload_pose.gd")
 const HERO_RELOAD_POSE_SECONDS := 0.32
 const HeroHandgunRecoil = preload("res://levels/hero_handgun_recoil.gd")
@@ -310,34 +311,56 @@ func flinch(attacker:Vector3,amount:int)->void:
 	var strength:=clampf(0.35+float(amount)*0.02,0.4,0.85)
 	if is_instance_valid(flinch_tween):
 		flinch_tween.kill()
-	# immediate snap so first rendered frame already recoils
-	body.rotation=Vector3(-local.z*0.38*strength,0,local.x*0.30*strength)
-	body.position=Vector3(local.x*0.11,0.04,local.z*0.11)*strength
-	var head:Node3D=body.get_node_or_null("Head")
-	var arm_l:Node3D=body.get_node_or_null("ArmL")
-	var arm_r:Node3D=body.get_node_or_null("ArmR")
-	if head: head.rotation=Vector3.ZERO
+	if not player.has_meta(&"organic_hero_active"):
+		# immediate snap so first rendered frame already recoils
+		body.rotation=Vector3(-local.z*0.38*strength,0,local.x*0.30*strength)
+		body.position=Vector3(local.x*0.11,0.04,local.z*0.11)*strength
+		var head:Node3D=body.get_node_or_null("Head")
+		var arm_l:Node3D=body.get_node_or_null("ArmL")
+		var arm_r:Node3D=body.get_node_or_null("ArmR")
+		if head: head.rotation=Vector3.ZERO
+		flinch_tween=create_tween().bind_node(body).set_parallel()
+		# lean back away from hit + twist, arms throw up, head snaps
+		flinch_tween.tween_property(body,"rotation:x",-local.z*0.55*strength,0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		flinch_tween.tween_property(body,"rotation:z",local.x*0.45*strength,0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		flinch_tween.tween_property(body,"position",Vector3(local.x*0.16,0.05,local.z*0.16)*strength,0.09)
+		if head:
+			flinch_tween.tween_property(head,"rotation:x",-local.z*0.5*strength,0.09)
+			flinch_tween.tween_property(head,"rotation:z",local.x*0.4*strength,0.09)
+		if arm_l:
+			flinch_tween.tween_property(arm_l,"rotation:x",-0.9*strength,0.09)
+		if arm_r:
+			flinch_tween.tween_property(arm_r,"rotation:x",-0.7*strength,0.09)
+		flinch_tween.chain().set_parallel()
+		flinch_tween.tween_property(body,"rotation",Vector3.ZERO,0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		flinch_tween.tween_property(body,"position",Vector3.ZERO,0.32)
+		if head:
+			flinch_tween.tween_property(head,"rotation",Vector3.ZERO,0.32)
+		if arm_l:
+			flinch_tween.tween_property(arm_l,"rotation:x",0.0,0.32)
+		if arm_r:
+			flinch_tween.tween_property(arm_r,"rotation:x",0.0,0.32)
+		return
+	# A torso-only layer leaves arms free for recoil/reload, even on repeated hits.
+	if not body.has_meta(&"flinch_rest_rotation"):
+		body.set_meta(&"flinch_rest_rotation", body.rotation)
+		body.set_meta(&"flinch_rest_position", body.position)
+	var rest_rot:Vector3=body.get_meta(&"flinch_rest_rotation")
+	var rest_pos:Vector3=body.get_meta(&"flinch_rest_position")
+	# Positive pitch tilts the upper body toward +Z; negative roll leans toward +X.
+	var lean:=Vector3(local.z*0.48,local.x*0.14,-local.x*0.42)*strength
+	var shift:=Vector3(local.x*0.16,0.04,local.z*0.16)*strength
+	body.rotation=rest_rot+lean*0.62
+	body.position=rest_pos+shift*0.66
 	flinch_tween=create_tween().bind_node(body).set_parallel()
-	# lean back away from hit + twist, arms throw up, head snaps
-	flinch_tween.tween_property(body,"rotation:x",-local.z*0.55*strength,0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	flinch_tween.tween_property(body,"rotation:z",local.x*0.45*strength,0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	flinch_tween.tween_property(body,"position",Vector3(local.x*0.16,0.05,local.z*0.16)*strength,0.09)
-	if head:
-		flinch_tween.tween_property(head,"rotation:x",-local.z*0.5*strength,0.09)
-		flinch_tween.tween_property(head,"rotation:z",local.x*0.4*strength,0.09)
-	if arm_l:
-		flinch_tween.tween_property(arm_l,"rotation:x",-0.9*strength,0.09)
-	if arm_r:
-		flinch_tween.tween_property(arm_r,"rotation:x",-0.7*strength,0.09)
+	flinch_tween.tween_property(body,"rotation",rest_rot+lean,0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	flinch_tween.tween_property(body,"position",rest_pos+shift,0.09)
 	flinch_tween.chain().set_parallel()
-	flinch_tween.tween_property(body,"rotation",Vector3.ZERO,0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	flinch_tween.tween_property(body,"position",Vector3.ZERO,0.32)
-	if head:
-		flinch_tween.tween_property(head,"rotation",Vector3.ZERO,0.32)
-	if arm_l:
-		flinch_tween.tween_property(arm_l,"rotation:x",0.0,0.32)
-	if arm_r:
-		flinch_tween.tween_property(arm_r,"rotation:x",0.0,0.32)
+	flinch_tween.tween_property(body,"rotation",rest_rot,0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	flinch_tween.tween_property(body,"position",rest_pos,0.32)
+	flinch_tween.chain().tween_callback(func():
+		body.remove_meta(&"flinch_rest_rotation")
+		body.remove_meta(&"flinch_rest_position"))
 
 func update_hero_breath() -> void:
 	if health>0 and health<=25:
@@ -1349,6 +1372,7 @@ func _process(dt: float) -> void:
 	refresh()
 	if player.has_meta(&"organic_hero_active"):
 		step_hero_gait(Vector3.ZERO if dashing else player.position - before_move, dt)
+		HeroDashPose.step(player, dashing, dt)
 		HeroHandgunRecoil.step(player, dt)
 		var reload_left := float(player.get_meta(&"hero_reload_pose_left", 0.0))
 		HeroReloadPose.step(player, 1.0 - reload_left / HERO_RELOAD_POSE_SECONDS if reload_left > 0.0 else -1.0)

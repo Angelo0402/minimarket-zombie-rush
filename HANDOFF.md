@@ -1,3 +1,9 @@
+# v930 animation 5/5 | Directional hit and dash recovery
+
+- The organic solo D1 hero leans away from accepted hits and resumes the prior torso posture over about 0.41 s, without taking over the arm angles used by firing and reload. Other rigs retain their old hit reaction. During a real dash both legs take a distinct pose and blend back without changing root motion, camera rules or collision.
+- Native Godot Title → Play → D1 verified front and side hits (4 total HP off in test), no flinch from a zero-damage event, steady root, 2.160 m dash with 0.520 rad peak joint motion and zero residual drift. Directional gait and A3/A4 smoke passed; the older standalone dash test references the removed camera mode and is not counted as a pass.
+- Six Astra 6.2 assignments: hit pose, dash pose, integration test, combat regression, dash QA, and review. No renderer capture, Galaxy test or APK. Next block: paid Mystery Box flow.
+
 # v930 animation 4/5 | Support-hand reload pose
 
 - The outdoor solo D1 hero's left arm now reaches inward and settles when the empty standard handgun actually refills. The 0.32-second visual follows existing automatic refill; blocked inputs do not start the pose, quick reload retains its existing immediate shot, and the next accepted shot interrupts the pose. No change to ammo, fire timing, or cooldown.
