@@ -119,60 +119,71 @@ static func decorate_zombie(g:Node3D,rig:Skeleton3D,kind:String)->void:
 	var key:="roof_boss" if boss else kind
 	var head:Node3D=rig.get_node("Visual_Head")
 	var spine:Node3D=rig.get_node("Visual_Spine")
-	for mesh in head.get_children():
-		# Replacement crown, runner band and old eyes only. Keep skin, mouth and stains.
-		if mesh is MeshInstance3D and mesh.mesh is BoxMesh:
-			var width:float=mesh.mesh.size.x
-			if absf(width-0.59)<0.002 or absf(width-0.61)<0.002 or absf(width-0.115)<0.002:
-				mesh.hide()
-	var face:Array=[]
-	var jaw:="#9ab34e" if runner else "#95a749" if brute else "#a7b75e"
-	block(face,0,0.10,0.251,0.57,0.45,0.051,jaw)
-	block(face,-0.268,0.095,-0.003,0.08,0.165,0.14,"#758e40")
-	block(face,0.268,0.095,-0.003,0.08,0.18,0.13,"#9bb350")
-	block(face,-0.134,0.178,0.285,0.168,0.139,0.038,"#2a3020")
-	block(face,0.136,0.185,0.286,0.165,0.128,0.037,"#2a3020")
-	block(face,-0.14,0.257,0.286,0.19,0.051,0.057,"#526338")
-	block(face,0.137,0.264,0.286,0.174,0.051,0.057,"#617241")
-	block(face,0.006,0.107,0.3,0.095,0.092,0.066,"#c2c971")
-	block(face,-0.205,0.067,0.287,0.094,0.064,0.028,"#718a44")
-	block(face,0.207,0.078,0.289,0.098,0.073,0.032,"#859645")
-	block(face,0.01,-0.013,0.291,0.244,0.106,0.039,"#302330")
-	block(face,-0.06,0.017,0.316,0.052,0.046,0.031,"#e7d9a6")
-	block(face,0.037,0.015,0.316,0.049,0.041,0.031,"#c9c395")
-	block(face,-0.01,-0.05,0.314,0.059,0.034,0.022,"#afa177")
-	block(face,0.142,-0.016,0.297,0.084,0.043,0.036,"#853b48")
-	block(face,0.167,-0.047,0.291,0.047,0.062,0.029,"#9b484c")
-	block(face,-0.225,0.1,0.298,0.047,0.031,0.033,"#a18e5f")
-	block(face,-0.195,0.129,0.3,0.049,0.028,0.03,"#b29369")
-	if runner:
-		# Purple snapback; pale strip and broad brim read at thumbnail size.
-		block(face,0,0.346,-0.015,0.58,0.135,0.50,"#44365a")
-		block(face,-0.019,0.408,-0.029,0.495,0.079,0.411,"#68507e")
-		block(face,0,0.298,0.018,0.59,0.071,0.541,"#8e65ad")
-		block(face,0.019,0.298,0.307,0.414,0.061,0.227,"#553869")
-		block(face,-0.127,0.454,-0.013,0.19,0.026,0.22,"#8b6aa3")
-		block(face,-0.02,0.31,0.296,0.135,0.047,0.027,"#c8a9d7")
-	elif brute and not boss:
-		# Warehouse cap: gray segmented shell, orange panel. Boss uses its authored yellow hardhat.
-		block(face,0,0.35,0,0.62,0.153,0.547,"#35454b")
-		block(face,0.008,0.429,-0.022,0.505,0.08,0.444,"#5e6d67")
-		block(face,0.0,0.301,0.186,0.64,0.079,0.475,"#304048")
-		block(face,0.0,0.319,0.411,0.532,0.039,0.043,"#efa34a")
-		block(face,-0.141,0.426,0.205,0.185,0.105,0.062,"#b57556")
-	elif not boss:
-		# Square wind-swept chestnut tuft and chunky jagged sideburns.
-		block(face,0,0.351,-0.015,0.6,0.155,0.516,"#4a302c")
-		block(face,-0.109,0.43,0.023,0.30,0.086,0.425,"#73503b")
-		block(face,-0.177,0.482,0.093,0.183,0.055,0.273,"#936746")
-		block(face,0.151,0.405,-0.042,0.198,0.095,0.413,"#664432")
-		block(face,-0.20,0.324,0.267,0.18,0.126,0.092,"#7f533c")
-		block(face,-0.266,0.248,0.239,0.086,0.098,0.125,"#6d4634")
-		block(face,0.244,0.28,0.233,0.108,0.098,0.091,"#5b3b33")
-		block(face,-0.275,0.315,-0.111,0.069,0.12,0.22,"#5a4036")
-	voxel(head,key+"/head",face)
-	var eye:="#f4f87c" if runner else "#ffe277"
-	detail(g,head,eye,[[Vector3(-0.137,0.181,0.318),Vector3(0.11,0.090,0.026)],[Vector3(0.137,0.189,0.318),Vector3(0.11,0.082,0.026)]],0.66)
+	if kind == "walker" and not boss and not actor.get_meta(&"night_elite", false):
+		# Keep the animated joint; replace only its visible primitive payload.
+		for child in head.get_children():
+			if child is GeometryInstance3D:
+				child.hide()
+		var skull := MeshInstance3D.new()
+		skull.name = "WalkerHead"
+		skull.mesh = preload("res://art/enemies/walker_head_mesh.gd").build()
+		skull.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		head.add_child(skull)
+	else:
+		for mesh in head.get_children():
+			# Replacement crown, runner band and old eyes only. Keep skin, mouth and stains.
+			if mesh is MeshInstance3D and mesh.mesh is BoxMesh:
+				var width:float=mesh.mesh.size.x
+				if absf(width-0.59)<0.002 or absf(width-0.61)<0.002 or absf(width-0.115)<0.002:
+					mesh.hide()
+		var face:Array=[]
+		var jaw:="#9ab34e" if runner else "#95a749" if brute else "#a7b75e"
+		block(face,0,0.10,0.251,0.57,0.45,0.051,jaw)
+		block(face,-0.268,0.095,-0.003,0.08,0.165,0.14,"#758e40")
+		block(face,0.268,0.095,-0.003,0.08,0.18,0.13,"#9bb350")
+		block(face,-0.134,0.178,0.285,0.168,0.139,0.038,"#2a3020")
+		block(face,0.136,0.185,0.286,0.165,0.128,0.037,"#2a3020")
+		block(face,-0.14,0.257,0.286,0.19,0.051,0.057,"#526338")
+		block(face,0.137,0.264,0.286,0.174,0.051,0.057,"#617241")
+		block(face,0.006,0.107,0.3,0.095,0.092,0.066,"#c2c971")
+		block(face,-0.205,0.067,0.287,0.094,0.064,0.028,"#718a44")
+		block(face,0.207,0.078,0.289,0.098,0.073,0.032,"#859645")
+		block(face,0.01,-0.013,0.291,0.244,0.106,0.039,"#302330")
+		block(face,-0.06,0.017,0.316,0.052,0.046,0.031,"#e7d9a6")
+		block(face,0.037,0.015,0.316,0.049,0.041,0.031,"#c9c395")
+		block(face,-0.01,-0.05,0.314,0.059,0.034,0.022,"#afa177")
+		block(face,0.142,-0.016,0.297,0.084,0.043,0.036,"#853b48")
+		block(face,0.167,-0.047,0.291,0.047,0.062,0.029,"#9b484c")
+		block(face,-0.225,0.1,0.298,0.047,0.031,0.033,"#a18e5f")
+		block(face,-0.195,0.129,0.3,0.049,0.028,0.03,"#b29369")
+		if runner:
+			# Purple snapback; pale strip and broad brim read at thumbnail size.
+			block(face,0,0.346,-0.015,0.58,0.135,0.50,"#44365a")
+			block(face,-0.019,0.408,-0.029,0.495,0.079,0.411,"#68507e")
+			block(face,0,0.298,0.018,0.59,0.071,0.541,"#8e65ad")
+			block(face,0.019,0.298,0.307,0.414,0.061,0.227,"#553869")
+			block(face,-0.127,0.454,-0.013,0.19,0.026,0.22,"#8b6aa3")
+			block(face,-0.02,0.31,0.296,0.135,0.047,0.027,"#c8a9d7")
+		elif brute and not boss:
+			# Warehouse cap: gray segmented shell, orange panel. Boss uses its authored yellow hardhat.
+			block(face,0,0.35,0,0.62,0.153,0.547,"#35454b")
+			block(face,0.008,0.429,-0.022,0.505,0.08,0.444,"#5e6d67")
+			block(face,0.0,0.301,0.186,0.64,0.079,0.475,"#304048")
+			block(face,0.0,0.319,0.411,0.532,0.039,0.043,"#efa34a")
+			block(face,-0.141,0.426,0.205,0.185,0.105,0.062,"#b57556")
+		elif not boss:
+			# Square wind-swept chestnut tuft and chunky jagged sideburns.
+			block(face,0,0.351,-0.015,0.6,0.155,0.516,"#4a302c")
+			block(face,-0.109,0.43,0.023,0.30,0.086,0.425,"#73503b")
+			block(face,-0.177,0.482,0.093,0.183,0.055,0.273,"#936746")
+			block(face,0.151,0.405,-0.042,0.198,0.095,0.413,"#664432")
+			block(face,-0.20,0.324,0.267,0.18,0.126,0.092,"#7f533c")
+			block(face,-0.266,0.248,0.239,0.086,0.098,0.125,"#6d4634")
+			block(face,0.244,0.28,0.233,0.108,0.098,0.091,"#5b3b33")
+			block(face,-0.275,0.315,-0.111,0.069,0.12,0.22,"#5a4036")
+		voxel(head,key+"/head",face)
+		var eye:="#f4f87c" if runner else "#ffe277"
+		detail(g,head,eye,[[Vector3(-0.137,0.181,0.318),Vector3(0.11,0.090,0.026)],[Vector3(0.137,0.189,0.318),Vector3(0.11,0.082,0.026)]],0.66)
 	var torso:Array=[]
 	var top:="#6e487b" if runner else "#625450" if boss else "#915d4c" if brute else "#c8bea1"
 	var shadow:="#412d50" if runner else "#3d4447" if brute else "#9a907d"

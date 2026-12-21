@@ -1,3 +1,10 @@
+# v930 visual integration | D1 walker head
+
+- The ordinary walker has a new original, rounded mesh with a tapered jaw, brow, nose, eyes and teeth in place of the box head. It is attached directly to the existing head joint, retaining the 0.88 visual rig scale and the original gameplay root. No camera, AI, spawn rules, damage, lobby or HUD edits. Special enemies retain their former appearance.
+- **Tested in Godot 4.8 headless, from the actual title into D1:** a live wave-one walker uses the new head (local bounds 0.574 × 0.619 × 0.541 m), with valid triangle indices and normals, and the wall-pose guard includes those bounds. The established scale/aim, boarded window, ground emergence and reinforcement visibility checks still pass. Window repair and the next round also pass. Some existing smoke runs report cleanup warnings at exit.
+- **Not yet visually or device verified:** no rendered gameplay GIF or Galaxy FPS measurement from this round. No APK.
+- Six Astra 6.2 assignments: mesh, rig mount, native test, entry regressions, wall/aim review, capture capability. Next: improve shoulders and forearms on the normal walker, preserving the rig and attack timing.
+
 # Dot ↔ Muse | v0.55 | PRUEBA
 
 **2026-12-17 (ET)** · Dot candidate on `dot/chapter-lighting`. Previous verified GitHub head: `c80c2eb982db4234f99d26f6c90a7c25a472a50b` (documentation-only continuation of the v0.52 runtime). Identify the checked-out candidate with `git log -1 --format='%H %s'`. Source seal SHA-256: `afcd3590bdd43acba287139999467c82857c11bf9e1bcbfaeaf4222c4b77149b`.
