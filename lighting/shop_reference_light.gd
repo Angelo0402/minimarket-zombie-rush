@@ -15,13 +15,13 @@ static func apply(g: Node3D) -> void:
 			if absf(p.x + 4.65) < 0.01 and absf(p.y - 1.5) < 0.01:
 				# Cooler bank: saturated cyan spill (photo right side).
 				obj.light_color = Color("#2fd8ff")
-				obj.light_energy = 2.05
+				obj.light_energy = 2.35
 				obj.omni_range = 5.4
 				obj.omni_attenuation = 1.15
 			elif absf(p.x - 2.3) < 0.01 and absf(p.y - 3.14) < 0.01:
 				# Shelf-side ceiling run: warm orange (photo left side).
 				obj.light_color = Color("#ff8f3d")
-				obj.light_energy = 1.95
+				obj.light_energy = 2.25
 				obj.omni_range = 7.2
 				obj.omni_attenuation = 1.10
 			elif absf(p.x - 3.05) < 0.01 and absf(p.y - 2.50) < 0.01:
@@ -32,7 +32,7 @@ static func apply(g: Node3D) -> void:
 				obj.light_energy = 1.05
 			elif absf(p.x + 1.55) < 0.01 and absf(p.y - 3.10) < 0.01:
 				obj.light_color = Color("#cfeeff") # fluorescent cyan-white
-				obj.light_energy = 1.55
+				obj.light_energy = 1.05
 	if g.has_node("ReferenceMarketArt/VM_cyan"):
 		var strips: MultiMeshInstance3D = g.get_node("ReferenceMarketArt/VM_cyan")
 		strips.material_override = g.mat(Color("#54e0ff"), .65, 1.55)
@@ -45,9 +45,9 @@ static func apply(g: Node3D) -> void:
 	_grade_fluorescent_tubes(g)
 	# Split broad fills under the fluorescent rows, dimmer than before so
 	# the cyan/orange pools keep contrast. No shadow maps.
-	var cyan_fill: OmniLight3D = g.lamp(Vector3(-1.6, 3.47, 5.25), Color("#bfe9ff"), 0.85, 6.2)
+	var cyan_fill: OmniLight3D = g.lamp(Vector3(-1.6, 3.47, 5.25), Color("#bfe9ff"), 0.42, 6.2)
 	cyan_fill.omni_attenuation = 1.15
-	var warm_fill: OmniLight3D = g.lamp(Vector3(1.6, 3.47, 0.05), Color("#ffb877"), 1.15, 6.2)
+	var warm_fill: OmniLight3D = g.lamp(Vector3(1.6, 3.47, 0.05), Color("#ffb877"), 0.72, 6.2)
 	warm_fill.omni_attenuation = 1.15
 	_interior_open_neon(g)
 
@@ -92,10 +92,10 @@ static func _interior_open_neon(g: Node3D) -> void:
 	plate.material_override = plate_mat
 	sign.add_child(plate)
 	var red := Color("#ff2a2a")
-	WetLook._neon(sign, Vector3(0, 0.225, 0.03), Vector3(1.22, 0.032, 0.032), red, 2.6, ticker)
-	WetLook._neon(sign, Vector3(0, -0.225, 0.03), Vector3(1.22, 0.032, 0.032), red, 2.6, ticker)
+	WetLook._neon(sign, Vector3(0, 0.225, 0.03), Vector3(1.22, 0.032, 0.032), red, 3.3, ticker)
+	WetLook._neon(sign, Vector3(0, -0.225, 0.03), Vector3(1.22, 0.032, 0.032), red, 3.3, ticker)
 	for x in [-0.61, 0.61]:
-		WetLook._neon(sign, Vector3(x, 0, 0.03), Vector3(0.032, 0.45, 0.032), red, 2.6, ticker)
+		WetLook._neon(sign, Vector3(x, 0, 0.03), Vector3(0.032, 0.45, 0.032), red, 3.3, ticker)
 	var label := Label3D.new()
 	label.name = "OpenLabel"
 	label.text = "OPEN"
@@ -112,7 +112,7 @@ static func _interior_open_neon(g: Node3D) -> void:
 	glow.name = "InteriorOpenGlow"
 	glow.position = OPEN_AT + Vector3(0, 0, -0.45)
 	glow.light_color = Color("#ff3524")
-	glow.light_energy = 1.15
+	glow.light_energy = 1.40
 	glow.omni_range = 3.4
 	glow.omni_attenuation = 1.25
 	glow.shadow_enabled = false

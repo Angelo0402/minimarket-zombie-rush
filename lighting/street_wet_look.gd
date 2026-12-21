@@ -41,19 +41,21 @@ static func apply(level: Node3D, world: WorldEnvironment) -> void:
 	sky.process_mode = Sky.PROCESS_MODE_QUALITY
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = sky
-	# Visual2-luz photo grade: darker blue ambient so cyan/orange pools read,
+	# Humano2-luz: ambient was still washing the frame blue (#5f7fb8 @ 0.46
+	# overrode shop grade, applied after build_room) - desaturate + darken so
+	# cyan door/coolers vs orange shelves vs red OPEN carry contrast, hero dark.
 	# ACES + contrast/saturation on the 3D image only (HUD canvas untouched).
-	environment.ambient_light_color = Color("#5f7fb8")
-	environment.ambient_light_energy = 0.46
+	environment.ambient_light_color = Color("#36445c")
+	environment.ambient_light_energy = 0.30
 	environment.fog_enabled = true
-	environment.fog_light_color = Color("#1b2a44")
-	environment.fog_density = 0.016
+	environment.fog_light_color = Color("#0e1726")
+	environment.fog_density = 0.011
 	environment.fog_sky_affect = 0.0
 	environment.tonemap_mode = Environment.TONE_MAPPER_ACES
 	environment.adjustment_enabled = true
 	environment.adjustment_brightness = 1.0
-	environment.adjustment_contrast = 1.14
-	environment.adjustment_saturation = 1.18
+	environment.adjustment_contrast = 1.16
+	environment.adjustment_saturation = 1.22
 
 	_lamp(look, Vector3(-10.5, 2.3, 10.38), Color("#ffc376"), 4.2, 7.8, 0.90)
 	# Existing doorway cyan, boosted so rain light spills onto the wet tile
