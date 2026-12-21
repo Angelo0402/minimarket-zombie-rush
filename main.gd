@@ -134,8 +134,10 @@ var invert_look_y:=false
 var camera_extension:=-1.0
 const CAMERA_CLEARANCE:=0.24
 const CAMERA_RESTORE_SPEED:=8.0
-const SHOULDER_BOOM:=Vector3(1.61,1.86,3.04)
-const SHOULDER_LOOK_DOWN:=1.36
+# Photo framing (visual2 PRUEBA): low shoulder near hero head height, a
+# touch farther back so the hero stays left and not giant, center aim free.
+const SHOULDER_BOOM:=Vector3(1.72,1.62,3.22)
+const SHOULDER_LOOK_DOWN:=1.02
 const SHOULDER_REFERENCE_ASPECT:=16.0/9.0
 const SHOULDER_HIDE_NEAR:=1.02
 const SHOULDER_SHOW_AFTER:=1.22
@@ -479,7 +481,16 @@ func _ready() -> void:
 				chapter_night_nodes.append(n)
 	player=Node3D.new()
 	add_child(player)
-	player.position=Vector3(0,0,16.1)
+	if district==1 and wave_mode:
+		# Match spawn inside the minimarket (lobby/title -> main.tscn):
+		# aisle-clear, facing the doorway so door/window entries and the
+		# rifle on the floor are in frame; hero left, aim through the door.
+		# x offsets the shoulder boom so the center ray crosses x=0.
+		# Street/exit route stays real through the doorway.
+		player.position=Vector3(2.10,0,5.60)
+		yaw=PI
+	else:
+		player.position=Vector3(0,0,16.1)
 	player.scale=Vector3.ONE*preload("res://coop/character_presets.gd").AVATAR_SCALE # Angelo: character pequeno, same as lobby
 	character(player,false)
 	if district==1 and wave_mode:
