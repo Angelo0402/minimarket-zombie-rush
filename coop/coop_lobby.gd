@@ -11,6 +11,8 @@ const Feedback := preload("res://coop/feedback_button.gd")
 const Presets := preload("res://coop/character_presets.gd")
 var feedback: CanvasLayer
 const PORT := 24567
+const MAP_SCENE := "res://coop/coop_map.tscn"
+const MATCH_SCENE := "res://main.tscn" # real district match (red HUD in main)
 const COLORS := [Color(0.95, 0.45, 0.35), Color(0.35, 0.75, 0.95), Color(0.55, 0.9, 0.45), Color(0.95, 0.8, 0.3)]
 
 var role := "capture"
@@ -44,6 +46,9 @@ var wardrobe_buttons: Array = []
 var menu_note := "" # player-facing lobby status override (menu flow)
 var preview_avatar: Node3D
 var preview_key := ""
+var match_packed: PackedScene # main.tscn, threaded-loaded during loading gate
+var match_started := false
+var last_tick_msec := 0
 
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -142,6 +147,9 @@ func _menu_failed(note: String) -> void:
 	sent_join = false
 	sent_ready = false
 	sent_loaded = false
+	map_loading = false
+	match_packed = null
+	match_started = false
 	finished = false
 	role = "menu"
 	menu_note = note
@@ -150,7 +158,10 @@ func _menu_failed(note: String) -> void:
 		find_button.grab_focus()
 
 func _leave_to_menu() -> void:
+	if match_started:
+		return # match entry already committed; no yank back to menu
 	multiplayer.multiplayer_peer = null
+	get_tree().remove_meta("coop_match")
 	get_tree().change_scene_to_file("res://menu/title.tscn")
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -172,8 +183,9 @@ func _on_server_disconnected() -> void:
 	_finish({"ok": true, "role": role, "phase": session.phase,
 		"abort_reason": session.abort_reason, "seats": session.seats})
 
-## Loaded only when the real map scene is threaded-loaded, instantiated
-## and has rendered physics frames (coop_map.map_ready). No timer guess.
+## Loaded only when the staging map is instantiated + rendered AND the
+## real match (main.tscn) is threaded-loaded, so prep can change scene
+## with no second load hitch. No timer guess.
 func _load_map_then_loaded() -> void:
 	if map_loading:
 		return
@@ -183,26 +195,99 @@ func _load_map_then_loaded() -> void:
 		print("COOP ", role, " dropping during loading (test)")
 		_finish({"ok": true, "role": role, "dropped": true, "phase": session.phase})
 		return
-	var err := ResourceLoader.load_threaded_request("res://coop/coop_map.tscn")
+	var err := ResourceLoader.load_threaded_request(MAP_SCENE)
 	if err != OK:
-		_finish({"ok": false, "error": "load_threaded_request %d" % err})
+		_load_failed("load_threaded_request %d" % err)
 		return
-	while ResourceLoader.load_threaded_get_status("res://coop/coop_map.tscn") == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+	while ResourceLoader.load_threaded_get_status(MAP_SCENE) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		await get_tree().process_frame
-	var packed: PackedScene = ResourceLoader.load_threaded_get("res://coop/coop_map.tscn")
+	var packed: PackedScene = ResourceLoader.load_threaded_get(MAP_SCENE)
 	if packed == null:
-		_finish({"ok": false, "error": "map packed null"})
+		_load_failed("map packed null")
 		return
 	var map: Node = packed.instantiate()
 	add_child(map)
 	await map.map_ready
+	err = ResourceLoader.load_threaded_request(MATCH_SCENE)
+	if err != OK:
+		_load_failed("match load_threaded_request %d" % err)
+		return
+	while ResourceLoader.load_threaded_get_status(MATCH_SCENE) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		await get_tree().process_frame
+	match_packed = ResourceLoader.load_threaded_get(MATCH_SCENE)
+	if match_packed == null:
+		_load_failed("match packed null")
+		return
+	if session.phase != "loading":
+		return # aborted while loading; never mark loaded into a dead session
 	map_ready_seen = true
-	print("COOP ", role, " map_ready -> Loaded")
+	print("COOP ", role, " map_ready + match loaded -> Loaded")
 	if role == "host":
 		session.mark_loaded(1)
 		_broadcast()
 	else:
 		rpc_id(1, "rpc_loaded")
+
+func _load_failed(error: String) -> void:
+	print("COOP ", role, " load failed: ", error)
+	if from_menu:
+		_menu_failed("Could not load the match - FIND MATCH, HOST, or BACK")
+	else:
+		_finish({"ok": false, "error": error})
+
+## All Ready (or lobby timeout) -> loading -> prep: enter the REAL match
+## automatically. The seat look is re-saved so main.gd wears exactly the
+## host-validated character/preset, the snapshot rides in tree meta
+## "coop_match", and multiplayer_peer is deliberately NOT nulled: the
+## host stays host (and clients stay connected) across the scene change.
+## Prep countdown / gameplay sync inside main is the next seat's work;
+## this only guarantees entry with look + connection intact.
+func _start_match() -> void:
+	if match_started or not from_menu:
+		return
+	if session.phase != "prep" and session.phase != "in_match":
+		return
+	match_started = true
+	finished = true # stop lobby timers/input; scene change is deferred
+	if back_button != null:
+		back_button.disabled = true
+	var seat := _my_seat()
+	var character := String(seat.get("character", my_character))
+	var preset := int(seat.get("preset", my_preset))
+	Presets.save_look(character, preset)
+	get_tree().remove_meta("run_checkpoint")
+	get_tree().remove_meta("play_intro")
+	get_tree().set_meta("coop_match", {
+		"role": role,
+		"is_host": role == "host",
+		"character": character,
+		"preset": preset,
+		"start_reason": session.start_reason,
+		"seats": session.seats.duplicate(true),
+	})
+	menu_note = "MATCH STARTING - GOOD LUCK"
+	_refresh()
+	print("COOP ", role, " prep -> ", MATCH_SCENE, " look=", character, "/", preset,
+		" seats=", session.seats.size())
+	if role == "host":
+		# Let the prep snapshot RPC flush to clients before this node
+		# (the RPC target) is freed by the scene change.
+		await get_tree().create_timer(0.25).timeout
+		if multiplayer.multiplayer_peer == null:
+			return
+	var err := OK
+	if match_packed != null:
+		err = get_tree().change_scene_to_packed(match_packed)
+	else:
+		err = get_tree().change_scene_to_file(MATCH_SCENE)
+	if err != OK:
+		match_started = false
+		finished = false
+		if back_button != null:
+			back_button.disabled = false
+		menu_note = "Could not start the match - tap BACK"
+		_refresh()
+		push_error("Co-op match failed to start: %d" % err)
 
 func _on_connected() -> void:
 	print("COOP client connected id=", multiplayer.get_unique_id())
@@ -315,6 +400,14 @@ func _broadcast() -> void:
 		rpc("sync_state", session.snapshot())
 
 func _process(delta: float) -> void:
+	# Session clocks are wall-clock rules (60s lobby/prep, 30s loading):
+	# feed real elapsed, not simulated delta, or a slow/threaded load
+	# (or headless fixed-fps spin) burns the loading timeout early.
+	var now_msec := Time.get_ticks_msec()
+	var real_delta := delta
+	if last_tick_msec > 0:
+		real_delta = clampf(float(now_msec - last_tick_msec) / 1000.0, 0.0, 0.5)
+	last_tick_msec = now_msec
 	lobby_time += delta
 	for i in avatars.size():
 		if is_instance_valid(avatars[i]) and avatars[i].visible:
@@ -324,7 +417,7 @@ func _process(delta: float) -> void:
 		Presets.pose(preview_avatar, lobby_time, false)
 	if finished or role == "capture" or role == "menu":
 		return
-	elapsed += delta
+	elapsed += real_delta
 	if from_menu and role == "client" and not sent_join and elapsed > 8.0:
 		elapsed = 0.0
 		_menu_failed("No match found - HOST instead, or BACK")
@@ -334,7 +427,7 @@ func _process(delta: float) -> void:
 		return
 	if role == "host":
 		var before: String = session.phase
-		session.tick(delta)
+		session.tick(real_delta)
 		if session.phase != before:
 			print("COOP host phase ", before, " -> ", session.phase, " reason=", session.start_reason)
 			_broadcast()
@@ -352,6 +445,9 @@ func _process(delta: float) -> void:
 		_finish({"ok": true, "role": role, "phase": session.phase,
 			"abort_reason": session.abort_reason, "seats": session.seats,
 			"map_ready": map_ready_seen})
+	if from_menu and (session.phase == "prep" or session.phase == "in_match"):
+		_start_match()
+		return
 	if session.phase == "prep":
 		_finish({"ok": true, "role": role, "phase": session.phase,
 			"map_ready": map_ready_seen,
