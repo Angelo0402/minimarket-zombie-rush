@@ -52,6 +52,7 @@ func run() -> void:
 		var bone := model.skin.get_bind_bone(i)
 		check((target.get_bone_global_rest(bone)*model.skin.get_bind_pose(i)).is_equal_approx(Transform3D.IDENTITY),"Nonidentity rest skin")
 	var moved := 0
+	var colored_vertices := 0
 	var vertices := 0
 	check(shell.mesh.get_surface_count()==model.mesh.get_surface_count(),"Lost surfaces")
 	for i in model.mesh.get_surface_count():
@@ -59,6 +60,12 @@ func run() -> void:
 		var b := model.mesh.surface_get_arrays(i)
 		check(a[Mesh.ARRAY_WEIGHTS]==b[Mesh.ARRAY_WEIGHTS] and a[Mesh.ARRAY_BONES]==b[Mesh.ARRAY_BONES],"Weights or bone ids changed")
 		check(a[Mesh.ARRAY_VERTEX].size()==b[Mesh.ARRAY_VERTEX].size(),"Topology count changed")
+		check(a[Mesh.ARRAY_INDEX]==b[Mesh.ARRAY_INDEX] and a[Mesh.ARRAY_TEX_UV]==b[Mesh.ARRAY_TEX_UV],"Indices or UVs changed")
+		check(a[Mesh.ARRAY_COLOR]==b[Mesh.ARRAY_COLOR],"Vertex colors changed")
+		check(shell.mesh.surface_get_name(i)==model.mesh.surface_get_name(i),"Surface name changed")
+		check(shell.get_active_material(i)==model.get_active_material(i),"Active material changed")
+		if a[Mesh.ARRAY_COLOR] is PackedColorArray:
+			colored_vertices+=a[Mesh.ARRAY_COLOR].size()
 		for j in b[Mesh.ARRAY_VERTEX].size():
 			var p: Vector3 = b[Mesh.ARRAY_VERTEX][j]
 			var n: Vector3 = b[Mesh.ARRAY_NORMAL][j]
@@ -67,6 +74,7 @@ func run() -> void:
 				moved+=1
 			vertices+=1
 	check(moved>0,"T skin not rebaked")
-	print("T_BIND_SMOKE pass=",not failed," vertices=",vertices," rebaked=",moved," binds=", model.skin.get_bind_count())
+	check(colored_vertices>0,"Missing source cloth vertex colors")
+	print("T_BIND_SMOKE pass=",not failed," vertices=",vertices," rebaked=",moved," binds=", model.skin.get_bind_count()," colored=",colored_vertices)
 	target.free()
 	quit(1 if failed else 0)

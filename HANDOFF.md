@@ -1,3 +1,10 @@
+# Visual R08 | Verify live joint chains and T-rest preservation
+
+- Verified that the default solo D1 hero attaches pelvis → spine → neck → head; shoulder → elbow → wrist/hand; and hip → knee → ankle/foot on each side. Added a native regression for all 16 parent links and the handgun's fixed attachment relative to the right hand through moving, shooting and refilling. These bounds check transforms and attachment consistency, not visual hand contact.
+- Strengthened the authoring T-rest test to ensure rebaking retains indices, UVs, materials, and all 833 garment vertex colors, including R07's orange tab. No runtime model, rig, or gameplay edits: the elbow is already near the sleeve's blended bend, despite the short legacy driver offset. A rest-pose or shoulder rebase needs rendered inspection first.
+- Independent native articulation, recoil, reload, hit/dash, and wardrobe regressions passed. Six Astra 6.2 assignments covered rig structure, bind parity, gameplay, compatibility, numerical pivot audit and live rig test. No rendered gameplay capture, Galaxy benchmark, or two-phone verification. Next: Visual R09 fabric, seams and wear within the existing material budget.
+- Run `tests/v930_hero_rig_chain_smoke.gd` and `tests/v930_hero_t_bind_smoke.gd` using Godot `--headless --fixed-fps 60` and isolated profiles. Fixed tick is not an FPS measurement.
+
 # Visual R07 | Hood and trim on the existing protagonist
 
 - Added a folded charcoal hood over the upper back and one muted orange woven tab. The hood follows the spine/neck skin, and the tab uses the existing cloth surface's vertex colors, with no emissive pass, lights or new material surface. The live mesh is 3,009 vertices (+238), still six surfaces and 16 weighted bones.
