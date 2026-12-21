@@ -1,3 +1,9 @@
+# v930 visual integration | D1 walker torso
+
+- The normal walker has an original rounded 3D torso with worn cloth, irregular hem and collar. It replaces the visible block on the same spine joint, without changing the head, arms, collision, aim, or camera; special enemies and lobby art are untouched.
+- Godot 4.8 headless, actual Title → D1: live torso mesh, covered wall bounds, no duplicate visible old torso, 0.88 scale, prior head/arms and gait, window/ground entries and spawn visibility verified. Staged contact QA 18/18: one 12 HP hit in open space, none through a solid barrier.
+- Six Astra 6.2 assignments: mesh, mount, native geometry QA, entry/gait QA, contact QA and visual scope review. No rendered capture, Galaxy measurement or APK.
+
 # v930 visual integration | D1 walker gait
 
 - The ordinary walker now advances the walk cycle by actual ground travel. The right step is shorter and delayed; the legs settle when the actor stops. No foot-lock IK. Attack, recoil and entry poses keep their existing timings. This is scoped to ordinary D1 wave walkers.

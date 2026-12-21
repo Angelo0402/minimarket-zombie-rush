@@ -219,7 +219,17 @@ static func decorate_zombie(g:Node3D,rig:Skeleton3D,kind:String)->void:
 		block(torso,-0.195,0.941,0.198,0.115,0.076,0.036,"#8a584f")
 		block(torso,-0.164,0.898,0.197,0.071,0.074,0.031,"#9a6655")
 		block(torso,0.216,0.705,0.193,0.082,0.104,0.032,"#768a43")
-	voxel(spine,key+"/spine",torso)
+	if ordinary_walker:
+		for child in spine.get_children():
+			if child is MeshInstance3D and child.mesh is BoxMesh and child.mesh.size.is_equal_approx(Vector3(0.61,0.57,0.34)):
+				child.hide()
+		var shirt := MeshInstance3D.new()
+		shirt.name = "WalkerTorso"
+		shirt.mesh = preload("res://art/enemies/walker_torso_mesh.gd").build()
+		shirt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		spine.add_child(shirt)
+	else:
+		voxel(spine,key+"/spine",torso)
 	for side in ["L","R"]:
 		var arm:Node3D=rig.get_node("Visual_Arm_"+side)
 		var leg:Node3D=rig.get_node("Visual_Leg_"+side)
