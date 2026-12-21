@@ -1,5 +1,5 @@
 extends Node3D
-## Presentation only. Uses the existing seven-bone rig and leaves held items,
+## Presentation only. Night modelos arte PRUEBA: authored parts render as rounded ellipsoids. Uses the existing seven-bone rig and leaves held items,
 ## the controller, health, physics and save data untouched.
 
 const FIT=preload("res://levels/reference_character_art.gd")
@@ -90,7 +90,7 @@ func configure(target:Node3D,threshold:float)->void:
 	v(a,0.304,0.373,0.134,0.012,0.063,0.146,DARK_CAMO)
 	v(a,-0.132,0.357,-0.280,0.123,0.083,0.015,OLIVE)
 	v(a,0.091,0.353,-0.280,0.189,0.078,0.016,DARK_CAMO)
-	FIT.voxel(h,"shop_costume_cap",a)
+	FIT.rounded_blocks(h,"shop_costume_cap",a,"PlayerRounded_")
 
 	var top:=group(spine,"CharcoalPullover")
 	a=[]
@@ -113,7 +113,7 @@ func configure(target:Node3D,threshold:float)->void:
 	v(a,0.109,0.824,-0.239,0.026,0.070,0.014,SEAM)
 	v(a,-0.064,1.095,-0.193,0.019,0.148,0.024,"#4a4a45")
 	v(a,0.064,1.088,-0.193,0.019,0.169,0.024,"#4a4a45")
-	FIT.voxel(top,"shop_costume_pullover",a)
+	FIT.rounded_blocks(top,"shop_costume_pullover",a,"PlayerRounded_")
 
 	for side in ["L","R"]:
 		var sleeve:=group(rig.get_node("Visual_Arm_"+side),"HoodieSleeve")
@@ -122,7 +122,7 @@ func configure(target:Node3D,threshold:float)->void:
 		v(a,0,-0.016,-0.090,0.214,0.240,0.193,BODY)
 		v(a,0,-0.020,-0.151,0.213,0.241,0.075,SHADOW)
 		v(a,0,-0.025,-0.220,0.179,0.179,0.123,"#efaf7f")
-		FIT.voxel(sleeve,"shop_costume_sleeve",a)
+		FIT.rounded_blocks(sleeve,"shop_costume_sleeve",a,"PlayerRounded_")
 		var leg:=group(rig.get_node("Visual_Leg_"+side),"DarkWorkPants")
 		a=[]
 		v(a,0,-0.235,-0.008,0.274,0.481,0.321,"#232321")
@@ -130,7 +130,7 @@ func configure(target:Node3D,threshold:float)->void:
 		v(a,0,-0.462,-0.033,0.283,0.048,0.341,"#181b1c")
 		v(a,0,-0.516,-0.057,0.286,0.134,0.377,"#1b1c1a")
 		v(a,0,-0.575,-0.062,0.289,0.041,0.383,"#3c3a34")
-		FIT.voxel(leg,"shop_costume_work_pants",a)
+		FIT.rounded_blocks(leg,"shop_costume_work_pants",a,"PlayerRounded_")
 
 	glasses=group(head,"TryOnSunglasses",true)
 	a=[]
@@ -140,7 +140,7 @@ func configure(target:Node3D,threshold:float)->void:
 		v(a,side*0.136,0.195,-0.326,0.133,0.015,0.012,"#738999")
 		v(a,side*0.275,0.179,-0.164,0.036,0.049,0.255,"#17171b")
 	v(a,0,0.179,-0.310,0.126,0.035,0.033,"#121316")
-	FIT.voxel(glasses,"shop_costume_sunglasses",a)
+	FIT.rounded_blocks(glasses,"shop_costume_sunglasses",a,"PlayerRounded_")
 
 func _process(_dt:float)->void:
 	refresh_visuals()

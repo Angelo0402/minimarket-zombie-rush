@@ -1,5 +1,5 @@
 extends Node3D
-## Cosmetic D1 outer-road costume. Existing drivers, weapon mounts and gameplay remain authoritative.
+## Cosmetic D1 outer-road costume. Night modelos arte PRUEBA: rounded ellipsoids, no square slabs. Existing drivers, weapon mounts and gameplay remain authoritative.
 const FIT=preload("res://levels/reference_character_art.gd")
 const FIRST_Z:=64.0
 const LAST_Z:=194.0
@@ -34,10 +34,9 @@ func part(mount:Node3D,label:String,hide_base:=true)->Node3D:
 		for n in mount.get_children():
 			if not n is GeometryInstance3D or not n.visible or n.has_meta("held_item"):
 				continue
-			# Keep eyes, skin and lips; replace the original hair block and highlights only.
+			# Keep rounded skin/eyes/hair base; replace hair detail batches only.
 			if mount.name=="Visual_Head" and not n is MultiMeshInstance3D:
-				if not n is MeshInstance3D or not n.mesh is BoxMesh or not is_equal_approx(n.mesh.size.y,0.19):
-					continue
+				continue
 			classic.append(n)
 	var node:=Node3D.new()
 	node.name=label
@@ -97,8 +96,8 @@ func create_web_cap(root:Node3D)->void:
 func cosmetic_box(parent:Node3D,key:String,color:Color)->MeshInstance3D:
 	var node:=MeshInstance3D.new()
 	node.name=key
-	var m:=BoxMesh.new()
-	m.size=Vector3.ONE
+	var m:=SphereMesh.new()
+	m.radius=0.5; m.height=1.0; m.radial_segments=16; m.rings=8
 	node.mesh=m
 	var material:=StandardMaterial3D.new()
 	material.albedo_color=color
@@ -124,7 +123,7 @@ func configure(g:Node3D,target:Node3D)->void:
 	v(a,0.255,-0.017,0.261,0.035,0.019,0.012,"#bc3b48")
 	v(a,0.242,-0.046,0.259,0.065,0.016,0.010,"#b93441")
 	v(a,0.245,-0.031,0.263,0.056,0.007,0.009,"#72282b")
-	FIT.voxel(cap,"day_cap_and_neck_ink",a)
+	FIT.rounded_blocks(cap,"day_cap_and_neck_ink",a,"PlayerRounded_")
 	var hoodie:=part(spine,"DayBlackHoodie")
 	a=[]
 	v(a,0,0.906,0.015,0.697,0.576,0.429,COAT)
@@ -140,7 +139,7 @@ func configure(g:Node3D,target:Node3D)->void:
 		v(a,side*0.154,1.126,0.369,0.058,0.126,0.032,SEAM)
 		v(a,side*0.319,0.888,0.239,0.016,0.253,0.020,SEAM)
 	v(a,0,0.727,-0.214,0.330,0.131,0.050,YOKE)
-	FIT.voxel(hoodie,"day_black_hooded_pullover",a)
+	FIT.rounded_blocks(hoodie,"day_black_hooded_pullover",a,"PlayerRounded_")
 	left_mount=rig.get_node("Visual_Arm_L")
 	right_mount=rig.get_node("Visual_Arm_R")
 	for side in ["L","R"]:
@@ -152,14 +151,14 @@ func configure(g:Node3D,target:Node3D)->void:
 		v(a,0,-0.011,-0.081,0.214,0.215,0.121,COAT)
 		v(a,0,-0.020,-0.143,0.218,0.217,0.059,SHADOW)
 		v(a,0,-0.025,-0.220,0.179,0.179,0.123,SKIN)
-		FIT.voxel(sleeve,"day_pullover_sleeve",a)
+		FIT.rounded_blocks(sleeve,"day_pullover_sleeve",a,"PlayerRounded_")
 		var leg:=part(rig.get_node("Visual_Leg_"+side),"DayPants")
 		a=[]
 		v(a,0,-0.231,-0.007,0.264,0.473,0.312,"#262727")
 		v(a,0,-0.467,-0.030,0.272,0.056,0.337,SHADOW)
 		v(a,0,-0.521,-0.050,0.276,0.133,0.367,"#1c2021")
 		v(a,0,-0.581,-0.051,0.276,0.039,0.374,"#303431")
-		FIT.voxel(leg,"day_dark_pants",a)
+		FIT.rounded_blocks(leg,"day_dark_pants",a,"PlayerRounded_")
 	support=Node3D.new()
 	support.name="DaySupportArm"
 	add_child(support)

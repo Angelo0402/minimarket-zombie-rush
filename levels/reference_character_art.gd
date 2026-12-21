@@ -1,8 +1,10 @@
 extends RefCounted
-## Decorative rigid voxel blocks mounted to existing joints. No driver or hitbox changes.
+## Decorative rounded parts mounted to existing joints. No driver or hitbox
+## changes. Night modelos arte PRUEBA: authored block coords/colors now render
+## as sphere/capsule/cylinder ellipsoids, never square slabs.
 
 static var palette:Dictionary={}
-static var unit:BoxMesh
+static var unit:SphereMesh
 
 static func mat(g:Node3D,hex:String,glow:=0.0)->Material:
 	var key:="%s/%s"%[hex,glow]
@@ -12,7 +14,8 @@ static func mat(g:Node3D,hex:String,glow:=0.0)->Material:
 
 static func detail(g:Node3D,joint:Node3D,hex:String,blocks:Array,glow:=0.0)->void:
 	if unit==null:
-		unit=BoxMesh.new()
+		unit=SphereMesh.new()
+		unit.radius=0.5; unit.height=1.0; unit.radial_segments=16; unit.rings=8
 	var mesh:=MultiMesh.new()
 	mesh.transform_format=MultiMesh.TRANSFORM_3D
 	mesh.mesh=unit
@@ -32,51 +35,39 @@ static func apply(g:Node3D,rig:Skeleton3D,zombie:bool,kind:String)->void:
 	var head:Node3D=rig.get_node("Visual_Head")
 	var spine:Node3D=rig.get_node("Visual_Spine")
 	if not zombie:
-		for mesh in head.get_children():
-			if mesh is MeshInstance3D and mesh.mesh is BoxMesh and absf(mesh.mesh.size.y-0.19)<0.003:
-				mesh.hide()
-		# Dense stepped crown and rear grid, not an enlarged cubic cap.
-		detail(g,head,"#43251d",[
-			[Vector3(0,0.345,0.021),Vector3(0.54,0.198,0.487)],
-			[Vector3(-0.012,0.192,0.245),Vector3(0.504,0.246,0.109)],
-			[Vector3(-0.249,0.238,0.105),Vector3(0.103,0.229,0.324)],
-			[Vector3(0.252,0.230,0.112),Vector3(0.095,0.231,0.301)],
-			[Vector3(-0.27,0.156,0.198),Vector3(0.072,0.109,0.117)],
-			[Vector3(0.265,0.14,0.195),Vector3(0.068,0.106,0.117)]],0.047)
-		detail(g,head,"#563021",[
-			[Vector3(-0.19,0.32,0.267),Vector3(0.17,0.144,0.091)],
-			[Vector3(-0.02,0.26,0.289),Vector3(0.158,0.141,0.082)],
-			[Vector3(0.146,0.296,0.275),Vector3(0.158,0.156,0.099)],
-			[Vector3(0.239,0.193,0.239),Vector3(0.111,0.108,0.122)],
-			[Vector3(-0.128,0.116,0.259),Vector3(0.14,0.133,0.084)],
-			[Vector3(0.021,0.106,0.267),Vector3(0.149,0.130,0.103)],
-			[Vector3(-0.239,0.374,0.113),Vector3(0.156,0.147,0.163)],
-			[Vector3(0.218,0.390,0.052),Vector3(0.137,0.116,0.191)]],0.10)
-		detail(g,head,"#6b4132",[
-			[Vector3(-0.150,0.433,-0.090),Vector3(0.164,0.108,0.204)],
-			[Vector3(0.020,0.455,-0.051),Vector3(0.147,0.116,0.184)],
-			[Vector3(0.122,0.417,0.128),Vector3(0.155,0.116,0.166)],
-			[Vector3(-0.056,0.408,0.172),Vector3(0.152,0.146,0.193)],
-			[Vector3(-0.197,0.388,0.254),Vector3(0.114,0.101,0.092)]],0.11)
-		detail(g,head,"#825040",[
-			[Vector3(-0.149,0.494,-0.139),Vector3(0.107,0.032,0.096)],
-			[Vector3(0.120,0.480,0.154),Vector3(0.126,0.036,0.104)],
-			[Vector3(0.041,0.511,-0.065),Vector3(0.102,0.031,0.109)]],0.12)
-		detail(g,spine,"#f22c35",[
-			[Vector3(-0.02,1.20,0.014),Vector3(0.68,0.12,0.40)],
-			[Vector3(-0.31,1.19,0.22),Vector3(0.24,0.12,0.14)],
-			[Vector3(-0.46,1.12,0.26),Vector3(0.22,0.135,0.13)],
-			[Vector3(-0.61,1.07,0.29),Vector3(0.19,0.13,0.10)],
-			[Vector3(-0.55,0.95,0.27),Vector3(0.133,0.16,0.10)]],0.40)
-		detail(g,spine,"#a32031",[[Vector3(-0.34,1.05,0.25),Vector3(0.17,0.145,0.14)],[Vector3(-0.49,1.00,0.30),Vector3(0.16,0.12,0.10)],
-			[Vector3(-0.61,0.872,0.32),Vector3(0.122,0.135,0.105)]],0.22)
-		detail(g,spine,"#724631",[[Vector3(0,0.66,0.01),Vector3(0.62,0.15,0.37)],[Vector3(0.23,0.66,0.204),Vector3(0.15,0.19,0.09)]])
+		# Rounded hair volume/highlights over the rounded base hair.
+		rounded_blocks(head,"player_hair_dark",[
+			[Vector3(0,0.36,0.02),Vector3(0.58,0.30,0.52),Color("#43251d")],
+			[Vector3(-0.25,0.22,0.10),Vector3(0.16,0.34,0.34),Color("#43251d")],
+			[Vector3(0.25,0.22,0.10),Vector3(0.16,0.34,0.34),Color("#43251d")],
+			[Vector3(0,0.24,-0.24),Vector3(0.50,0.26,0.18),Color("#43251d")]],"PlayerRounded_")
+		rounded_blocks(head,"player_hair_mid",[
+			[Vector3(-0.18,0.43,-0.10),Vector3(0.28,0.13,0.32),Color("#563021")],
+			[Vector3(0.05,0.46,0.02),Vector3(0.32,0.12,0.36),Color("#563021")],
+			[Vector3(0.22,0.40,-0.08),Vector3(0.22,0.20,0.28),Color("#6b4132")],
+			[Vector3(-0.05,0.50,-0.10),Vector3(0.26,0.09,0.28),Color("#825040")]],"PlayerRounded_")
+		# Hood roll + backpack straps over the base pack (foto Angelo),
+		# replacing the old square scarf. Player front is -Z, back is +Z.
+		rounded_blocks(spine,"player_hood_pack",[
+			[Vector3(0,1.18,0.22),Vector3(0.46,0.26,0.24),Color("#23262b")],
+			[Vector3(0,0.95,0.30),Vector3(0.48,0.56,0.24),Color("#202329")],
+			[Vector3(0,1.07,0.40),Vector3(0.38,0.30,0.11),Color("#2b2f36")],
+			[Vector3(0,0.78,0.41),Vector3(0.31,0.27,0.10),Color("#202329")],
+			[Vector3(-0.17,0.98,-0.21),Vector3(0.08,0.44,0.05),Color("#e8641e")],
+			[Vector3(0.17,0.98,-0.21),Vector3(0.08,0.44,0.05),Color("#e8641e")],
+			[Vector3(-0.10,0.86,0.45),Vector3(0.07,0.30,0.045),Color("#e8641e")],
+			[Vector3(0.10,0.86,0.45),Vector3(0.07,0.30,0.045),Color("#e8641e")]],"PlayerRounded_")
+		rounded_blocks(spine,"player_belt",[
+			[Vector3(0,0.665,0),Vector3(0.56,0.10,0.38),Color("#382923")],
+			[Vector3(0.23,0.66,-0.19),Vector3(0.15,0.19,0.09),Color("#724631")]],"PlayerRounded_")
 		for side in ["L","R"]:
-			var leg:Node3D=rig.get_node_or_null("Visual_Foot_"+side)
-			if leg==null: leg=rig.get_node("Visual_Leg_"+side)
-			var dy:=0.55 if leg.name.begins_with("Visual_Foot") else 0.0
-			detail(g,leg,"#724733",[[Vector3(0,-0.43+dy,-0.01),Vector3(0.262,0.13,0.312)],[Vector3(0,-0.51+dy,-0.05),Vector3(0.28,0.13,0.37)]])
-			detail(g,leg,"#382923",[[Vector3(0,-0.58+dy,-0.06),Vector3(0.285,0.044,0.39)]])
+			var foot:Node3D=rig.get_node_or_null("Visual_Foot_"+side)
+			if foot==null: continue
+			rounded_blocks(foot,"player_shoe_"+side,[
+				[Vector3(0,0.02,-0.06),Vector3(0.27,0.18,0.42),Color("#724733")],
+				[Vector3(0,-0.055,-0.06),Vector3(0.28,0.07,0.44),Color("#382923")]],"PlayerRounded_")
+		var actor:=rig.get_parent()
+		actor.set_meta("modelos_arte_profile","player_rounded")
 		return
 	decorate_zombie(g,rig,kind)
 
@@ -88,30 +79,16 @@ static var voxel_material:StandardMaterial3D
 static func block(out:Array,x:float,y:float,z:float,w:float,h:float,d:float,color:String)->void:
 	out.append([Vector3(x,y,z),Vector3(w,h,d),Color(color)])
 
+static func rounded_blocks(joint:Node3D,key:String,parts:Array,prefix:="ZombieRounded_")->void:
+	# Authored [pos,size,Color] blocks become ellipsoid spheres: same
+	# coords/colors/extents, round silhouette, one batched draw per joint.
+	var rounded_parts:Array=[]
+	for item in parts:
+		rounded_parts.append(["sphere",item[0],item[1],item[2],Vector3.ZERO])
+	rounded(joint,key,rounded_parts,prefix)
+
 static func voxel(joint:Node3D,key:String,parts:Array)->void:
-	if voxel_material==null:
-		voxel_material=StandardMaterial3D.new()
-		voxel_material.vertex_color_use_as_albedo=true
-		voxel_material.roughness=0.86
-	if unit==null:
-		unit=BoxMesh.new()
-	if not zombie_batches.has(key):
-		var mm:=MultiMesh.new()
-		mm.transform_format=MultiMesh.TRANSFORM_3D
-		mm.use_colors=true
-		mm.mesh=unit
-		mm.instance_count=parts.size()
-		for i in range(parts.size()):
-			var b:Array=parts[i]
-			mm.set_instance_transform(i,Transform3D(Basis.from_scale(b[1]),b[0]))
-			mm.set_instance_color(i,b[2])
-		zombie_batches[key]=mm
-	var batch:=MultiMeshInstance3D.new()
-	batch.name="ZombieVoxelDetails"
-	batch.multimesh=zombie_batches[key]
-	batch.material_override=voxel_material
-	batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	joint.add_child(batch)
+	rounded_blocks(joint,key,parts)
 
 ## Visual2 (Angelo photo 2026-12-20): normal zombies use rounded primitive
 ## silhouettes on the existing 15-bone skeleton. No GLB exists in the base
@@ -154,7 +131,7 @@ static func rounded_mesh(shape:String)->PrimitiveMesh:
 static func rpart(out:Array,shape:String,x:float,y:float,z:float,w:float,h:float,d:float,color:String,rx:=0.0,ry:=0.0,rz:=0.0)->void:
 	out.append([shape,Vector3(x,y,z),Vector3(w,h,d),Color(color),Vector3(rx,ry,rz)])
 
-static func rounded(joint:Node3D,key:String,parts:Array)->void:
+static func rounded(joint:Node3D,key:String,parts:Array,prefix:="ZombieRounded_")->void:
 	if rounded_material==null:
 		rounded_material=StandardMaterial3D.new()
 		rounded_material.vertex_color_use_as_albedo=true
@@ -180,7 +157,7 @@ static func rounded(joint:Node3D,key:String,parts:Array)->void:
 				mm.set_instance_color(i,part[3])
 			rounded_batches[cache_key]=mm
 		var batch:=MultiMeshInstance3D.new()
-		batch.name="ZombieRounded_"+shape
+		batch.name=prefix+shape
 		batch.multimesh=rounded_batches[cache_key]
 		batch.material_override=rounded_material
 		batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -381,12 +358,6 @@ static func decorate_zombie(g:Node3D,rig:Skeleton3D,kind:String)->void:
 	var key:="roof_boss" if boss else kind
 	var head:Node3D=rig.get_node("Visual_Head")
 	var spine:Node3D=rig.get_node("Visual_Spine")
-	for mesh in head.get_children():
-		# Replacement crown, runner band and old eyes only. Keep skin, mouth and stains.
-		if mesh is MeshInstance3D and mesh.mesh is BoxMesh:
-			var width:float=mesh.mesh.size.x
-			if absf(width-0.59)<0.002 or absf(width-0.61)<0.002 or absf(width-0.115)<0.002:
-				mesh.hide()
 	var face:Array=[]
 	var jaw:="#9ab34e" if runner else "#95a749" if brute else "#a7b75e"
 	block(face,0,0.10,0.251,0.57,0.45,0.051,jaw)
@@ -432,7 +403,7 @@ static func decorate_zombie(g:Node3D,rig:Skeleton3D,kind:String)->void:
 		block(face,-0.266,0.248,0.239,0.086,0.098,0.125,"#6d4634")
 		block(face,0.244,0.28,0.233,0.108,0.098,0.091,"#5b3b33")
 		block(face,-0.275,0.315,-0.111,0.069,0.12,0.22,"#5a4036")
-	voxel(head,key+"/head",face)
+	rounded_blocks(head,key+"/head",face)
 	var eye:="#f4f87c" if runner else "#ffe277"
 	detail(g,head,eye,[[Vector3(-0.137,0.181,0.318),Vector3(0.11,0.090,0.026)],[Vector3(0.137,0.189,0.318),Vector3(0.11,0.082,0.026)]],0.66)
 	var torso:Array=[]
@@ -469,7 +440,7 @@ static func decorate_zombie(g:Node3D,rig:Skeleton3D,kind:String)->void:
 		block(torso,-0.195,0.941,0.198,0.115,0.076,0.036,"#8a584f")
 		block(torso,-0.164,0.898,0.197,0.071,0.074,0.031,"#9a6655")
 		block(torso,0.216,0.705,0.193,0.082,0.104,0.032,"#768a43")
-	voxel(spine,key+"/spine",torso)
+	rounded_blocks(spine,key+"/spine",torso)
 	for side in ["L","R"]:
 		var arm:Node3D=rig.get_node_or_null("Visual_Hand_"+side)
 		if arm==null: arm=rig.get_node("Visual_Arm_"+side)
@@ -485,7 +456,7 @@ static func decorate_zombie(g:Node3D,rig:Skeleton3D,kind:String)->void:
 			block(hand,-sl,-0.065,0.065,0.08,0.127,0.115,"#bac363")
 			if side=="L":
 				block(hand,0,-0.008,0.007,0.238 if brute else 0.178,0.069,0.238 if brute else 0.197,"#565342" if brute else "#8f654f")
-			voxel(arm,key+"/arm/"+side,hand)
+			rounded_blocks(arm,key+"/arm/"+side,hand)
 		var rubber:="#d5d6a6" if runner else "#3b382f" if brute else "#a89d7c"
 		var uppers:="#735497" if runner else "#504348" if brute else "#514737"
 		block(shoe,0,0.319,0.143,0.237,0.223,0.045,shadow)
@@ -495,4 +466,4 @@ static func decorate_zombie(g:Node3D,rig:Skeleton3D,kind:String)->void:
 		block(shoe,0,0.021,0.061,0.274,0.126,0.364,uppers)
 		block(shoe,0,-0.031,0.062,0.28,0.047,0.366,rubber)
 		block(shoe,0,0.059,0.192,0.178,0.037,0.106,accent if runner else uppers)
-		voxel(leg,key+"/leg/"+side,shoe)
+		rounded_blocks(leg,key+"/leg/"+side,shoe)

@@ -69,7 +69,13 @@ static func preset_data(character: String, preset: int) -> Array:
 		return PRESETS["hero_a"][0]
 	return PRESETS[character][preset]
 
+static var _mat_cache: Dictionary = {}
+static var _mesh_cache: Dictionary = {}
+
 static func _mat(hex: String, glow := 0.0) -> StandardMaterial3D:
+	var key := hex + "/" + str(glow)
+	if _mat_cache.has(key):
+		return _mat_cache[key]
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(hex)
 	m.roughness = 0.72
@@ -77,22 +83,48 @@ static func _mat(hex: String, glow := 0.0) -> StandardMaterial3D:
 		m.emission_enabled = true
 		m.emission = Color(hex)
 		m.emission_energy_multiplier = glow
+	_mat_cache[key] = m
 	return m
 
-static func _box(parent: Node3D, pos: Vector3, size: Vector3, hex: String, glow := 0.0) -> MeshInstance3D:
+## Night modelos arte PRUEBA: shared unit sphere/capsule/tapered cylinder,
+## scaled per part. Same joint names/preset colors/scale as before.
+static func _part(parent: Node3D, pos: Vector3, size: Vector3, hex: String, shape := "sphere", glow := 0.0, rot := Vector3.ZERO) -> MeshInstance3D:
+	if not _mesh_cache.has(shape):
+		var mesh: PrimitiveMesh
+		if shape == "capsule":
+			var capsule := CapsuleMesh.new()
+			capsule.radius = 0.5; capsule.height = 1.0; capsule.radial_segments = 14; capsule.rings = 7
+			mesh = capsule
+		elif shape == "cylinder":
+			var cylinder := CylinderMesh.new()
+			cylinder.top_radius = 0.36; cylinder.bottom_radius = 0.5; cylinder.height = 1.0; cylinder.radial_segments = 18
+			mesh = cylinder
+		else:
+			var sphere := SphereMesh.new()
+			sphere.radius = 0.5; sphere.height = 1.0; sphere.radial_segments = 18; sphere.rings = 10
+			mesh = sphere
+		_mesh_cache[shape] = mesh
 	var mi := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	mi.mesh = mesh
+	mi.mesh = _mesh_cache[shape]
 	mi.position = pos
+	mi.scale = size
+	mi.rotation = rot
 	mi.material_override = _mat(hex, glow)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
 	return mi
 
+static func _dark(hex: String, amount: float) -> String:
+	return "#" + Color(hex).darkened(amount).to_html(false)
+
+static func _light(hex: String, amount: float) -> String:
+	return "#" + Color(hex).lightened(amount).to_html(false)
+
 ## Builds a lobby avatar with the SAME joint names as main.character(), so
 ## character_skeleton.gd (15 bones: pelvis/spine/head/arms+forearm+hand/
 ## legs+shin+foot) poses it. Pose first, animate from the pose.
+## Rounded human proportions (foto Angelo): round head/face/hair, layered
+## torso, capsule limbs, hands with fingers, rounded shoes. Front is +Z.
 static func build_avatar(character: String, preset: int) -> Node3D:
 	var p: Array = preset_data(character, preset)
 	var actor := Node3D.new()
@@ -107,15 +139,39 @@ static func build_avatar(character: String, preset: int) -> Node3D:
 	head.name = "Head"
 	head.position = Vector3(0, 1.30, 0)
 	body.add_child(head)
-	_box(head, Vector3(0, 0.12, 0), Vector3(0.52, 0.48, 0.46), p[5]) # face
-	_box(head, Vector3(0, 0.40, 0.02), Vector3(0.54, 0.16, 0.48), p[4]) # hair
-	_box(head, Vector3(0, 0.24, -0.20), Vector3(0.54, 0.30, 0.10), p[4]) # hair back
-	for x in [-0.12, 0.12]:
-		_box(head, Vector3(x, 0.16, 0.24), Vector3(0.08, 0.09, 0.03), "#1c1c22") # eyes
-	_box(head, Vector3(0, -0.02, 0.24), Vector3(0.16, 0.04, 0.03), "#8a4a42") # mouth
-	_box(body, Vector3(0, 0.92, 0), Vector3(0.58, 0.58, 0.34), p[1]) # shirt
-	_box(body, Vector3(0, 1.18, 0), Vector3(0.60, 0.10, 0.36), p[3], 0.25) # collar accent
-	_box(body, Vector3(0, 0.66, 0), Vector3(0.56, 0.12, 0.34), p[2]) # belt/waist
+	_part(body, Vector3(0, 1.17, 0), Vector3(0.20, 0.24, 0.20), _dark(p[5], 0.22), "cylinder") # neck
+	_part(head, Vector3(0, 0.13, 0), Vector3(0.52, 0.56, 0.48), p[5]) # skull
+	_part(head, Vector3(0, -0.04, 0.03), Vector3(0.40, 0.32, 0.40), p[5]) # jaw
+	for sx in [-1.0, 1.0]:
+		_part(head, Vector3(sx * 0.16, 0.01, 0.15), Vector3(0.18, 0.20, 0.18), p[5]) # cheek
+		_part(head, Vector3(sx * 0.26, 0.10, 0), Vector3(0.09, 0.16, 0.12), _dark(p[5], 0.22)) # ear
+		_part(head, Vector3(sx * 0.125, 0.16, 0.23), Vector3(0.115, 0.135, 0.05), "#f6f2ea") # eye white
+		_part(head, Vector3(sx * 0.125, 0.155, 0.255), Vector3(0.065, 0.085, 0.04), "#1c1c22") # pupil
+		_part(head, Vector3(sx * 0.13, 0.27, 0.24), Vector3(0.16, 0.045, 0.045), p[4], "capsule", 0.0, Vector3(0, 0, sx * -0.18)) # brow
+	_part(head, Vector3(0, 0.07, 0.25), Vector3(0.10, 0.14, 0.10), _dark(p[5], 0.22)) # nose
+	_part(head, Vector3(0, -0.07, 0.24), Vector3(0.15, 0.04, 0.04), "#8a4a42", "capsule") # mouth
+	# Hair: rounded cap/fringe/sides; longer fall for hero_b/hero_d.
+	_part(head, Vector3(0, 0.33, -0.04), Vector3(0.56, 0.34, 0.52), p[4])
+	_part(head, Vector3(0, 0.35, 0.15), Vector3(0.47, 0.20, 0.24), p[4])
+	_part(head, Vector3(0, 0.47, -0.05), Vector3(0.34, 0.12, 0.34), _light(p[4], 0.18))
+	var long_hair := character in ["hero_b", "hero_d"]
+	for sx in [-1.0, 1.0]:
+		_part(head, Vector3(sx * 0.245, 0.10 if long_hair else 0.19, -0.02), Vector3(0.15, 0.52 if long_hair else 0.30, 0.32), p[4])
+		_part(head, Vector3(sx * 0.13, 0.44, 0.05), Vector3(0.26, 0.12, 0.30), p[4])
+	_part(head, Vector3(0, 0.08 if long_hair else 0.20, -0.20), Vector3(0.50, 0.58 if long_hair else 0.36, 0.20), p[4])
+	# Torso: layered shirt, tapered waist, hips, collar, belt, pocket.
+	_part(body, Vector3(0, 0.95, 0), Vector3(0.60, 0.58, 0.37), p[1])
+	_part(body, Vector3(0, 0.73, 0), Vector3(0.52, 0.36, 0.33), _dark(p[1], 0.28), "cylinder")
+	_part(body, Vector3(0, 0.62, 0), Vector3(0.53, 0.30, 0.35), p[2])
+	for sx in [-1.0, 1.0]:
+		_part(body, Vector3(sx * 0.29, 1.12, 0), Vector3(0.28, 0.28, 0.31), p[1]) # shoulder
+		_part(body, Vector3(sx * 0.215, 0.94, 0.12), Vector3(0.24, 0.48, 0.18), p[1]) # jacket side
+	_part(body, Vector3(0, 0.94, 0.145), Vector3(0.35, 0.45, 0.16), _light(p[1], 0.22)) # inner layer
+	_part(body, Vector3(0, 1.20, 0.02), Vector3(0.42, 0.14, 0.35), p[3], "cylinder", 0.25) # collar accent
+	_part(body, Vector3(0, 1.16, -0.20), Vector3(0.42, 0.24, 0.22), _dark(p[1], 0.35)) # hood roll
+	_part(body, Vector3(0, 0.78, 0.19), Vector3(0.34, 0.16, 0.08), _dark(p[1], 0.18)) # pouch pocket
+	_part(body, Vector3(0, 0.665, 0), Vector3(0.55, 0.09, 0.37), "#292130", "cylinder") # belt
+	_part(body, Vector3(0, 0.665, 0.185), Vector3(0.13, 0.09, 0.045), p[3]) # buckle
 	var arms: Array[Node3D] = []
 	for side in [-1, 1]:
 		var sfx := "L" if side == -1 else "R"
@@ -124,32 +180,43 @@ static func build_avatar(character: String, preset: int) -> Node3D:
 		arm.position = Vector3(float(side) * 0.40, 1.12, 0)
 		body.add_child(arm)
 		arms.append(arm)
-		_box(arm, Vector3(0, -0.10, 0), Vector3(0.19, 0.24, 0.22), p[1]) # sleeve
+		_part(arm, Vector3(0, -0.02, 0), Vector3(0.28, 0.28, 0.30), p[1]) # shoulder ball
+		_part(arm, Vector3(0, -0.14, 0), Vector3(0.23, 0.34, 0.25), p[1], "capsule") # sleeve
+		_part(arm, Vector3(0, -0.27, 0), Vector3(0.24, 0.11, 0.26), _dark(p[1], 0.28), "cylinder") # cuff
 		var fore := Node3D.new()
 		fore.name = "Forearm" + sfx
 		fore.position = Vector3(0, -0.24, 0)
 		arm.add_child(fore)
-		_box(fore, Vector3(0, -0.10, 0), Vector3(0.16, 0.24, 0.18), p[5])
+		_part(fore, Vector3(0, -0.10, 0), Vector3(0.18, 0.36, 0.20), p[5], "capsule")
 		var hand := Node3D.new()
 		hand.name = "Hand" + sfx
 		hand.position = Vector3(0, -0.24, 0)
 		fore.add_child(hand)
-		_box(hand, Vector3(0, -0.05, 0), Vector3(0.17, 0.14, 0.18), p[5])
+		_part(hand, Vector3(0, -0.07, 0.01), Vector3(0.20, 0.20, 0.21), p[5])
+		for fx in [-0.06, 0.0, 0.06]:
+			_part(hand, Vector3(fx, -0.17, 0.05), Vector3(0.05, 0.17, 0.05), p[5], "capsule", 0.0, Vector3(0.55, 0, fx * 2.0))
+		_part(hand, Vector3(float(side) * 0.10, -0.11, 0.05), Vector3(0.05, 0.15, 0.05), _dark(p[5], 0.15), "capsule", 0.0, Vector3(0.6, 0, float(side) * -0.5))
 		var leg := Node3D.new()
 		leg.name = "Leg" + sfx
 		leg.position = Vector3(float(side) * 0.16, 0.62, 0)
 		actor.add_child(leg)
-		_box(leg, Vector3(0, -0.14, 0), Vector3(0.24, 0.30, 0.27), p[2]) # thigh
+		_part(leg, Vector3(0, -0.03, 0.01), Vector3(0.28, 0.26, 0.30), p[2])
+		_part(leg, Vector3(0, -0.17, 0), Vector3(0.26, 0.42, 0.28), p[2], "capsule") # thigh
 		var shin := Node3D.new()
 		shin.name = "Shin" + sfx
 		shin.position = Vector3(0, -0.29, 0)
 		leg.add_child(shin)
-		_box(shin, Vector3(0, -0.11, 0), Vector3(0.22, 0.24, 0.25), p[2])
+		_part(shin, Vector3(0, -0.02, 0.07), Vector3(0.22, 0.20, 0.21), p[2]) # knee
+		_part(shin, Vector3(0, -0.15, 0), Vector3(0.22, 0.37, 0.24), p[2], "capsule")
+		_part(shin, Vector3(0, -0.28, 0), Vector3(0.23, 0.11, 0.25), _dark(p[2], 0.25), "cylinder") # ankle cuff
 		var foot := Node3D.new()
 		foot.name = "Foot" + sfx
 		foot.position = Vector3(0, -0.26, 0)
 		shin.add_child(foot)
-		_box(foot, Vector3(0, 0.03, 0.05), Vector3(0.26, 0.13, 0.36), p[3], 0.12) # sneaker
+		_part(foot, Vector3(0, 0.02, 0.05), Vector3(0.26, 0.17, 0.40), p[3], "sphere", 0.12) # sneaker
+		_part(foot, Vector3(0, 0.015, 0.18), Vector3(0.23, 0.14, 0.20), p[3], "sphere", 0.12) # toe
+		_part(foot, Vector3(0, -0.055, 0.05), Vector3(0.27, 0.07, 0.43), "#f2f2f2") # sole
+		_part(foot, Vector3(0, 0.09, -0.05), Vector3(0.23, 0.16, 0.23), p[3], "sphere", 0.12) # heel
 	preload("res://character_skeleton.gd").attach_to(actor, body, head, arms[0], arms[1])
 	return actor
 

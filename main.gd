@@ -401,6 +401,38 @@ func box(parent: Node3D, pos: Vector3, dim: Vector3, material: Material) -> Mesh
 	parent.add_child(b)
 	return b
 
+## Night modelos arte PRUEBA: shared unit primitives for characters.
+## Sphere/capsule/tapered-cylinder only; scale carries the authored size,
+## so every character part reuses 4 meshes instead of a BoxMesh each.
+var _part_meshes:={}
+func part(parent: Node3D, pos: Vector3, dim: Vector3, material: Material, shape:="sphere", rot:=Vector3.ZERO) -> MeshInstance3D:
+	if not _part_meshes.has(shape):
+		var mesh:PrimitiveMesh
+		if shape=="capsule":
+			var capsule:=CapsuleMesh.new()
+			capsule.radius=0.5; capsule.height=1.0; capsule.radial_segments=14; capsule.rings=7
+			mesh=capsule
+		elif shape=="cylinder" or shape=="taper_up":
+			var cylinder:=CylinderMesh.new()
+			cylinder.top_radius=0.5 if shape=="taper_up" else 0.36
+			cylinder.bottom_radius=0.34 if shape=="taper_up" else 0.5
+			cylinder.height=1.0; cylinder.radial_segments=18
+			mesh=cylinder
+		else:
+			var sphere:=SphereMesh.new()
+			sphere.radius=0.5; sphere.height=1.0; sphere.radial_segments=18; sphere.rings=10
+			mesh=sphere
+		_part_meshes[shape]=mesh
+	var mi:=MeshInstance3D.new()
+	mi.mesh=_part_meshes[shape]
+	mi.material_override=material
+	mi.position=pos
+	mi.scale=dim
+	mi.rotation=rot
+	mi.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	return mi
+
 func lamp(pos: Vector3, c: Color, energy:float, reach:float) -> OmniLight3D:
 	var l:=OmniLight3D.new()
 	l.position=pos
@@ -776,12 +808,18 @@ func build_room() -> void:
 
 func character(actor: Node3D, zombie: bool, kind: String="walker") -> void:
 	actor.set_meta("is_zombie",zombie)
-	var skin:=mat(Color("#85af4b") if zombie else Color("#f2af7d"))
-	var cloth:=mat(Color("#ea8c48") if kind=="runner" else Color("#8d435e") if kind=="brute" else Color("#76505d") if zombie else Color("#315bb4"))
-	var trousers:=mat(Color("#43364d") if zombie else Color("#263555"))
-	var hair:=mat(Color("#506531") if zombie else Color("#542c21"))
-	var shoes:=mat(Color("#292130"))
-	var red:=mat(Color("#e32937"))
+	# Night modelos arte PRUEBA (foto Angelo): human proportions, round head
+	# with face/hair, layered clothing, capsule limbs on the same 15-bone
+	# skeleton. Node names, drivers, preset colors and actor scale unchanged;
+	# only the meshes change (sphere/capsule/tapered cylinder, no BoxMesh).
+	# Front is +Z for zombies, -Z for the player (aim direction).
+	var f:=1.0 if zombie else -1.0
+	var skin_c:=Color("#85af4b") if zombie else Color("#f2af7d")
+	var cloth_c:=Color("#ea8c48") if kind=="runner" else Color("#8d435e") if kind=="brute" else Color("#76505d") if zombie else Color("#315bb4")
+	var trousers_c:=Color("#43364d") if zombie else Color("#263555")
+	var hair_c:=Color("#506531") if zombie else Color("#542c21")
+	var shoes_c:=Color("#292130")
+	var accent_c:=Color("#e32937")
 	if not zombie:
 		# Lobby look persists into the match: ALL preset colors (shirt,
 		# pants, shoes/accent, hair, skin), same IDs the host validated.
@@ -789,14 +827,19 @@ func character(actor: Node3D, zombie: bool, kind: String="walker") -> void:
 		var look:Dictionary=presets.load_look()
 		if not look.is_empty():
 			var data:Array=presets.preset_data(String(look["character"]),int(look["preset"]))
-			cloth=mat(Color(data[1]))
-			trousers=mat(Color(data[2]))
-			shoes=mat(Color(data[3]))
-			red=mat(Color(data[3]))
-			hair=mat(Color(data[4]))
-			skin=mat(Color(data[5]))
+			cloth_c=Color(data[1]); trousers_c=Color(data[2]); shoes_c=Color(data[3])
+			accent_c=Color(data[3]); hair_c=Color(data[4]); skin_c=Color(data[5])
 			actor.set_meta("look_character",String(look["character"]))
 			actor.set_meta("look_preset",int(look["preset"]))
+	var skin:=mat(skin_c)
+	var skin_dark:=mat(skin_c.darkened(0.22))
+	var cloth:=mat(cloth_c)
+	var cloth_dark:=mat(cloth_c.darkened(0.28))
+	var cloth_light:=mat(cloth_c.lightened(0.22))
+	var trousers:=mat(trousers_c)
+	var hair:=mat(hair_c)
+	var shoes:=mat(shoes_c)
+	var accent:=mat(accent_c)
 	var dark:=mat(Color("#292130"))
 	var body:=Node3D.new()
 	body.name="Body"
@@ -805,7 +848,6 @@ func character(actor: Node3D, zombie: bool, kind: String="walker") -> void:
 	head.name="Head"
 	head.position=Vector3(0,1.30,0)
 	body.add_child(head)
-	var head_offset:=head.position
 	var arms: Array[Node3D]=[]
 	for side in [-1,1]:
 		var arm:=Node3D.new()
@@ -813,29 +855,75 @@ func character(actor: Node3D, zombie: bool, kind: String="walker") -> void:
 		arm.position=Vector3(float(side)*0.41,1.11,0.035) if zombie else Vector3(float(side)*0.42,0.89,-0.10)
 		body.add_child(arm)
 		arms.append(arm)
-	box(head,Vector3(0,1.42,0)-head_offset,Vector3(0.58,0.54,0.51),skin)
-	box(head,Vector3(0,1.68,0.035)-head_offset,Vector3(0.59,0.19,0.52),hair)
-	box(body,Vector3(0,0.91,0),Vector3(0.61,0.57,0.34),cloth)
+	# --- Head: round skull, jaw, cheeks, ears, nose, eyes, brows, mouth ---
+	part(body,Vector3(0,1.17,0),Vector3(0.20,0.24,0.20),skin_dark,"cylinder") # neck
+	part(head,Vector3(0,0.13,0),Vector3(0.52,0.56,0.48),skin)
+	part(head,Vector3(0,-0.04,0.03*f),Vector3(0.40,0.32,0.40),skin)
+	for sx in [-1.0,1.0]:
+		part(head,Vector3(sx*0.16,0.01,0.15*f),Vector3(0.18,0.20,0.18),skin)
+		part(head,Vector3(sx*0.26,0.10,0),Vector3(0.09,0.16,0.12),skin_dark)
+	part(head,Vector3(0,0.07,0.25*f),Vector3(0.10,0.14,0.10),skin_dark)
+	# Hair: rounded cap + fringe + side/back volume, never a square slab.
+	part(head,Vector3(0,0.33,-0.04*f),Vector3(0.56,0.34,0.52),hair)
+	part(head,Vector3(0,0.35,0.15*f),Vector3(0.47,0.20,0.24),hair)
+	part(head,Vector3(0,0.20,-0.20*f),Vector3(0.50,0.36,0.20),hair)
+	for sx in [-1.0,1.0]:
+		part(head,Vector3(sx*0.245,0.19,-0.02*f),Vector3(0.14,0.30,0.32),hair)
+		part(head,Vector3(sx*0.13,0.44,0.05*f),Vector3(0.26,0.12,0.30),hair)
+	part(head,Vector3(0,0.47,-0.05*f),Vector3(0.34,0.12,0.34),hair)
 	if zombie:
-		var eye:=mat(Color("#f3f480"),0.7,0.4)
-		for x in [-0.135,0.135]:
-			box(head,Vector3(float(x),1.48,0.262)-head_offset,Vector3(0.115,0.085,0.025),eye)
-		box(head,Vector3(0,1.29,0.265)-head_offset,Vector3(0.24,0.105,0.025),dark)
-		var blood_maroon:=mat(Color("#963335"),0.78)
-		var dried_maroon:=mat(Color("#572834"),0.82)
-		box(head,Vector3(0.091,1.285,0.281)-head_offset,Vector3(0.058,0.050,0.018),blood_maroon)
-		box(head,Vector3(0.122,1.255,0.278)-head_offset,Vector3(0.033,0.047,0.018),blood_maroon)
-		box(head,Vector3(0.103,1.227,0.267)-head_offset,Vector3(0.027,0.036,0.018),dried_maroon)
+		var eye:=mat(Color("#f3f480"),0.7,0.9)
+		for sx in [-1.0,1.0]:
+			part(head,Vector3(sx*0.135,0.17,0.225*f),Vector3(0.17,0.15,0.08),dark)
+			part(head,Vector3(sx*0.135,0.17,0.26*f),Vector3(0.105,0.09,0.06),eye)
+			part(head,Vector3(sx*0.14,0.28,0.24*f),Vector3(0.17,0.05,0.05),hair,"capsule",Vector3(0,0,sx*-0.45))
+		# Open mouth with uneven teeth and tongue.
+		part(head,Vector3(0,-0.06,0.24*f),Vector3(0.27,0.17,0.08),dark)
+		part(head,Vector3(0.01,-0.11,0.27*f),Vector3(0.15,0.06,0.05),mat(Color("#8e3542")))
+		for tx in [-0.085,-0.028,0.032,0.09]:
+			part(head,Vector3(tx,-0.005,0.28*f),Vector3(0.042,0.085,0.035),mat(Color("#e7d9a6")),"capsule",Vector3(0.12*f,0,tx*1.4))
+		var blood:=mat(Color("#963335"),0.78)
+		part(head,Vector3(0.16,-0.02,0.22*f),Vector3(0.10,0.13,0.04),blood)
+		part(head,Vector3(0.10,-0.16,0.20*f),Vector3(0.05,0.10,0.035),mat(Color("#572834"),0.82))
 		if kind=="runner":
-			box(head,Vector3(0,1.61,0.02)-head_offset,Vector3(0.61,0.075,0.54),mat(Color("#fddf64")))
+			part(head,Vector3(0,0.40,0.02*f),Vector3(0.58,0.16,0.54),mat(Color("#c92832")))
+			part(head,Vector3(0,0.33,0.30*f),Vector3(0.44,0.05,0.30),mat(Color("#a51f2b")),"cylinder",Vector3(0.10*f,0,0))
 		elif kind=="brute":
-			box(body,Vector3(0,1.08,0.188),Vector3(0.39,0.105,0.035),mat(Color("#f8b569")))
+			part(body,Vector3(0,1.02,0.19*f),Vector3(0.36,0.16,0.07),mat(Color("#f8b569")))
 	else:
-		for x in [-0.135,0.135]:
-			box(head,Vector3(float(x),1.49,-0.262)-head_offset,Vector3(0.095,0.080,0.026),dark)
-		box(head,Vector3(0,1.27,-0.267)-head_offset,Vector3(0.14,0.034,0.025),mat(Color("#834c47")))
-		box(body,Vector3(0,1.18,0),Vector3(0.64,0.12,0.37),red)
-		box(body,Vector3(-0.23,0.99,0.22),Vector3(0.15,0.43,0.11),red)
+		var white:=mat(Color("#f6f2ea"))
+		for sx in [-1.0,1.0]:
+			part(head,Vector3(sx*0.125,0.16,0.23*f),Vector3(0.115,0.135,0.05),white)
+			part(head,Vector3(sx*0.125,0.155,0.255*f),Vector3(0.065,0.085,0.04),dark)
+			part(head,Vector3(sx*0.13,0.27,0.24*f),Vector3(0.16,0.045,0.045),hair,"capsule",Vector3(0,0,sx*0.18))
+		part(head,Vector3(0,-0.07,0.24*f),Vector3(0.15,0.04,0.04),mat(Color("#834c47")),"capsule")
+	# --- Torso: layered clothing, tapered waist, shoulders, hips ---
+	part(body,Vector3(0,0.95,0),Vector3(0.60,0.58,0.37),cloth)
+	part(body,Vector3(0,0.73,0),Vector3(0.52,0.36,0.33),cloth_dark,"cylinder")
+	part(body,Vector3(0,0.62,0),Vector3(0.53,0.30,0.35),trousers)
+	for sx in [-1.0,1.0]:
+		part(body,Vector3(sx*0.29,1.12,0),Vector3(0.28,0.28,0.31),cloth)
+		part(body,Vector3(sx*0.215,0.94,0.12*f),Vector3(0.24,0.48,0.18),cloth)
+	part(body,Vector3(0,0.94,0.145*f),Vector3(0.35,0.45,0.16),cloth_light if not zombie else mat(Color("#ddd6c4")))
+	part(body,Vector3(0,1.20,0.02*f),Vector3(0.42,0.14,0.35),accent if not zombie else cloth_dark,"cylinder")
+	part(body,Vector3(0,0.665,0),Vector3(0.55,0.09,0.37),dark,"cylinder")
+	part(body,Vector3(0,0.665,0.185*f),Vector3(0.13,0.09,0.045),accent)
+	if zombie:
+		# Torn clothing: skin/dark patches front, side and back.
+		part(body,Vector3(-0.18,0.82,0.20*f),Vector3(0.16,0.14,0.045),skin_dark)
+		part(body,Vector3(0.20,1.03,0.20*f),Vector3(0.13,0.18,0.045),mat(Color("#5d3438")))
+		part(body,Vector3(0.15,0.80,-0.20*f),Vector3(0.20,0.16,0.045),cloth_dark)
+		part(body,Vector3(-0.27,0.74,0.06*f),Vector3(0.10,0.20,0.20),skin_dark)
+	else:
+		# Hood roll + backpack with flap/pocket/straps (foto Angelo).
+		part(body,Vector3(0,1.16,-0.20*f),Vector3(0.42,0.24,0.22),cloth_dark)
+		var pack:=mat(Color("#202329"))
+		part(body,Vector3(0,0.94,-0.27*f),Vector3(0.47,0.55,0.25),pack)
+		part(body,Vector3(0,1.06,-0.37*f),Vector3(0.38,0.30,0.11),mat(Color("#2b2f36")))
+		part(body,Vector3(0,0.77,-0.38*f),Vector3(0.31,0.27,0.10),pack)
+		for sx in [-1.0,1.0]:
+			part(body,Vector3(sx*0.17,0.98,0.20*f),Vector3(0.075,0.44,0.05),accent,"capsule",Vector3(0,0,sx*0.16))
+			part(body,Vector3(sx*0.10,0.86,-0.42*f),Vector3(0.07,0.30,0.045),accent,"capsule")
 		pistol_mesh=make_weapon(actor,Vector3(0.43,1.03,-0.34),false)
 		rifle_mesh=make_weapon(actor,Vector3(0.43,1.03,-0.34),true)
 		build_special_models(actor)
@@ -845,6 +933,7 @@ func character(actor: Node3D, zombie: bool, kind: String="walker") -> void:
 		for weapon in held:
 			weapon.set_meta("held_item",true)
 			weapon.reparent(arms[1],true)
+	# --- Arms/legs: capsule segments, hands with fingers, rounded shoes ---
 	for side in [-1,1]:
 		var side_float:=float(side)
 		var sfx:="L" if side==-1 else "R"
@@ -858,15 +947,27 @@ func character(actor: Node3D, zombie: bool, kind: String="walker") -> void:
 		if zombie:
 			fore.position=Vector3(0,-0.20,0)
 			hand.position=Vector3(0,-0.20,0)
-			box(arm,Vector3(0,-0.06,0),Vector3(0.25,0.20,0.27) if kind=="brute" else Vector3(0.19,0.18,0.22),cloth)
-			box(fore,Vector3(0,-0.09,0),Vector3(0.21,0.32,0.22) if kind=="brute" else Vector3(0.17,0.31,0.18),skin)
-			box(hand,Vector3(0,-0.06,0.024),Vector3(0.23,0.16,0.25) if kind=="brute" else Vector3(0.19,0.15,0.20),skin)
+			var bulk:=1.22 if kind=="brute" else 1.0
+			part(arm,Vector3(0,-0.02,0),Vector3(0.28*bulk,0.28,0.30*bulk),cloth)
+			part(arm,Vector3(0,-0.14,0),Vector3(0.23*bulk,0.34,0.25*bulk),cloth,"capsule")
+			part(arm,Vector3(0,-0.27,0),Vector3(0.24*bulk,0.11,0.26*bulk),cloth_dark,"cylinder")
+			part(fore,Vector3(0,-0.10,0),Vector3(0.18*bulk,0.36,0.20*bulk),skin,"capsule")
+			part(fore,Vector3(side_float*0.05,-0.16,0.07*f),Vector3(0.09,0.13,0.06),skin_dark)
+			part(hand,Vector3(0,-0.08,0.02*f),Vector3(0.23*bulk,0.21,0.23),skin)
+			for fx in [-0.07,0.0,0.07]:
+				part(hand,Vector3(fx,-0.18,0.10*f),Vector3(0.055,0.21,0.055),skin,"capsule",Vector3(1.02*f,0,fx*2.2))
+			part(hand,Vector3(side_float*0.115,-0.12,0.08*f),Vector3(0.055,0.17,0.055),skin_dark,"capsule",Vector3(0.82*f,0,side_float*-0.55))
 		else:
 			fore.position=Vector3(0,0,-0.24)
 			hand.position=Vector3(0,0,-0.17)
-			box(arm,Vector3(0,0,-0.12),Vector3(0.19,0.24,0.25),skin)
-			box(fore,Vector3(0,0,-0.08),Vector3(0.17,0.21,0.18),skin)
-			box(hand,Vector3(0,0,-0.04),Vector3(0.16,0.19,0.10),skin)
+			part(arm,Vector3(0,0.02,0.03),Vector3(0.27,0.27,0.27),cloth)
+			part(arm,Vector3(0,0,-0.11),Vector3(0.22,0.36,0.24),cloth,"capsule",Vector3(PI/2,0,0))
+			part(arm,Vector3(0,0,-0.23),Vector3(0.21,0.09,0.21),cloth_dark,"cylinder",Vector3(PI/2,0,0))
+			part(fore,Vector3(0,0,-0.08),Vector3(0.17,0.32,0.19),skin,"capsule",Vector3(PI/2,0,0))
+			part(hand,Vector3(0,0,-0.03),Vector3(0.19,0.18,0.20),skin)
+			for fx in [-0.055,0.0,0.055]:
+				part(hand,Vector3(fx,-0.07,-0.08),Vector3(0.05,0.15,0.05),skin,"capsule",Vector3(0.7,0,fx*2.0))
+			part(hand,Vector3(side_float*0.09,0.02,-0.07),Vector3(0.05,0.14,0.05),skin_dark,"capsule",Vector3(0.9,0,side_float*-0.5))
 		var leg:=Node3D.new()
 		leg.name="Leg"+sfx
 		leg.position=Vector3(side_float*0.16,0.65,0)
@@ -879,9 +980,17 @@ func character(actor: Node3D, zombie: bool, kind: String="walker") -> void:
 		foot.name="Foot"+sfx
 		foot.position=Vector3(0,-0.26,0)
 		shin.add_child(foot)
-		box(leg,Vector3(0,-0.14,0),Vector3(0.25,0.30,0.28),trousers)
-		box(shin,Vector3(0,-0.11,0),Vector3(0.23,0.24,0.26),trousers)
-		box(foot,Vector3(0,0.04,0.033 if zombie else -0.033),Vector3(0.27,0.18,0.35),dark if zombie else shoes)
+		part(leg,Vector3(0,-0.03,0.01*f),Vector3(0.28,0.26,0.30),trousers)
+		part(leg,Vector3(0,-0.17,0),Vector3(0.26,0.42,0.28),trousers,"capsule")
+		if zombie and side==1:
+			part(leg,Vector3(0.05,-0.22,0.13*f),Vector3(0.13,0.16,0.055),skin_dark)
+		part(shin,Vector3(0,-0.02,0.07*f),Vector3(0.22,0.20,0.21),skin_dark if zombie else trousers)
+		part(shin,Vector3(0,-0.15,0),Vector3(0.22,0.37,0.24),trousers,"capsule")
+		part(shin,Vector3(0,-0.28,0),Vector3(0.23,0.11,0.25),cloth_dark if zombie else trousers,"cylinder")
+		part(foot,Vector3(0,0.02,0.05*f),Vector3(0.26,0.17,0.40),dark if zombie else shoes)
+		part(foot,Vector3(0,0.015,0.18*f),Vector3(0.23,0.14,0.20),dark if zombie else shoes)
+		part(foot,Vector3(0,-0.055,0.05*f),Vector3(0.27,0.07,0.43),dark if zombie else accent)
+		part(foot,Vector3(0,0.09,-0.05*f),Vector3(0.23,0.16,0.23),dark if zombie else shoes)
 	var rig:Skeleton3D=preload("res://character_skeleton.gd").attach_to(actor,body,head,arms[0],arms[1])
 	preload("res://levels/reference_character_art.gd").apply(self,rig,zombie,kind)
 	if zombie and district==1:
