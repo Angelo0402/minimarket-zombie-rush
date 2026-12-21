@@ -10,7 +10,7 @@ func run() -> void:
 	await scene_changed
 	var g = current_scene
 	var art = g.find_child("ReferenceMarketArt",true,false)
-	var ok:bool = art != null and g.map_boxes.size()==351 and hash(var_to_bytes(g.map_boxes))==3004123982 and g.find_children("*","Light3D",true,false).size()==38
+	var ok:bool = art != null and g.map_boxes.size()==346 and hash(var_to_bytes(g.map_boxes))==2306623022 and g.find_children("*","Light3D",true,false).size()==38
 	var batches=art.find_children("VM_*","MultiMeshInstance3D",false,false)
 	var edges:int=art.get_node("VM_edge").multimesh.instance_count
 	ok=ok and batches.size()==28 and edges==74 and art.get_node("VM_cooler_kick_led").multimesh.instance_count==6

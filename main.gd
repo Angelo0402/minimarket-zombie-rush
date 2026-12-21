@@ -16,6 +16,10 @@ var arcade_weapon_xp:=ArcadeWeaponXP.new()
 var arcade_feedback:Node3D
 var arcade_frame_jolt:=0.0
 var wave_mode:=true
+@export var endless_open_world := false
+
+func is_open_world_run() -> bool:
+	return endless_open_world and district == 1 and wave_mode and not night_district
 const CombatEffects=preload("res://combat_effects.gd")
 var fx: Node3D
 var grenades:=2
@@ -194,6 +198,8 @@ var fire_cd := 0.0
 var attack_cd := 0.0
 var tick := 0.0
 var aim_desktop := false
+var fire_focus_left := 0.0
+var fire_focus_blend := 0.0
 var fire_sound: AudioStreamPlayer
 var coin_sound: AudioStreamPlayer
 var groan_cd := 0.35
@@ -478,7 +484,8 @@ func _ready() -> void:
 			MarketBlock.build(self)
 			build_route_guides()
 			WestServiceLane.build(self)
-			build_exit()
+			if not is_open_world_run():
+				build_exit()
 			preload("res://lighting/street_wet_look.gd").apply(self, env)
 			preload("res://levels/street_facade.gd").new().build(self)
 	elif district==2:
@@ -496,7 +503,7 @@ func _ready() -> void:
 		Campaign.build_geometry(district,self,env)
 	if district>=4 and has_next_district():
 		build_local_gate()
-	if district==1 and wave_mode and not night_district:
+	if district==1 and wave_mode and not night_district and not is_open_world_run():
 		chapter_world=env
 		set_meta(&"chapter_id","mercer_square")
 		for n in get_children():
@@ -670,7 +677,7 @@ func perform_restart()->void:
 		tree.remove_meta(&"riverfront_route_phase")
 	if saved:
 		tree.set_meta("restore_checkpoint",true)
-	tree.change_scene_to_file(Campaign.path_at(district if saved else 1))
+	tree.change_scene_to_file("res://open_world.tscn" if is_open_world_run() else Campaign.path_at(district if saved else 1))
 
 func arcade_weapon_key()->String:
 	return special_weapon if not special_weapon.is_empty() else "rifle" if using_rifle else "pistol"
@@ -1332,7 +1339,10 @@ func move_camera(dt:float=-1.0) -> void:
 	var b:=Basis(Vector3.UP,yaw)
 	var viewport_size:=get_viewport().get_visible_rect().size
 	var aspect_scale:=clampf(viewport_size.x/maxf(1.0,viewport_size.y)/SHOULDER_REFERENCE_ASPECT,0.78,1.28)
-	var ideal:=player.position+b*Vector3(SHOULDER_BOOM.x*aspect_scale,SHOULDER_BOOM.y,SHOULDER_BOOM.z)
+	var shoulder_x:=0.92 if is_open_world_run() else SHOULDER_BOOM.x
+	if is_open_world_run():
+		camera.fov = lerpf(65.0,61.0,fire_focus_blend)
+	var ideal:=player.position+b*Vector3(shoulder_x*aspect_scale,SHOULDER_BOOM.y,SHOULDER_BOOM.z)
 	var pivot:=player.position+Vector3.UP*1.40
 	var boom:=ideal-pivot
 	var visible_boom:=boom.length()
@@ -1354,7 +1364,8 @@ func move_camera(dt:float=-1.0) -> void:
 		player.hide()
 	elif camera_extension>SHOULDER_SHOW_AFTER:
 		player.show()
-	player.rotation.y=yaw
+	if not is_open_world_run():
+		player.rotation.y=yaw
 
 func movement_input()->Vector2:
 	var keyboard:=Vector2(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
@@ -1392,12 +1403,18 @@ func _process(dt: float) -> void:
 	var pad_aim:=gamepad.aim_vector()
 	if pad_aim.length_squared()>0.0 and look_id<0 and shoot_touch<0 and not aim_desktop:
 		aim(pad_aim*minf(dt,0.05)*590.0)
+	if is_open_world_run():
+		fire_focus_left = maxf(0.0,fire_focus_left-dt)
+		var focus := 1.0 if fire_focus_left>0.0 else 0.0
+		fire_focus_blend = lerpf(fire_focus_blend,focus,1.0-exp(-17.0*dt))
 	var v:=movement_input()
 	var before_move := player.position
 	update_speed_boost(dt)
 	var dashing:=player_dash.step(self,dt)
 	if not dashing:
 		player.position=constrain_move(player.position,player.position+movement_world(v)*movement_speed()*dt)
+	if is_open_world_run() and (dashing or player.position.distance_squared_to(before_move)>0.0000001):
+		player.rotation.y=lerp_angle(player.rotation.y,yaw,1.0-exp(-16.0*dt))
 	if day_chapter_active and is_instance_valid(day_exteriors):
 		day_exteriors.refresh_zone(player.position.z)
 	if is_instance_valid(chapter_button):
@@ -1416,6 +1433,10 @@ func _process(dt: float) -> void:
 	refresh()
 	if player.has_meta(&"organic_hero_active"):
 		step_hero_gait(Vector3.ZERO if dashing else player.position - before_move, dt)
+		if is_open_world_run() and not dashing and float(player.get_meta(&"hero_reload_pose_left",0.0))<=0.0:
+			var aiming_elbow:=player.get_node_or_null("Body/ArmR/Elbow") as Node3D
+			if aiming_elbow != null:
+				aiming_elbow.rotation.x -= 0.13*fire_focus_blend
 		HeroDashPose.step(player, dashing, dt)
 		HeroHandgunRecoil.step(player, dt)
 		var reload_left := float(player.get_meta(&"hero_reload_pose_left", 0.0))
@@ -1714,6 +1735,9 @@ func throw_grenade()->void:
 func stream_flamethrower(dt:float)->void:
 	if not is_instance_valid(fx) or int(special_ammo.get("flame",0))<=0:
 		return
+	if is_open_world_run():
+		player.rotation.y=yaw
+		fire_focus_left = 0.20
 	var muzzle:=player.position+Basis(Vector3.UP,yaw)*Vector3(0.43,1.03,-0.83)
 	var center:=get_viewport().get_visible_rect().size*0.5
 	var sight:=camera.project_ray_normal(center)
@@ -1794,6 +1818,9 @@ func emit_round(mode:String,rifle_shot:bool)->void:
 		prism_sound.bus=WORLD_AUDIO
 		prism_sound.volume_db=-11.0
 		add_child(prism_sound)
+	if is_open_world_run():
+		player.rotation.y=yaw
+		fire_focus_left = 0.24
 	var player_sound:=prism_sound if mode in ["ray_pistol","echo_resonator"] else flame_sound if mode=="flame" else rifle_sound if rifle_shot or mode=="minigun" or (Arsenal.CATALOG.has(mode) and mode!="smg") else fire_sound
 	player_sound.pitch_scale=(1.09 if mode=="minigun" else 0.985)+float(ammo%4)*0.009
 	player_sound.play()
@@ -1980,6 +2007,7 @@ func announce(message: String, duration:=2.0) -> void:
 
 const WALKER_HP:=3
 const WALKER_DAMAGE:=12
+const OpenWorldRounds := preload("res://levels/d1_open_world_rounds.gd")
 const HORDE_CAP:=5 # campaign; director cap 12-18 coop endless
 const HORDE_PACKET_DELAY:=2.0
 const REINFORCEMENTS := [
@@ -2004,8 +2032,13 @@ func start_wave() -> void:
 	if is_instance_valid(night_combat):
 		night_combat.start_horde(self)
 		return
-	var lineup:Array=CAMPAIGN_OPENERS.get(district,WAVES)[wave-1]
-	wave_queue.assign(REINFORCEMENTS[clampi(district-1,0,REINFORCEMENTS.size()-1)][wave-1])
+	var endless:=is_open_world_run()
+	var schedule_index:=OpenWorldRounds.schedule_index(wave) if endless else wave-1
+	var lineup:Array=CAMPAIGN_OPENERS.get(district,WAVES)[schedule_index]
+	wave_queue.assign(REINFORCEMENTS[clampi(district-1,0,REINFORCEMENTS.size()-1)][schedule_index])
+	if endless:
+		for i in OpenWorldRounds.extra_reinforcements(wave):
+			wave_queue.append(["walker","walker","runner","walker","brute"][i%5])
 	horde_spawned=0
 	horde_delay=HORDE_PACKET_DELAY+0.6
 	var sites:Array[Vector3]=[Vector3(-3.8,0,11.1),Vector3(3.7,0,12.4),Vector3(0.1,0,12.7)]
@@ -2024,7 +2057,7 @@ func start_wave() -> void:
 		spawn_wave_actor(lineup[i],where,i,is_roof_boss)
 	wave_delay=-1.0
 	groan_cd=0.42
-	var suffix: String=CAMPAIGN_WAVE_CUES.get(district,["","  •  RUNNERS","  •  BRUTE"])[wave-1]
+	var suffix: String=CAMPAIGN_WAVE_CUES.get(district,["","  •  RUNNERS","  •  BRUTE"])[schedule_index] if wave <= WAVES.size() else ""
 	announce("ROUND %d%s" % [wave,suffix])
 
 func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false,force_ground:=false)->void:
@@ -2409,7 +2442,7 @@ func hit_wave_enemy(actor: Node3D, where: Vector3, damage: int, travel:=Vector3.
 	fall.chain().tween_interval(6.0)
 	fall.chain().tween_callback(actor.queue_free)
 	if wave_actors.is_empty() and wave_queue.is_empty():
-		if wave<WAVES.size():
+		if is_open_world_run() or wave<WAVES.size():
 			wave_delay=2.35
 			if night_district and is_instance_valid(upgrade_kiosk):
 				upgrade_kiosk.offer_wave_shop()
@@ -2504,7 +2537,7 @@ func build_snow()->void:
 	add_child(snow)
 
 func has_next_district()->bool:
-	return Campaign.has_next(district)
+	return not is_open_world_run() and Campaign.has_next(district)
 
 func load_next_district() -> void:
 	if changing_map or chapter_transfer_active or day_chapter_active or not has_next_district():

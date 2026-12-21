@@ -20,7 +20,7 @@ func run() -> void:
 		correct = n.get_parent()==market and n.visible and n.mesh is BoxMesh and n.mesh.size.is_equal_approx(Vector3(14.0,0.044,18.0)) and n.position.is_equal_approx(Vector3(0,-0.022,0)) and material.get_shader_parameter("market_worn_finish")==true
 	var lights := g.find_children("*","Light3D",true,false).size()
 	var collision_hash := hash(var_to_bytes(g.map_boxes))
-	var ok: bool = g.district==1 and uses==1 and correct and lights==38 and g.map_boxes.size()==351 and collision_hash==3004123982
+	var ok: bool = g.district==1 and uses==1 and correct and lights==38 and g.map_boxes.size()==346 and collision_hash==2306623022
 	var initial:Vector3=g.player.position
 	for target in [Vector3(0,0,7.8), Vector3(3.5,0,7.8), Vector3(3.5,0,3.5)]:
 		for i in 1200:
@@ -32,5 +32,5 @@ func run() -> void:
 			await process_frame
 		ok=ok and g.player.position.distance_to(target)<.25
 	g.stick=Vector2.ZERO
-	print("TILE from=",initial," to=",g.player.position," uses=",uses," finish=",correct," lights=",lights," collision=",collision_hash," pass=",ok)
+	print("TILE from=",initial," to=",g.player.position," uses=",uses," finish=",correct," lights=",lights," boxes=",g.map_boxes.size()," collision=",collision_hash," pass=",ok)
 	quit(0 if ok else 1)

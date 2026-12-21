@@ -151,4 +151,4 @@ func start_run()->void:
 	get_tree().remove_meta(&"riverfront_aid_claimed")
 	get_tree().remove_meta(&"riverfront_route_phase")
 	get_tree().set_meta("play_intro",true)
-	get_tree().change_scene_to_file("res://main.tscn")
+	get_tree().change_scene_to_file("res://open_world.tscn")
