@@ -1,3 +1,10 @@
+# Visual R10 | Roster contract verified; four playable models remain pending
+
+- The co-op session already recognizes hero_a through hero_d and five outfit presets per ID. Added a native regression covering all 20 seat/preset pairs, duplicate rejection, invalid ID/preset rejection and host snapshot round trips. The actual Title → Multiplayer path seats the local host with hero_a; Title → Play still uses the current skinned protagonist. No session, wardrobe or runtime art changed.
+- The lobby proof assigns host hero_a and guest hero_b, and its map contains spawn markers, not four selectable rigged combat avatars. Solo wardrobe sets clothing, not character identity. Don't ship unused palettes or borrow the empty-world APK's cast. Completing this round needs a real selection path wired to a playable spawn and verified models for all four roles, without replacing the Muse lobby or altering its IDs.
+- Six Astra 6.2 assignments covered IDs, asset scope, spawn path, wardrobe, co-op logic and regression. Separate wardrobe and session tests passed. No remote-phone test, visual sign-off, GIF or APK. R10 remains open for runtime roster integration; proceed in parallel with the original R11 zombie mesh work on solo D1, with no spawn logic changes.
+- Reproduce with `tests/v930_roster_contract_smoke.gd` and isolated profile through native Godot. The host path is a local test, not a successful remote connection.
+
 # Visual R09 | Fabric detail without more geometry
 
 - Added stitched-panel color cues, a zipper line, hem and cuff wear to the default D1 hoodie, plus pocket welts and scuffed knees on the trousers. All details use existing vertex colors on the animated mesh; R07's orange hood tab remains. No texture, shader, extra draw pass or geometry added. Still six surfaces, 3,009 vertices and 4,256 triangles.
