@@ -1,3 +1,10 @@
+# Open world checkpoint | North Street
+
+- A contiguous, playable northern street adds ~49 m beyond the existing plaza without a scene transition or wave gate. Six detailed building fronts, sidewalks, two crosswalks, eight emissive street fixtures and a distant skyline. Building interiors and the future five-floor tower are not included. This is a first increment, not the giant city or the empty-world prototype.
+- Existing renderer uses shadowless MultiMesh material batches. One world-space wet surface adds broken warm/cyan reflections under lamp rows; no screen-space reflection, new dynamic lights, or ray tracing. The floor effect and overall appearance still need rendered/Galaxy review.
+- Actual Title → Play scene used production collision to cross the central seam and return, remained at same round, blocked off-center crossing and verified a deliberately staged runner used the same seam. Old entrance, window vault/repair, shelf, cooler, floor and Mystery Box checks passed. 14 registered new solids (360 total, hash 1696296392), same 38 lights. Existing regions, co-op and main/Muse/Codex refs untouched. Six Astra 6.2 assignments.
+- Confirmed the old kiosk purchase and co-op paid-door tests pass; not a live physical purchased door in this open world, and not a visual 3D upgrade bench. Angelo wants physical wall models, a visible upgrade, and black nonblocky SMG/original carbine assets. Quaternius 50+ LowPoly Guns is a CC0 candidate; no imports yet. Continue the connected world independently of incoming five characters. No GIF/APK/device verification.
+
 # Open world checkpoint | Endless solo Play and centered shoulder
 
 - Title → Play now opens the new solo endless scene. The existing minimarket and street are still one D1 map; this is not yet the enlarged connected city. Removed its legacy campaign frame/automatic exit/day travel, but kept the rest of the original route. Legacy campaign scenes and multiplayer entries are untouched. Death restarts the same endless mode.

@@ -10,7 +10,7 @@ func run() -> void:
 	await scene_changed
 	var g = current_scene
 	var art = g.find_child("ReferenceMarketArt",true,false)
-	var ok:bool = art != null and g.map_boxes.size()==346 and hash(var_to_bytes(g.map_boxes))==2306623022 and g.find_children("*","Light3D",true,false).size()==38
+	var ok:bool = art != null and g.map_boxes.size()==360 and hash(var_to_bytes(g.map_boxes))==1696296392 and g.find_children("*","Light3D",true,false).size()==38
 	var live_edge = art.get_node("VM_edge").multimesh.instance_count
 	var data:Dictionary={}
 	var probe=Node3D.new()

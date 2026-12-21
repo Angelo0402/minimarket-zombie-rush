@@ -482,6 +482,8 @@ func _ready() -> void:
 			minimarket_slice.build(self)
 			build_block_extension()
 			MarketBlock.build(self)
+			if is_open_world_run():
+				OpenWorldNorth.build(self)
 			build_route_guides()
 			WestServiceLane.build(self)
 			if not is_open_world_run():
@@ -715,6 +717,7 @@ func rarity_damage()->int:
 	return int({"Common":0,"Uncommon":0,"Rare":1,"Ultra":2}.get(active_weapon_rarity(),0))
 
 const MarketBlock=preload("res://levels/market_block_expansion.gd")
+const OpenWorldNorth=preload("res://levels/open_world_north.gd")
 const DayExteriors=preload("res://levels/day_exteriors.gd")
 # A chapter is selected by travel, never inferred from the player's coordinates.
 # The return ticket retains the existing night encounter instead of restarting D1.
@@ -1663,6 +1666,8 @@ func constrain_move(old: Vector3, target: Vector3) -> Vector3:
 	if is_instance_valid(mystery_box) and not day_chapter_active:
 		out=mystery_box.constrain(old,out)
 	var wide:=district==1 and wave_mode
+	if is_open_world_run() and maxf(old.z,out.z)>=MarketBlock.END_Z:
+		return OpenWorldNorth.constrain(old,out)
 	if wide and is_instance_valid(chapter_world):
 		if day_chapter_active and is_instance_valid(day_exteriors):
 			out.z=maxf(out.z,64.35)
@@ -2323,7 +2328,14 @@ func process_wave(dt: float) -> void:
 			elif district==1 and (actor.position.z>DOOR_Z)!=(player.position.z>DOOR_Z):
 				var door_sign:float=-1.0 if player.position.z<DOOR_Z else 1.0
 				steer=Vector3(0,0,DOOR_Z+door_sign*0.60)-actor.position
-			if district==1 and wave_mode and maxf(actor.position.z,player.position.z)>MarketBlock.START_Z:
+			var northward:=is_open_world_run() and maxf(actor.position.z,player.position.z)>MarketBlock.END_Z
+			if northward:
+				if actor.position.z < 64.6 and player.position.z >= 64.6:
+					var seam:=Vector3(0.0,0.0,65.0)
+					steer=MarketBlock.heading(actor,seam,tick) if actor.position.z<61.8 else seam-actor.position
+				elif actor.position.z >= MarketBlock.END_Z and player.position.z < MarketBlock.END_Z:
+					steer=Vector3(0.0,0.0,61.5)-actor.position
+			elif district==1 and wave_mode and maxf(actor.position.z,player.position.z)>MarketBlock.START_Z:
 				steer=MarketBlock.heading(actor,actor.position+steer,tick)
 			var heading:=steer.normalized()
 			var separation:=Vector3.ZERO
