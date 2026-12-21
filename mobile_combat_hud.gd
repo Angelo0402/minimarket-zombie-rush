@@ -189,11 +189,7 @@ func _draw() -> void:
 	var s:=weapon if status.is_empty() else weapon+" / "+status
 	var width:=font.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,20).x
 	outlined(font,Vector2(ammo.x+188-width,82),s,20,ammo_tint if not status.is_empty() else grade)
-	if width<=240.0:
-		# Keep the compact drawing of the equipped weapon and rarity under ammo.
-		draw_set_transform(Vector2(ammo.x+181-width-35,68),0.0,Vector2.ONE*0.55)
-		draw_weapon(Vector2.ZERO,grade)
-		draw_set_transform(Vector2.ZERO)
+	# Weapon icon drawn once, inside the ammo pill (no duplicate under it).
 
 	if show_polish() and rifle_pickup_notice:
 		outlined(font,ammo+Vector2(-25,143),"RIFLE PICKED UP",17,MINT)
