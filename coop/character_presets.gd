@@ -155,22 +155,52 @@ static func build_avatar(character: String, preset: int) -> Node3D:
 
 ## Idle/ready pose animation from the skeleton joints: breathing, sway,
 ## arm swing; Ready = arms up, bounce. Never a statue.
-static func pose(actor: Node3D, t: float, ready: bool) -> void:
+## Joint nodes cached in actor meta on first pose: lobby _process poses up
+## to 5 avatars/frame; 13 get_node_or_null path lookups each was pure waste
+## once the avatar is built. Cache order: body, head, arm/fore/hand/leg/
+## shin/foot L then R. Invalid/missing entries rebuild the cache.
+static func _pose_joints(actor: Node3D) -> Array:
+	var cached: Array = actor.get_meta("pose_joints", [])
+	if cached.size() == 14:
+		var ok := true
+		for j in cached:
+			if j != null and not is_instance_valid(j):
+				ok = false
+				break
+		if ok and cached[0] != null:
+			return cached
 	var body := actor.get_node_or_null("Body") as Node3D
 	if body == null:
+		return []
+	var joints: Array = [body, body.get_node_or_null("Head")]
+	for sfx in ["L", "R"]:
+		joints.append(body.get_node_or_null("Arm" + sfx))
+		joints.append(body.get_node_or_null("Arm" + sfx + "/Forearm" + sfx))
+		joints.append(body.get_node_or_null("Arm" + sfx + "/Forearm" + sfx + "/Hand" + sfx))
+		joints.append(actor.get_node_or_null("Leg" + sfx))
+		joints.append(actor.get_node_or_null("Leg" + sfx + "/Shin" + sfx))
+		joints.append(actor.get_node_or_null("Leg" + sfx + "/Shin" + sfx + "/Foot" + sfx))
+	actor.set_meta("pose_joints", joints)
+	return joints
+
+static func pose(actor: Node3D, t: float, ready: bool) -> void:
+	var joints := _pose_joints(actor)
+	if joints.is_empty():
 		return
+	var body := joints[0] as Node3D
 	var phase := float(actor.get_meta("pose_phase", 0.0))
 	var breathe := sin(t * 2.1 + phase)
 	body.position.y = 0.012 * breathe + (0.05 * absf(sin(t * 5.0 + phase)) if ready else 0.0)
 	body.rotation.z = 0.03 * sin(t * 1.4 + phase)
 	body.rotation.y = 0.10 * sin(t * 0.7 + phase)
-	var head := body.get_node_or_null("Head") as Node3D
+	var head := joints[1] as Node3D
 	if head:
 		head.rotation.y = 0.16 * sin(t * 0.55 + phase * 1.7)
 		head.rotation.z = 0.04 * sin(t * 0.9 + phase)
-	for sfx in ["L", "R"]:
-		var dir := 1.0 if sfx == "L" else -1.0
-		var arm := body.get_node_or_null("Arm" + sfx) as Node3D
+	for side in 2:
+		var dir := 1.0 if side == 0 else -1.0
+		var base := 2 + side * 6
+		var arm := joints[base] as Node3D
 		if arm:
 			if ready:
 				arm.rotation.z = dir * -2.55 + 0.18 * sin(t * 6.0 + phase) * dir
@@ -178,22 +208,22 @@ static func pose(actor: Node3D, t: float, ready: bool) -> void:
 			else:
 				arm.rotation.z = dir * 0.10 + 0.05 * breathe * dir
 				arm.rotation.x = 0.14 * sin(t * 1.8 + phase) * dir
-		var fore := body.get_node_or_null("Arm" + sfx + "/Forearm" + sfx) as Node3D
+		var fore := joints[base + 1] as Node3D
 		if fore:
 			fore.rotation.x = -0.35 - 0.10 * sin(t * 1.8 + phase) * dir if not ready else -0.25 + 0.20 * sin(t * 6.0 + phase) * dir
-		var hand := body.get_node_or_null("Arm" + sfx + "/Forearm" + sfx + "/Hand" + sfx) as Node3D
+		var hand := joints[base + 2] as Node3D
 		if hand:
 			# Pose -> anim: wrists wave when ready, sway loose when idle.
 			hand.rotation.z = (0.45 * sin(t * 6.0 + phase) * dir) if ready else (0.08 * sin(t * 1.8 + phase) * dir)
 			hand.rotation.x = -0.10 * sin(t * 2.1 + phase) * dir
-		var leg := actor.get_node_or_null("Leg" + sfx) as Node3D
+		var leg := joints[base + 3] as Node3D
 		if leg:
 			leg.rotation.x = 0.05 * sin(t * 1.4 + phase) * dir
-		var shin := actor.get_node_or_null("Leg" + sfx + "/Shin" + sfx) as Node3D
+		var shin := joints[base + 4] as Node3D
 		if shin:
 			# Ready bounce bends both knees; idle keeps a small weight shift.
 			shin.rotation.x = (0.22 + 0.18 * absf(sin(t * 5.0 + phase))) if ready else (0.06 + 0.04 * sin(t * 1.4 + phase + PI) * dir)
-		var foot := actor.get_node_or_null("Leg" + sfx + "/Shin" + sfx + "/Foot" + sfx) as Node3D
+		var foot := joints[base + 5] as Node3D
 		if foot:
 			# Ankles counter the knee so feet stay planted; idle toe-tap alternates.
 			foot.rotation.x = (-0.18 - 0.14 * absf(sin(t * 5.0 + phase))) if ready else (0.07 * maxf(0.0, sin(t * 2.8 + phase)) * dir)
