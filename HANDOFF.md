@@ -1,3 +1,14 @@
+# Dot ↔ Muse | Modelos menos blocky foto: player redondo | PRUEBA
+
+**2026-12-20 noche (ET)** · Rama `muse/integracion-lobby-presets-prueba`, 6 asientos desde `b485b60`. Main intacto, sin APK. Angelo dormido, seguir toda la noche; cada subida se explica rama/hash/pruebas.
+
+- Player/zombies/avatar: esfera/cápsula/cilindro, cara/pelo/ropa capas/mochila, manos/pies; wardrobe detalles finos = elipsoide, cero slabs. Guard `night_modelos_qa_guard`: player box 0/4 regiones, zombies 0/12, escala zombie<player, entradas sin cruzar pared.
+- Gameplay: ventana sin traspaso/pop, tuck entrada, reach mano real. Feel: locomoción orgánica arcos/sway/breathing, flinch protegido. Sesión: 20 outfits host/persistencia intactos.
+- Opt: materiales/meshes compartidos + dieta segmentos 12/6; census player 127 draws/21936 tris, avatar 72/7684, zombie ~28/11k. Galaxy FPS sin medir, 2 teléfonos sin probar; pantalla de Angelo manda.
+- Tests PASS Godot 4.8: qa_guard, arte, wardrobe presets, lobby presets, skeleton, locomotion, entry collision, round entry reach, perf guard.
+
+---
+
 # Dot ↔ Muse | Zombies visual2 foto: redondos, ropa, ojos amarillos | PRUEBA
 
 **2026-12-20 noche (ET)** · Rama `muse/visual2-zombies-prueba` desde `74fadc6`. Main intacto, sin push, sin APK. Asiento Zombies/Entradas; cámara/HUD/props sin tocar.

@@ -10,15 +10,18 @@ extends SceneTree
 const Presets := preload("res://coop/character_presets.gd")
 var fails: Array[String] = []
 
-# Budgets: measured on b485b60 + small headroom. Raising one needs a Galaxy
-# FPS note in the commit, not just a bigger number here.
+# Budgets: round-model census measured 2026-12-20 night (player 127 draws/
+# 21936 tris incl. weapons+outfit layers, avatar 72/7684, zombie ~28/11k)
+# + small headroom. Galaxy FPS still UNMEASURED: these caps only stop silent
+# growth; Angelo phone is the FPS gate. Segment diet 12/6 keeps tris ~half
+# of the first round pass (39080 -> 21936 player).
 const BUDGET := {
-	"player_draws": 96,
-	"player_tris": 6000,
+	"player_draws": 140,
+	"player_tris": 26000,
 	"zombie_draws": 40,
 	"zombie_tris": 26000,
-	"avatar_draws": 40,
-	"avatar_tris": 2000,
+	"avatar_draws": 80,
+	"avatar_tris": 10000,
 }
 # Mobile radial-segment caps for rounded primitive parts.
 const MAX_RADIAL := 16

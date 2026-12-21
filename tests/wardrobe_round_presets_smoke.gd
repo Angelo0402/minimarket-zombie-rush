@@ -116,11 +116,11 @@ func run() -> void:
 					styles_ok = false
 				if part.multimesh.mesh is SphereMesh:
 					has_round = true
-				if slot == "glasses" and not part.multimesh.mesh is BoxMesh:
+				if slot == "glasses" and not part.multimesh.mesh is SphereMesh: # thin ellipsoid, no slabs
 					styles_ok = false
 			if slot in ["top", "head", "pants", "shoes"] and not has_round:
 				styles_ok = false
-	check("wardrobe_all_styles_round_volumes_flat_glasses", styles_ok)
+	check("wardrobe_all_styles_round_volumes_thin_glasses", styles_ok)
 	# Color-only change recolors round AND flat parts (no rebuild path).
 	for slot in Profile.SLOTS:
 		state.styles[slot] = 0

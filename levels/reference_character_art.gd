@@ -15,7 +15,7 @@ static func mat(g:Node3D,hex:String,glow:=0.0)->Material:
 static func detail(g:Node3D,joint:Node3D,hex:String,blocks:Array,glow:=0.0)->void:
 	if unit==null:
 		unit=SphereMesh.new()
-		unit.radius=0.5; unit.height=1.0; unit.radial_segments=16; unit.rings=8
+		unit.radius=0.5; unit.height=1.0; unit.radial_segments=12; unit.rings=6
 	var mesh:=MultiMesh.new()
 	mesh.transform_format=MultiMesh.TRANSFORM_3D
 	mesh.mesh=unit
@@ -108,22 +108,22 @@ static func rounded_mesh(shape:String)->PrimitiveMesh:
 		var capsule:=CapsuleMesh.new()
 		capsule.radius=0.5
 		capsule.height=1.0
-		capsule.radial_segments=12
-		capsule.rings=6
+		capsule.radial_segments=10
+		capsule.rings=4
 		mesh=capsule
 	elif shape=="cylinder":
 		var cylinder:=CylinderMesh.new()
 		cylinder.top_radius=0.5
 		cylinder.bottom_radius=0.5
 		cylinder.height=1.0
-		cylinder.radial_segments=16
+		cylinder.radial_segments=12
 		mesh=cylinder
 	else:
 		var sphere:=SphereMesh.new()
 		sphere.radius=0.5
 		sphere.height=1.0
-		sphere.radial_segments=16
-		sphere.rings=8
+		sphere.radial_segments=12
+		sphere.rings=6
 		mesh=sphere
 	rounded_meshes[shape]=mesh
 	return mesh

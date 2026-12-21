@@ -401,17 +401,17 @@ func part(parent: Node3D, pos: Vector3, dim: Vector3, material: Material, shape:
 		var mesh:PrimitiveMesh
 		if shape=="capsule":
 			var capsule:=CapsuleMesh.new()
-			capsule.radius=0.5; capsule.height=1.0; capsule.radial_segments=14; capsule.rings=7
+			capsule.radius=0.5; capsule.height=1.0; capsule.radial_segments=10; capsule.rings=4
 			mesh=capsule
 		elif shape=="cylinder" or shape=="taper_up":
 			var cylinder:=CylinderMesh.new()
 			cylinder.top_radius=0.5 if shape=="taper_up" else 0.36
 			cylinder.bottom_radius=0.34 if shape=="taper_up" else 0.5
-			cylinder.height=1.0; cylinder.radial_segments=18
+			cylinder.height=1.0; cylinder.radial_segments=12
 			mesh=cylinder
 		else:
 			var sphere:=SphereMesh.new()
-			sphere.radius=0.5; sphere.height=1.0; sphere.radial_segments=18; sphere.rings=10
+			sphere.radius=0.5; sphere.height=1.0; sphere.radial_segments=12; sphere.rings=6
 			mesh=sphere
 		_part_meshes[shape]=mesh
 	var mi:=MeshInstance3D.new()

@@ -97,7 +97,7 @@ func cosmetic_box(parent:Node3D,key:String,color:Color)->MeshInstance3D:
 	var node:=MeshInstance3D.new()
 	node.name=key
 	var m:=SphereMesh.new()
-	m.radius=0.5; m.height=1.0; m.radial_segments=16; m.rings=8
+	m.radius=0.5; m.height=1.0; m.radial_segments=12; m.rings=6
 	node.mesh=m
 	var material:=StandardMaterial3D.new()
 	material.albedo_color=color

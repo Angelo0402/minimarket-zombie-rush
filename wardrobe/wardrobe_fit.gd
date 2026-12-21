@@ -104,7 +104,7 @@ func b(a:Array,x:float,y:float,z:float,w:float,h:float,d:float,tone:=1.0)->void:
 ## (hoodie torso, hood, cap dome, pant legs, shoe uppers), not blocky.
 ## A piece whose smallest side is a real volume (>=0.10) renders as a unit
 ## sphere scaled to the same bbox (ellipsoid, same joint/pos/size/color);
-## thin details (zipper, stripes, brim, sole, glasses) stay flat boxes.
+## thin details (zipper, stripes, brim, sole, glasses) are thin ellipsoids.
 ## Node names, slots, style indices and colors are unchanged, so lobby
 ## presets, host-validated IDs and saved profiles apply exactly as before.
 const ROUND_MIN_SIDE:=0.10
@@ -125,15 +125,13 @@ func _put_group(slot:String,joint:String,data:Array,round_piece:bool)->void:
 	if data.is_empty():
 		return
 	var mesh:=MultiMesh.new()
-	if round_piece:
-		var sphere:=SphereMesh.new()
-		sphere.radius=0.5
-		sphere.height=1.0
-		sphere.radial_segments=16
-		sphere.rings=8
-		mesh.mesh=sphere
-	else:
-		mesh.mesh=BoxMesh.new()
+	# Flat details too: thin ellipsoid, never a square slab (foto Angelo).
+	var sphere:=SphereMesh.new()
+	sphere.radius=0.5
+	sphere.height=1.0
+	sphere.radial_segments=12 if round_piece else 10
+	sphere.rings=6 if round_piece else 5
+	mesh.mesh=sphere
 	mesh.transform_format=MultiMesh.TRANSFORM_3D
 	mesh.use_colors=true
 	mesh.instance_count=data.size()
