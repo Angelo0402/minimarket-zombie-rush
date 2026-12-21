@@ -1,3 +1,7 @@
+# Merge Codex f5c3ff9 into Dot 8afdc76 (Angelo approved 2026-12-21)
+
+- One shared branch: dot/v930-visual-integration. Mercer night detail, aisle detail, skyline, wet streets from Codex; open world + Night District HUD from Dot kept. Legacy day chapter stays off unless enable_legacy_day_chapter. Incomplete levels/d1_dog_round.gd left out: it preloads missing levels/d1_survival.gd and was not connected to gameplay; its dog test section removed from mercer_night_world_smoke. Mercer smoke: 0 failures (Godot 4.3 VM; HUD/endless tests need newer Godot scene_changed, not run here). Main untouched.
+
 # Open world checkpoint | Night District HUD
 
 - Default solo Title → Play now uses the Night District layout across the existing minimarket and North Street. One visible status HUD, same instance as the player crosses the seam. Reads the active run's health, cash, ammo, wave and grenades; retains its existing reticle, touch controls and low-ammo/reload/pickup/intermission notices. No separate armor bar: this solo run doesn't yet have authoritative armor. Does not add Night District's arcade scoring/combo or Arc Discharge controls; the original Night District mode is unchanged.
@@ -124,6 +128,11 @@
 - Echo Resonator is an original floating crystal with orbiting rings. Four charges per reward, no shop purchase. Each accepted use creates a single bounded in-game energy bloom. World cover blocks its center and each candidate target; emerging or dead enemies are skipped. No changes to co-op, shop catalogs or the separate empty-world APK.
 - Native Godot Title → Play → D1 tested seeded box purchase/claim, exact full ticket counts, input replay, four finite charges and fallback to the handgun. Legacy Mystery Box, wall SMG and handgun muzzle smoke tests passed. No rendered, Android or device verification. Engine resource warnings at teardown remain.
 - Six Astra 6.2 assignments: model, box pool, VFX, gameplay QA, area effect and independent regression. Next: reconcile Visual R06 with the current hero and compare it in an actual render when available.
+# Codex 01–05 / 16–25 • codex/zombie-rush-finish • parent c4fe873
+Rollback point c4fe873a7103d8649fd2f4d9f2ec3f28fa5510b5 verified against GitHub. Runtime files read at that revision via GitHub connector. No merge. Visual R05 b8fe48d is a separate history. Only selected environmental modules used. No empty-world project.
+PROBADO EN GODOT 4.8 before edits — Title → Play → D1 via tests/v930_mystery_box_smoke.gd. Paid once, free Epic pickup, 10,000 tickets. Repeat with godot --headless --fixed-fps 60 -s tests/<name>.gd.
+IMPLEMENTADO — main.gd, levels/mercer_* and minimarket_aisle_detail, lighting/street_wet_look and wet_lane. Keep D1 at night, detail aisles and skyline, simulated street reflections. Remove zombie audio node. Reset grenades to two per round.
+PROBADO EN GODOT — mercer_night_world_smoke, v930_boarded_entry_smoke (cross, repair, nails, pay), v930_hero_hit_dash_smoke (2.16 m, zero drift) and Mystery Box passed. Some fast test exits retain resources. PENDIENTE — full director, doors, peer play, rendering and Galaxy. Next integrate survival encounters.
 
 # v930 | Paid Mystery Box in solo D1
 
