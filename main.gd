@@ -753,16 +753,25 @@ func character(actor: Node3D, zombie: bool, kind: String="walker") -> void:
 	var skin:=mat(Color("#85af4b") if zombie else Color("#f2af7d"))
 	var cloth:=mat(Color("#ea8c48") if kind=="runner" else Color("#8d435e") if kind=="brute" else Color("#76505d") if zombie else Color("#315bb4"))
 	var trousers:=mat(Color("#43364d") if zombie else Color("#263555"))
+	var hair:=mat(Color("#506531") if zombie else Color("#542c21"))
+	var shoes:=mat(Color("#292130"))
+	var red:=mat(Color("#e32937"))
 	if not zombie:
-		# Lobby look persists into the match (same preset IDs, host-validated).
-		var cfg:=ConfigFile.new()
-		if cfg.load("user://coop_look.cfg")==OK:
-			var presets=preload("res://coop/character_presets.gd")
-			var data:Array=presets.preset_data(String(cfg.get_value("look","character","hero_a")),int(cfg.get_value("look","preset",0)))
+		# Lobby look persists into the match: ALL preset colors (shirt,
+		# pants, shoes/accent, hair, skin), same IDs the host validated.
+		var presets=preload("res://coop/character_presets.gd")
+		var look:Dictionary=presets.load_look()
+		if not look.is_empty():
+			var data:Array=presets.preset_data(String(look["character"]),int(look["preset"]))
 			cloth=mat(Color(data[1]))
 			trousers=mat(Color(data[2]))
+			shoes=mat(Color(data[3]))
+			red=mat(Color(data[3]))
+			hair=mat(Color(data[4]))
+			skin=mat(Color(data[5]))
+			actor.set_meta("look_character",String(look["character"]))
+			actor.set_meta("look_preset",int(look["preset"]))
 	var dark:=mat(Color("#292130"))
-	var red:=mat(Color("#e32937"))
 	var body:=Node3D.new()
 	body.name="Body"
 	actor.add_child(body)
@@ -779,7 +788,7 @@ func character(actor: Node3D, zombie: bool, kind: String="walker") -> void:
 		body.add_child(arm)
 		arms.append(arm)
 	box(head,Vector3(0,1.42,0)-head_offset,Vector3(0.58,0.54,0.51),skin)
-	box(head,Vector3(0,1.68,0.035)-head_offset,Vector3(0.59,0.19,0.52),mat(Color("#542c21")) if not zombie else mat(Color("#506531")))
+	box(head,Vector3(0,1.68,0.035)-head_offset,Vector3(0.59,0.19,0.52),hair)
 	box(body,Vector3(0,0.91,0),Vector3(0.61,0.57,0.34),cloth)
 	if zombie:
 		var eye:=mat(Color("#f3f480"),0.7,0.4)
@@ -846,7 +855,7 @@ func character(actor: Node3D, zombie: bool, kind: String="walker") -> void:
 		shin.add_child(foot)
 		box(leg,Vector3(0,-0.14,0),Vector3(0.25,0.30,0.28),trousers)
 		box(shin,Vector3(0,-0.11,0),Vector3(0.23,0.24,0.26),trousers)
-		box(foot,Vector3(0,0.04,0.033 if zombie else -0.033),Vector3(0.27,0.18,0.35),dark)
+		box(foot,Vector3(0,0.04,0.033 if zombie else -0.033),Vector3(0.27,0.18,0.35),dark if zombie else shoes)
 	var rig:Skeleton3D=preload("res://character_skeleton.gd").attach_to(actor,body,head,arms[0],arms[1])
 	preload("res://levels/reference_character_art.gd").apply(self,rig,zombie,kind)
 	if zombie and district==1:
@@ -868,6 +877,7 @@ func spawn_enemy() -> void:
 	enemy=Node3D.new()
 	add_child(enemy)
 	enemy.position=Vector3(0,0,10.6) # enters through the minimarket door
+	enemy.scale=Vector3.ONE*WALKER_SCALE
 	character(enemy,true)
 	hits=0
 	enemy_recoil=0.0
@@ -1367,7 +1377,7 @@ func _process(dt: float) -> void:
 			groan()
 		var d:=player.position-enemy.position
 		d.y=0.0
-		if d.length()>0.94:
+		if d.length()>0.82:
 			var step:=d
 			if (enemy.position.z>DOOR_Z)!=(player.position.z>DOOR_Z):
 				var door_target:=Vector3(0,0,DOOR_Z+(-0.60 if player.position.z<DOOR_Z else 0.60))
@@ -1844,6 +1854,13 @@ func announce(message: String, duration:=2.0) -> void:
 	banner_left=duration
 
 const WALKER_HP:=3
+# Angelo 2026-12-20: normal zombies smaller than the player (0.78) and well
+# under the door lintel (~3.08); brute bigger, boss (RooftopBoss.SCALE) huge.
+const WALKER_SCALE:=0.72
+const RUNNER_SCALE:=0.68
+const BRUTE_SCALE:=1.22
+func zombie_scale(kind:String,is_boss:=false)->float:
+	return RooftopBoss.SCALE if is_boss else BRUTE_SCALE if kind=="brute" else RUNNER_SCALE if kind=="runner" else WALKER_SCALE
 const WALKER_DAMAGE:=12
 const HORDE_CAP:=5 # campaign; director cap 12-18 coop endless
 const HORDE_PACKET_DELAY:=2.0
@@ -1862,21 +1879,25 @@ var horde_delay:=0.0
 var horde_spawned:=0
 var horde_seen_waits:=0
 
-# Angelo 2026-12-20: zombies enter through doors/windows/gates, never pop
-# in from nothing. [outside, through, kind] district 1 minimarket+street.
+# Angelo 2026-12-20: zombies enter through door/window/ground/gate, animated,
+# never pop in from nothing. [outside, through, kind] district 1.
 const ENTRY_POINTS:Array=[
 	[Vector3(0,0,10.6),Vector3(0,0,8.1),"door"],
 	[Vector3(-3.9,0,10.5),Vector3(-3.9,0,7.9),"window"],
 	[Vector3(3.9,0,10.5),Vector3(3.9,0,7.9),"window"],
+	[Vector3(-2.9,0,14.6),Vector3(-2.9,0,13.1),"ground"],
+	[Vector3(2.9,0,18.9),Vector3(2.9,0,17.4),"ground"],
 	[Vector3(-4.5,0,19.2),Vector3(-4.5,0,17.2),"gate"],
 	[Vector3(4.5,0,19.2),Vector3(4.5,0,17.2),"gate"],
 	[Vector3(-6.9,0,12.4),Vector3(-5.2,0,12.4),"gate"],
 	[Vector3(6.9,0,12.4),Vector3(5.2,0,12.4),"gate"],
 ]
 var entry_cursor:=0
-func pick_entry()->Array:
+func pick_entry(kind:="walker")->Array:
 	for j in range(ENTRY_POINTS.size()):
 		var e:Array=ENTRY_POINTS[(entry_cursor+j)%ENTRY_POINTS.size()]
+		if kind=="brute" and String(e[2]) in ["window","ground"]:
+			continue # brute only fits door/gate
 		var outside:Vector3=e[0]
 		if outside.distance_to(player.position)<3.4:
 			continue
@@ -1890,7 +1911,7 @@ func pick_entry()->Array:
 		return e
 	return []
 func spawn_at_entry(kind:String,i:int)->bool:
-	var e:=pick_entry()
+	var e:=pick_entry(kind)
 	if e.is_empty():
 		return false
 	spawn_wave_actor(kind,e[0],i)
@@ -1898,7 +1919,29 @@ func spawn_at_entry(kind:String,i:int)->bool:
 	actor.set_meta("entering_through",e[1])
 	actor.set_meta("entering_kind",e[2])
 	actor.set_meta("entering_from",e[0])
+	if String(e[2])=="ground":
+		actor.position.y=-1.86*actor.scale.y # fully buried, rises animated
+		actor.set_meta("entering_rise",0.0)
+		var mound:=Node3D.new()
+		mound.name="EntryMound"
+		mound.position=Vector3(e[0].x,0.0,e[0].z)
+		mound.scale=Vector3.ONE*0.25
+		add_child(mound)
+		var dirt:=mat(Color("#4a3626"),0.95)
+		var dirt_dark:=mat(Color("#2e2015"),0.95)
+		box(mound,Vector3(0,0.05,0),Vector3(1.15,0.10,1.15),dirt_dark)
+		box(mound,Vector3(-0.28,0.13,0.18),Vector3(0.55,0.10,0.5),dirt)
+		box(mound,Vector3(0.30,0.12,-0.22),Vector3(0.5,0.10,0.55),dirt)
+		box(mound,Vector3(0.05,0.20,0.05),Vector3(0.42,0.10,0.42),dirt_dark)
+		actor.set_meta("entering_mound",mound)
 	return true
+func clear_entry_mound(actor:Node3D)->void:
+	if not actor.has_meta("entering_mound"):
+		return
+	var mound:Node3D=actor.get_meta("entering_mound")
+	if is_instance_valid(mound):
+		mound.queue_free()
+	actor.remove_meta("entering_mound")
 
 func start_wave() -> void:
 	# Angelo 2026-12-18: every round starts with 2 grenades (top-up;
@@ -1936,7 +1979,7 @@ func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false)->void
 	var actor:=Node3D.new()
 	add_child(actor)
 	actor.position=where
-	actor.scale=Vector3.ONE*(RooftopBoss.SCALE if is_roof_boss else 1.54 if kind=="brute" else 0.91 if kind=="runner" else 1.0)
+	actor.scale=Vector3.ONE*zombie_scale(kind,is_roof_boss)
 	if is_roof_boss:
 		actor.set_meta("roof_boss",true)
 		if not is_instance_valid(roof_boss):
@@ -2083,19 +2126,47 @@ func process_wave(dt: float) -> void:
 		if actor.has_meta("entering_through"):
 			var through:Vector3=actor.get_meta("entering_through")
 			var from:Vector3=actor.get_meta("entering_from",actor.position)
+			var entry_kind:=String(actor.get_meta("entering_kind",""))
+			if entry_kind=="ground" and float(actor.get_meta("entering_rise",1.0))<1.0:
+				# Rise out of the earth: mound swells first, body follows.
+				var rise:=minf(1.0,float(actor.get_meta("entering_rise",0.0))+dt/1.25)
+				actor.set_meta("entering_rise",rise)
+				var eased:=1.0-pow(1.0-rise,3.0)
+				actor.position.y=lerpf(-1.86*actor.scale.y,0.0,eased)
+				actor.rotation.x=-0.38*(1.0-eased) # leaning back, clawing up
+				actor.rotation.y=atan2(through.x-from.x,through.z-from.z)
+				var mound:Node3D=actor.get_meta("entering_mound") if actor.has_meta("entering_mound") else null
+				if is_instance_valid(mound):
+					mound.scale=Vector3.ONE*lerpf(0.25,1.0,minf(1.0,rise*1.6))
+				ZombieMotion.animate(actor,String(actor.get_meta("kind")),0.35,-1.0,0.0,dt)
+				continue
 			var to:=through-actor.position
 			to.y=0.0
 			if to.length()<0.22:
 				actor.remove_meta("entering_through")
 				actor.position.y=0.0
+				actor.rotation.x=0.0
+				actor.rotation.z=0.0
+				clear_entry_mound(actor)
 			else:
 				var heading:=to.normalized()
-				actor.position+=heading*float(actor.get_meta("speed"))*dt
-				if String(actor.get_meta("entering_kind",""))=="window":
-					var total:=maxf(from.distance_to(through),0.01)
-					var done:=1.0-clampf(to.length()/total,0.0,1.0)
+				var total:=maxf(Vector2(from.x,from.z).distance_to(Vector2(through.x,through.z)),0.01)
+				var done:=1.0-clampf(to.length()/total,0.0,1.0)
+				# Door = slow shoulder-push ramp; window/ground = cautious first steps.
+				var pace:=lerpf(0.45,1.0,done) if entry_kind=="door" else 0.8 if entry_kind=="window" else 0.75 if entry_kind=="ground" else 1.0
+				actor.position+=heading*float(actor.get_meta("speed"))*pace*dt
+				if entry_kind=="window":
 					actor.position.y=sin(done*PI)*0.55 # climb through window
 					actor.rotation.x=sin(done*PI)*0.35
+					actor.rotation.z=sin(done*PI)*0.18 # roll over the sill
+				elif entry_kind=="door":
+					actor.position.y=0.0
+					actor.rotation.x=sin(done*PI)*0.22 # shoulder-push lean
+					actor.rotation.z=sin(done*TAU)*0.05
+				else:
+					actor.position.y=0.0
+					actor.rotation.x=move_toward(actor.rotation.x,0.0,dt*1.4)
+					actor.rotation.z=0.0
 				actor.rotation.y=lerp_angle(actor.rotation.y,atan2(heading.x,heading.z),minf(dt*12.0,1.0))
 				ZombieMotion.animate(actor,String(actor.get_meta("kind")),1.0,-1.0,0.0,dt)
 				continue
@@ -2104,7 +2175,7 @@ func process_wave(dt: float) -> void:
 		actor.rotation.x=0.0
 		var kind: String=actor.get_meta("kind")
 		var is_roof_boss:bool=actor.get_meta("roof_boss",false)
-		var reach:=RooftopBoss.TRIGGER_REACH if is_roof_boss else 1.40 if kind=="brute" else 1.02 if kind=="runner" else 0.92
+		var reach:=RooftopBoss.TRIGGER_REACH if is_roof_boss else 1.25 if kind=="brute" else 0.88 if kind=="runner" else 0.80
 		var cooldown:=maxf(0.0,float(actor.get_meta("swing"))-dt)
 		actor.set_meta("swing",cooldown)
 		var to_player:=player.position-actor.position
@@ -2256,6 +2327,7 @@ func hit_wave_enemy(actor: Node3D, where: Vector3, damage: int, travel:=Vector3.
 		ZombieMotion.animate(actor,kind,0.0,float(actor.get_meta("attack")) ,recoil,1.0/24.0)
 		return
 	ZombieAttackTimeline.mark_dead(actor)
+	clear_entry_mound(actor)
 	wave_actors.erase(actor)
 	if not weapon_key.is_empty():
 		arcade_weapon_xp.credit_kill(weapon_key,actor.get_instance_id())

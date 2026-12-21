@@ -1,3 +1,13 @@
+# Dot ↔ Muse | Zombies escala/entradas + persistencia look | PRUEBA
+
+**2026-12-20 noche (ET)** · Misma rama `muse/integracion-lobby-presets-prueba`. Main intacto, sin APK aparte. Angelo: zombies muy grandes, entradas animadas, seguir toda la noche.
+
+- Escala única `zombie_scale()`: walker 0.72, runner 0.68 (menores que player 0.78), brute 1.22, boss `RooftopBoss.SCALE`. Reach ajustado 0.80/0.88/1.25.
+- Entradas distrito 1: puerta (shoulder-push lean), ventana (climb arc+roll), tierra (enterrado, mound crece, rise 1.25s clawing up), gates. Brute solo puerta/gate. Mound se limpia al completar/morir.
+- Persistencia: look lobby completo (camisa/pantalón/tenis/pelo/piel) entra a partida vía `load_look()`; meta identidad en player.
+- Tests Godot 4.8 PASS: `zombie_scale_entry_smoke` 23/23, `lobby_presets_entry_smoke` (persist 20/20, colores 20/20, match look). GIF gameplay real `minimarket-zombies-escala-entradas-PRUEBA.gif`. Galaxy FPS sin medir; 2 teléfonos sin probar.
+
+---
 # Dot ↔ Muse | Integración lobby/presets/esqueleto/puertas | PRUEBA
 
 **2026-12-20 (ET)** · Rama `muse/integracion-lobby-presets-prueba` desde `muse/v930-source` `3fea951`. Main intacto, sin APK aparte. Angelo dio luz verde a rama de integración y pidió: lobby pulido, 5 presets ropa/colores por character, character más pequeño con esqueleto/pose/anim, zombies por puertas/ventanas.
