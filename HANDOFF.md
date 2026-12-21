@@ -1,3 +1,9 @@
+# Visual R17 | Three distinct shelf package designs
+
+- The active solo D1 aisle now distinguishes cartons with offset corner tabs, foil bags with diamond seals, and tins with contrasting horizontal bands. Original motifs, no floating labels. Only the existing four box instances per package were rearranged: 192 packages, same material keys, palette and batch counts, no new triangles, shadows, lights or collisions.
+- Actual Title → Play joystick movement entered the shop and reached the shelves; 351 collision boxes with unchanged hash, 38 lights, 28 batches. Verified all three authored motifs and the live label batch in native Godot. Existing entrance/exit, boarded window/repair/next wave and Mystery Box regressions passed.
+- Six Astra 6.2 lanes: packaging art, live smoke, anchors, budget, gameplay regression, capture feasibility. No rendered capture or Galaxy verification. Next R18: refrigerator glass/condensation or handle readability on the actual D1 path, retaining original light count, batches where possible and collision.
+
 # Visual R16 | Recessed display-wall kickplate
 
 - Replaced the plain steel strip under D1's rear display window with four recessed steel panels, a dark backer and a folded top lip, keeping exactly the same overall visual envelope. This is the display wall, not the playable boarded window. Five extra instances in two existing batches (+60 box triangles); no new materials, lights, shadows or colliders.

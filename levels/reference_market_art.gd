@@ -40,7 +40,32 @@ static func add_store_sign(root:Node3D, words:String, where:Vector3, color:Color
 	label.no_depth_test=false
 	root.add_child(label)
 
-static func pack_front(b:Dictionary,x:float,y:float,z:float,h:float,key:String,kind:int)->void:
+static func pack_front(b:Dictionary,x:float,y:float,z:float,h:float,key:String,kind:int,print_faces:bool=false)->void:
+	if print_faces:
+		# The three large, original marks read from the aisle without text:
+		# cereal carton with offset corner tab, foil bag with diamond seal,
+		# canned food with a horizontal stripe around the body.
+		match kind:
+			0:
+				put(b,key,Vector3(x,y+0.044+h*0.5,z),Vector3(0.23,h,0.226))
+				put(b,"white",Vector3(x,y+0.049+h,z),Vector3(0.22,0.037,0.192))
+				put(b,"label",Vector3(x-0.119,y+0.048+h*0.57,z),Vector3(0.020,h*0.48,0.162))
+				put(b,key,Vector3(x-0.132,y+0.048+h*0.69,z+0.046),Vector3(0.014,h*0.16,0.051))
+			1:
+				put(b,key,Vector3(x,y+0.073+h*0.47,z),Vector3(0.18,h*0.89,0.219))
+				put(b,key,Vector3(x,y+0.063+h,z),Vector3(0.11,0.040,0.213))
+				put(b,"label",Vector3(x-0.096,y+h*0.56+0.074,z),Vector3(0.018,0.107,0.107))
+				var patches:Array=b["label"]
+				var patch:Transform3D=patches.back()
+				patch.basis=patch.basis.rotated(Vector3.RIGHT,PI*0.25)
+				patches[-1]=patch
+				put(b,"gold",Vector3(x-0.109,y+h*0.56+0.074,z),Vector3(0.012,0.043,0.060))
+			_:
+				put(b,key,Vector3(x,y+0.052+h*0.39,z),Vector3(0.192,h*0.78,0.181))
+				put(b,"endcap",Vector3(x,y+0.064+h*0.78,z),Vector3(0.196,0.030,0.184))
+				put(b,"label",Vector3(x,y+0.05+h*0.38,z),Vector3(0.197,h*0.21,0.186))
+				put(b,"frame",Vector3(x-0.105,y+0.05+h*0.38,z),Vector3(0.014,h*0.073,0.145))
+		return
 	match kind:
 		0:
 			# Carton with contrasting top seam and bold centered product mark.
@@ -207,7 +232,7 @@ static func apply(g:Node3D)->void:
 				var h:=0.25+0.055*float((k+2*r)%3)
 				var group:=int(k/3)
 				var key:String=goods[(rack+group+r*2)%goods.size()]
-				pack_front(b,4.681,y,tz,h,key,(r+rack+group)%3)
+				pack_front(b,4.681,y,tz,h,key,(r+rack+group)%3,g.district==1 and g.wave_mode and not g.night_district)
 			# Price clips delineate groups without oversized floating text.
 			for ticket in range(4):
 				put(b,"dark",Vector3(4.533,y+0.006,z-1.19+0.795*float(ticket)),Vector3(0.032,0.081,0.205))
