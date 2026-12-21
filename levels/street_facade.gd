@@ -150,7 +150,13 @@ func build(game:Node3D)->void:
 	glass.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var z:float=game.DOOR_Z
 	for sign in [-1.0,1.0]:
-		market_window(3.9*sign,z,sign)
+		if sign > 0.0 or not game.wave_mode or game.night_district:
+			market_window(3.9*sign,z,sign)
+		else:
+			for offset in [-0.99, 0.99]:
+				block(Vector3(-3.9 + offset,1.35,z+0.16),Vector3(0.10,2.1,0.18),steel)
+			for y in [0.30,2.40]:
+				block(Vector3(-3.9,y,z+0.16),Vector3(2.06,0.10,0.26),steel)
 		var middle:float=sign*4.36
 		block(Vector3(middle,0.39,z+0.129),Vector3(5.71,0.11,0.043),seam)
 		block(Vector3(middle,0.68,z+0.144),Vector3(5.71,0.078,0.076),steel)

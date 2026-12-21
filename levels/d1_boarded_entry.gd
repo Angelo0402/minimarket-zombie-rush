@@ -1,0 +1,142 @@
+extends "res://coop/window_barricade.gd"
+## One solo D1 window. The lobby and co-op map keep their separate authority.
+const CENTER := Vector3(-3.9, 0.0, 9.03)
+const START := Vector3(-3.9, 0.0, 11.10)
+const OUTSIDE := Vector3(-3.9, 0.0, 9.68)
+const INSIDE := Vector3(-3.9, 0.0, 8.22)
+const BOARD_HIT := 0.65
+const CLIMB_TIME := 0.82
+const BOARD_BLOCK := AABB(Vector3(-4.86, 0.30, 8.89), Vector3(1.92, 2.10, 0.28))
+const Motion := preload("res://zombie_motion.gd")
+const Cover := preload("res://levels/enemy_cover_navigation.gd")
+
+var game: Node3D
+var actor: Node3D
+var routed_wave := -1
+var phase := 0
+var age := 0.0
+var beat := 0.0
+var repair_button: Button
+
+func setup(g: Node3D) -> void:
+	game = g
+	name = "D1BoardedEntry"
+	position = CENTER
+	g.add_child(self)
+	board_nailed.connect(_grant_cash)
+	board_torn.connect(_sync_block)
+	_sync_block()
+	var overlay := CanvasLayer.new()
+	overlay.layer = 5
+	add_child(overlay)
+	repair_button = Button.new()
+	repair_button.text = "REPAIR"
+	overlay.add_child(repair_button)
+	repair_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	repair_button.offset_left = -62
+	repair_button.offset_right = 62
+	repair_button.offset_top = -138
+	repair_button.offset_bottom = -88
+	repair_button.focus_mode = Control.FOCUS_NONE
+	repair_button.pressed.connect(try_repair)
+	repair_button.hide()
+
+func _process(_dt: float) -> void:
+	if is_instance_valid(actor) and not game.wave_actors.has(actor):
+		release_route()
+	if not is_instance_valid(actor) and crossing:
+		release_route()
+	repair_button.visible = in_range() and boards < MAX_BOARDS and not crossing
+	repair_button.disabled = busy
+
+func in_range() -> bool:
+	return is_instance_valid(game.player) and not game.intro_playing and not game.changing_map and not game.resetting_run and not game.day_chapter_active and not get_tree().paused and game.player.position.z < CENTER.z and game.player.position.distance_to(CENTER) < 1.85
+
+func try_repair() -> bool:
+	return in_range() and repair(1)
+
+func pointer_blocks(point: Vector2) -> bool:
+	return is_instance_valid(repair_button) and repair_button.visible and repair_button.get_global_rect().has_point(point)
+
+func _grant_cash(peer: int) -> void:
+	_sync_block()
+	if peer == 1:
+		game.money += REPAIR_PAY
+		if is_instance_valid(game.combat_feedback_hud):
+			game.combat_feedback_hud.show_cash_popup(CENTER + Vector3.UP * 1.35, REPAIR_PAY)
+
+func _sync_block() -> void:
+	game.map_boxes.erase(BOARD_BLOCK)
+	if boards > 0:
+		game.map_boxes.append(BOARD_BLOCK)
+
+func tear_board() -> bool:
+	if boards <= 0:
+		return false
+	var board := board_nodes[boards-1].duplicate() as Node3D
+	add_child(board)
+	var y := board.position.y
+	if not super.tear_board():
+		board.queue_free()
+		return false
+	var fall := create_tween().set_parallel()
+	fall.tween_property(board, "position", Vector3(0.25, maxf(0.06,y-0.85), -0.48), 0.32)
+	fall.tween_property(board, "rotation", Vector3(1.05, 0.22, 0.60), 0.32)
+	fall.chain().tween_callback(board.queue_free)
+	return true
+
+func can_route(kind: String) -> bool:
+	return kind == "walker" and not is_instance_valid(actor) and game.wave != routed_wave and game.horde_site_clear(START)
+
+func assign_route(enemy: Node3D) -> void:
+	actor = enemy
+	routed_wave = game.wave
+	phase = 0
+	age = 0.0
+	beat = 0.0
+	enemy.rotation.y = PI
+
+func release_route() -> void:
+	if is_instance_valid(actor):
+		actor.remove_meta(&"d1_window_crossing")
+	set_crossing(false)
+	actor = null
+
+func step(enemy: Node3D, dt: float) -> bool:
+	if enemy != actor:
+		return false
+	age += dt
+	if age > 10.0 and phase == 0 and not crossing:
+		release_route()
+		return false
+	var recoil := move_toward(float(enemy.get_meta("recoil")), 0.0, dt * 2.1)
+	enemy.set_meta("recoil", recoil)
+	if phase == 0 and enemy.position.distance_to(OUTSIDE) > 0.012:
+		var next := enemy.position.move_toward(OUTSIDE, float(enemy.get_meta("speed")) * dt)
+		var allowed: Vector3 = game.constrain_move(enemy.position, next)
+		if not Cover.first_solid(game, enemy.position, allowed).has_volume():
+			enemy.position = allowed
+		Motion.animate(enemy, "walker", 0.78, -1.0, recoil, dt)
+		return true
+	if phase == 0:
+		if busy:
+			return true
+		beat += dt
+		if boards > 0:
+			Motion.animate(enemy, "walker", 0.0, minf(0.8, beat / BOARD_HIT * 0.8), recoil, dt)
+			if beat >= BOARD_HIT:
+				tear_board()
+				beat = 0.0
+			return true
+		phase = 1
+		beat = 0.0
+		enemy.set_meta(&"d1_window_crossing", true)
+		set_crossing(true)
+	beat += dt
+	var t := clampf(beat / CLIMB_TIME, 0.0, 1.0)
+	enemy.position = OUTSIDE.lerp(INSIDE, smoothstep(0.0, 1.0, t)) + Vector3.UP * (sin(t * PI) * 0.32)
+	Motion.animate(enemy, "walker", 0.76, 0.17 + t * 0.56, recoil, dt)
+	if t >= 1.0:
+		enemy.position = INSIDE
+		release_route()
+	return true

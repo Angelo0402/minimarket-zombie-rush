@@ -54,6 +54,8 @@ static func needed_shift(rig:Skeleton3D,shapes:Array,poses:Array,base:Transform3
 
 static func guard(rig:Skeleton3D,poses:Array,kind:String)->Dictionary:
 	var actor:=rig.get_parent() as Node3D
+	if actor.get_meta(&"d1_window_crossing",false):
+		return {"weight":1.0,"local_offset":Vector3.ZERO}
 	var p:=actor.global_position
 	if absf(p.z-WALL_CENTER)>RANGE or absf(p.x)>HALF_WALL+1.0:
 		return {"weight":1.0,"local_offset":Vector3.ZERO}

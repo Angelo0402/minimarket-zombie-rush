@@ -435,6 +435,9 @@ func _ready() -> void:
 	if district==1:
 		build_room()
 		build_street()
+		if wave_mode and not night_district:
+			d1_boarded_entry = D1BoardedEntry.new()
+			d1_boarded_entry.setup(self)
 		if wave_mode:
 			minimarket_slice=preload("res://levels/minimarket_slice.gd").new()
 			minimarket_slice.build(self)
@@ -675,6 +678,9 @@ var shop_interactions:Node3D
 var riverfront_aid:Node3D
 var riverfront_mission:Node3D
 
+const D1BoardedEntry := preload("res://levels/d1_boarded_entry.gd")
+var d1_boarded_entry: Node3D
+
 func build_room() -> void:
 	var tile_a:=mat(Color("#58677a"),0.23,0.0,0.27)
 	var tile_b:=mat(Color("#4e6075"),0.24,0.0,0.27)
@@ -694,7 +700,13 @@ func build_room() -> void:
 	box(self,Vector3(0,1.9,-9.03),Vector3(14.5,3.8,0.25),wall)
 	for side in [-1,1]:
 		var x:=float(side)*4.32
-		box(self,Vector3(x,1.9,DOOR_Z),Vector3(5.78,3.8,0.25),wall)
+		if side == -1 and wave_mode and not night_district:
+			for span in [Vector2(-7.21,-4.86), Vector2(-2.94,-1.43)]:
+				box(self,Vector3((span.x+span.y)*0.5,1.9,DOOR_Z),Vector3(span.y-span.x,3.8,0.25),wall)
+			box(self,Vector3(-3.9,0.15,DOOR_Z),Vector3(1.92,0.30,0.25),wall)
+			box(self,Vector3(-3.9,3.10,DOOR_Z),Vector3(1.92,1.40,0.25),wall)
+		else:
+			box(self,Vector3(x,1.9,DOOR_Z),Vector3(5.78,3.8,0.25),wall)
 	box(self,Vector3(0,3.44,DOOR_Z),Vector3(2.85,0.72,0.28),steel)
 	var trim:=mat(Color("#4bd8ff"),0.45,0.50)
 	box(self,Vector3(0,3.12,DOOR_Z+0.18),Vector3(3.10,0.12,0.19),trim)
@@ -1053,6 +1065,13 @@ func reset_controls() -> void:
 	shoot_mouse=false
 
 func _input(e: InputEvent) -> void:
+	if is_instance_valid(d1_boarded_entry):
+		if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_E and d1_boarded_entry.try_repair():
+			get_viewport().set_input_as_handled()
+			return
+		if e is InputEventScreenTouch or e is InputEventMouseButton:
+			if e.pressed and d1_boarded_entry.pointer_blocks(e.position):
+				return # Leave the UI click for REPAIR, not the aim/fire handlers.
 	if chapter_transfer_active:
 		get_viewport().set_input_as_handled()
 		return
@@ -1384,7 +1403,8 @@ func build_street() -> void:
 	for side in [-1,1]:
 		var x:=float(side)
 		box(self,Vector3(x*6.75,1.46,DOOR_Z+0.18),Vector3(0.47,2.00,0.08),glass)
-		box(self,Vector3(x*3.9,1.48,DOOR_Z+0.16),Vector3(4.20,1.42,0.09),glass)
+		if side == 1 or not wave_mode or night_district:
+			box(self,Vector3(x*3.9,1.48,DOOR_Z+0.16),Vector3(4.20,1.42,0.09),glass)
 		box(self,Vector3(x*5.6,1.93,12.48),Vector3(0.16,3.85,0.17),post)
 		box(self,Vector3(x*5.45,3.67,12.48),Vector3(0.58,0.23,0.42),warm)
 		lamp(Vector3(x*5.43,3.4,12.5),Color("#ffb86f"),2.6,8.2)
@@ -1865,7 +1885,8 @@ func start_wave() -> void:
 func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false)->void:
 	var actor:=Node3D.new()
 	add_child(actor)
-	actor.position=where
+	var route: bool = not is_roof_boss and is_instance_valid(d1_boarded_entry) and d1_boarded_entry.can_route(kind)
+	actor.position=D1BoardedEntry.START if route else where
 	actor.scale=Vector3.ONE*(RooftopBoss.SCALE if is_roof_boss else 1.54 if kind=="brute" else 0.91 if kind=="runner" else 1.0)
 	if is_roof_boss:
 		actor.set_meta("roof_boss",true)
@@ -1886,6 +1907,8 @@ func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false)->void
 		preload("res://levels/reference_rooftop_brute_art.gd").equip(self,actor)
 	wave_actors.append(actor)
 	horde_spawned+=1
+	if route:
+		d1_boarded_entry.assign_route(actor)
 
 func spawn_unseen(where:Vector3)->bool:
 	# Director rule: never pop in view. Behind camera or far lateral.
@@ -2003,6 +2026,8 @@ func process_wave(dt: float) -> void:
 			last_chatter=who
 		groan_cd=1.68
 	for actor in wave_actors:
+		if is_instance_valid(d1_boarded_entry) and d1_boarded_entry.step(actor,dt):
+			continue
 		var recoil:=move_toward(float(actor.get_meta("recoil")),0.0,dt*2.1)
 		actor.set_meta("recoil",recoil)
 		actor.rotation.x=0.0
