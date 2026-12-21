@@ -6,7 +6,11 @@ const TEXT_DIM:=Color("#a8b7b4")
 const SHADOW:=Color("#0c141adb")
 const PLATE:=Color("#111a20ae")
 const MONEY_COLOR:=Color("#f3d263")
-const HP_FILL:=Color("#ff555e")
+const HP_FILL:=Color("#ff2e35")
+const BUTTON_FILL:=Color(0.03,0.06,0.08,0.26)
+const PILL_FILL:=Color(0.03,0.05,0.07,0.50)
+const GRENADE_ICON:=preload("res://hud_hd/grenade.png")
+const DASH_ICON:=preload("res://hud_hd/dash.png")
 const HP_TRACK:=Color("#45252f")
 const HP_DAMAGE_TIME:=0.28
 # The runtime reset/heal cap is 100; no separate armor is exposed here.
@@ -113,11 +117,28 @@ func configure(g:Node3D)->void:
 	reload_button.offset_top=-214
 	reload_button.offset_bottom=-138
 	reload_button.pressed.connect(_reload_press)
-	if is_instance_valid(g.reticle):
-		g.reticle.hide() # HUD draws the photo crosshair
+	_suppress_duplicates()
 	resized.connect(queue_redraw)
 	set_process(true)
 	_process(0.0)
+
+func _suppress_duplicates()->void:
+	# Sin duplicados: this HUD owns health/round/ammo/crosshair/cluster art.
+	# Legacy controls keep input only; re-assert every frame in case refresh()
+	# or another system re-shows them.
+	if is_instance_valid(game.mobile_combat_hud):
+		game.mobile_combat_hud.hide()
+	if is_instance_valid(game.speed_label):
+		game.speed_label.modulate.a=0.0
+	if is_instance_valid(game.hint):
+		game.hint.hide()
+	if is_instance_valid(game.reticle):
+		game.reticle.hide() # HUD draws the photo crosshair
+	if is_instance_valid(game.alarm_label):
+		game.alarm_label.hide() # overlapped the status chips; banner owns cues
+	for control in [game.throw_button,game.switch_button,game.player_dash.button]:
+		if is_instance_valid(control):
+			control.modulate.a=0.0
 
 func _place(control:Control,l:float,r:float,t:float,b:float)->void:
 	if not is_instance_valid(control):
@@ -149,6 +170,7 @@ func pointer_blocks(at:Vector2)->bool:
 func _process(dt:float)->void:
 	if not is_instance_valid(game):
 		return
+	_suppress_duplicates()
 	var mode:Variant=game.get("night_combat")
 	# Paint only on change; camera movement and the rest of the render loop add no HUD allocations.
 	score=int(mode.score) if is_instance_valid(mode) else 0
@@ -247,15 +269,15 @@ func gun(at:Vector2,key:String,scale_value:float=1.0,tint:Color=INK)->void:
 
 func pill(r:Rect2)->void:
 	var style:=StyleBoxFlat.new()
-	style.bg_color=Color(0.03,0.05,0.07,0.62)
-	style.border_color=Color(1,1,1,0.55)
+	style.bg_color=PILL_FILL
+	style.border_color=Color(1,1,1,0.48)
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(int(r.size.y*0.5))
 	draw_style_box(style,r)
 
 func circle_button(c:Vector2,r:float,tint:Color=INK)->void:
-	draw_circle(c,r,Color(0.03,0.06,0.08,0.45),true,-1,true)
-	draw_arc(c,r,0,TAU,48,Color(tint,0.78),2.5,true)
+	draw_circle(c,r,BUTTON_FILL,true,-1,true)
+	draw_arc(c,r,0,TAU,48,Color(tint,0.62),2.0,true)
 
 func health_bar(bounds:Rect2)->void:
 	pill(bounds)
@@ -358,7 +380,7 @@ func _draw()->void:
 		var p:=action_bounds(game.throw_button).get_center()
 		circle_button(p,42)
 		var tint:=INK if grenade_count>0 else TEXT_DIM
-		gren(p-Vector2(13,17),tint)
+		draw_texture_rect(GRENADE_ICON,Rect2(p-Vector2(17,21),Vector2(34,42)),false,Color(1,1,1,0.88 if grenade_count>0 else 0.35))
 		word(str(grenade_count),p.x+24,p.y+30,22,tint,0.5)
 	var rp:=action_bounds(reload_button).get_center()
 	var reload_ready:bool=pistol_count<int(game.PISTOL_CAPACITY)
@@ -370,14 +392,4 @@ func _draw()->void:
 	circle_button(dash,38)
 	if dash_fraction<12:
 		draw_arc(dash,38,-PI*0.5,-PI*0.5+TAU*dash_fraction/12.0,32,ARC_COLOR,3.5,true)
-	var dtint:=INK if dash_fraction==12 else TEXT_DIM
-	# Runner glyph + speed lines.
-	for i in 3:
-		draw_line(dash+Vector2(-24,-8+i*9),dash+Vector2(-13,-8+i*9),dtint,3.0,true)
-	draw_circle(dash+Vector2(9,-14),5.5,dtint,true,-1,true)
-	draw_line(dash+Vector2(6,-8),dash+Vector2(-2,3),dtint,4.5,true)
-	draw_line(dash+Vector2(4,-5),dash+Vector2(14,1),dtint,4.0,true)
-	draw_line(dash+Vector2(-2,3),dash+Vector2(9,8),dtint,4.5,true)
-	draw_line(dash+Vector2(9,8),dash+Vector2(8,17),dtint,4.0,true)
-	draw_line(dash+Vector2(-2,3),dash+Vector2(-11,11),dtint,4.5,true)
-	draw_line(dash+Vector2(-11,11),dash+Vector2(-18,15),dtint,4.0,true)
+	draw_texture_rect(DASH_ICON,Rect2(dash-Vector2(24,19),Vector2(48,38)),false,Color(1,1,1,0.88 if dash_fraction==12 else 0.40))
