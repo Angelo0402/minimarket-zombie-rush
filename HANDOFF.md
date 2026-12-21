@@ -1,3 +1,10 @@
+# Visual R09 | Fabric detail without more geometry
+
+- Added stitched-panel color cues, a zipper line, hem and cuff wear to the default D1 hoodie, plus pocket welts and scuffed knees on the trousers. All details use existing vertex colors on the animated mesh; R07's orange hood tab remains. No texture, shader, extra draw pass or geometry added. Still six surfaces, 3,009 vertices and 4,256 triangles.
+- Live Title → Play → D1 fabric test passed with six populated hoodie shades, four trouser shades and all 102 tab vertices. T-rest retained all 1,241 colored vertices and the original material/layout. Rig grip, walk/fire/reload and all seven wardrobe transition checks also passed in native Godot. Teardown warnings remain; no rendered or Galaxy proof.
+- Six Astra 6.2 assignments: garment implementation, art direction, budget, runtime, fabric regression and material pipeline. No changes to rig, lobby, co-op or other wardrobe paths. Next: R10 roster geometry audit, then incremental upgrades only where not duplicating Muse or Codex work.
+- Reproduce with `tests/v930_hero_fabric_smoke.gd` and `tests/v930_hero_t_bind_smoke.gd`, an isolated profile and `godot --headless --fixed-fps 60`. Fixed tick is not device FPS.
+
 # Visual R08 | Verify live joint chains and T-rest preservation
 
 - Verified that the default solo D1 hero attaches pelvis → spine → neck → head; shoulder → elbow → wrist/hand; and hip → knee → ankle/foot on each side. Added a native regression for all 16 parent links and the handgun's fixed attachment relative to the right hand through moving, shooting and refilling. These bounds check transforms and attachment consistency, not visual hand contact.

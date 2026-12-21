@@ -50,12 +50,25 @@ static func build(rig:Skeleton3D, materials:Dictionary = {}) -> MeshInstance3D:
 		arr.resize(Mesh.ARRAY_MAX)
 		for pair in [[Mesh.ARRAY_VERTEX,"p"],[Mesh.ARRAY_NORMAL,"n"],[Mesh.ARRAY_TEX_UV,"uv"],[Mesh.ARRAY_BONES,"b"],[Mesh.ARRAY_WEIGHTS,"w"],[Mesh.ARRAY_INDEX,"i"]]:
 			arr[pair[0]]=data[pair[1]]
-		if key=="cloth" and not materials.has(key):
+		if key in ["cloth","pants"] and not materials.has(key):
 			var colors:=PackedColorArray()
 			colors.resize(data.p.size())
-			colors.fill(Color(PALETTE.cloth))
-			for i in range(tab_start,colors.size()):
-				colors[i]=Color("#ed8345")
+			# Bake wear directly onto existing rings, so details follow skin weights.
+			for i in colors.size():
+				var pos:Vector3=data.p[i]
+				var shade:=Color(PALETTE[key])
+				if key=="cloth":
+					if i>=tab_start: shade=Color("#ed8345")
+					elif pos.y<0.67: shade=Color("#282f38") # ribbed hem
+					elif absf(pos.x)<0.035 and pos.z< -0.10: shade=Color("#515862") # center zip
+					elif pos.z>0.10 and pos.y>0.99 and pos.y<1.09: shade=Color("#444b54") # back yoke
+					elif absf(pos.x)>0.34 and pos.z< -0.15: shade=Color("#424952") # worn cuffs
+				else:
+					var outer:=absf(pos.x)>0.21
+					if outer and pos.y>0.47 and pos.y<0.59: shade=Color("#29353f") # cargo pocket welt
+					elif pos.z< -0.06 and pos.y>0.28 and pos.y<0.43: shade=Color("#49545c") # knee wear
+					elif pos.y<0.21: shade=Color("#303b45") # trouser cuff
+				colors[i]=shade
 			arr[Mesh.ARRAY_COLOR]=colors
 		array_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arr)
 		var surface := array_mesh.get_surface_count()-1
@@ -64,7 +77,7 @@ static func build(rig:Skeleton3D, materials:Dictionary = {}) -> MeshInstance3D:
 		if not mat:
 			var generated := StandardMaterial3D.new()
 			generated.albedo_color=Color(PALETTE[key])
-			if key=="cloth":
+			if key in ["cloth","pants"]:
 				generated.albedo_color=Color.WHITE
 				generated.vertex_color_use_as_albedo=true
 				generated.vertex_color_is_srgb=true
