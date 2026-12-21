@@ -85,9 +85,11 @@ static func _part(parent: Node3D, pos: Vector3, size: Vector3, hex: String, shap
 			var capsule := CapsuleMesh.new()
 			capsule.radius = 0.5; capsule.height = 1.0; capsule.radial_segments = 10; capsule.rings = 4
 			mesh = capsule
-		elif shape == "cylinder":
+		elif shape == "cylinder" or shape == "taper_up":
 			var cylinder := CylinderMesh.new()
-			cylinder.top_radius = 0.36; cylinder.bottom_radius = 0.5; cylinder.height = 1.0; cylinder.radial_segments = 12
+			cylinder.top_radius = 0.5 if shape == "taper_up" else 0.36
+			cylinder.bottom_radius = 0.34 if shape == "taper_up" else 0.5
+			cylinder.height = 1.0; cylinder.radial_segments = 12
 			mesh = cylinder
 		else:
 			var sphere := SphereMesh.new()
@@ -96,8 +98,9 @@ static func _part(parent: Node3D, pos: Vector3, size: Vector3, hex: String, shap
 		_mesh_cache[shape] = mesh
 	var mi := MeshInstance3D.new()
 	mi.mesh = _mesh_cache[shape]
-	mi.position = pos
-	mi.scale = size
+	# Angelo 2026-12-20: real human proportions, not round/blocky.
+	mi.position = Vector3(pos.x * 0.74, pos.y, pos.z * 0.85)
+	mi.scale = Vector3(size.x * 0.74, size.y, size.z * 0.85)
 	mi.rotation = rot
 	mi.material_override = _mat(hex, glow)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -130,27 +133,27 @@ static func build_avatar(character: String, preset: int) -> Node3D:
 	head.position = Vector3(0, 1.30, 0)
 	body.add_child(head)
 	_part(body, Vector3(0, 1.17, 0), Vector3(0.20, 0.24, 0.20), _dark(p[5], 0.22), "cylinder") # neck
-	_part(head, Vector3(0, 0.13, 0), Vector3(0.52, 0.56, 0.48), p[5]) # skull
-	_part(head, Vector3(0, -0.04, 0.03), Vector3(0.40, 0.32, 0.40), p[5]) # jaw
+	_part(head, Vector3(0, 0.16, 0), Vector3(0.52, 0.42, 0.48), p[5]) # skull oval
+	_part(head, Vector3(0, -0.02, 0.03), Vector3(0.40, 0.24, 0.40), p[5]) # jaw
 	for sx in [-1.0, 1.0]:
 		_part(head, Vector3(sx * 0.16, 0.01, 0.15), Vector3(0.18, 0.20, 0.18), p[5]) # cheek
 		_part(head, Vector3(sx * 0.26, 0.10, 0), Vector3(0.09, 0.16, 0.12), _dark(p[5], 0.22)) # ear
-		_part(head, Vector3(sx * 0.125, 0.16, 0.23), Vector3(0.115, 0.135, 0.05), "#f6f2ea") # eye white
-		_part(head, Vector3(sx * 0.125, 0.155, 0.255), Vector3(0.065, 0.085, 0.04), "#1c1c22") # pupil
-		_part(head, Vector3(sx * 0.13, 0.27, 0.24), Vector3(0.16, 0.045, 0.045), p[4], "capsule", 0.0, Vector3(0, 0, sx * -0.18)) # brow
-	_part(head, Vector3(0, 0.07, 0.25), Vector3(0.10, 0.14, 0.10), _dark(p[5], 0.22)) # nose
-	_part(head, Vector3(0, -0.07, 0.24), Vector3(0.15, 0.04, 0.04), "#8a4a42", "capsule") # mouth
+		_part(head, Vector3(sx * 0.125, 0.16, 0.23), Vector3(0.11, 0.065, 0.04), "#f6f2ea") # eye white
+		_part(head, Vector3(sx * 0.125, 0.155, 0.255), Vector3(0.055, 0.055, 0.035), "#1c1c22") # pupil
+		_part(head, Vector3(sx * 0.13, 0.20, 0.21), Vector3(0.15, 0.03, 0.035), p[4], "capsule", 0.0, Vector3(0, 0, sx * -0.18)) # brow
+	_part(head, Vector3(0, 0.05, 0.22), Vector3(0.09, 0.11, 0.09), _dark(p[5], 0.22)) # nose
+	_part(head, Vector3(0, -0.06, 0.21), Vector3(0.13, 0.03, 0.035), "#8a4a42", "capsule") # mouth
 	# Hair: rounded cap/fringe/sides; longer fall for hero_b/hero_d.
-	_part(head, Vector3(0, 0.33, -0.04), Vector3(0.56, 0.34, 0.52), p[4])
-	_part(head, Vector3(0, 0.35, 0.15), Vector3(0.47, 0.20, 0.24), p[4])
-	_part(head, Vector3(0, 0.47, -0.05), Vector3(0.34, 0.12, 0.34), _light(p[4], 0.18))
+	_part(head, Vector3(0, 0.30, -0.04), Vector3(0.56, 0.24, 0.52), p[4])
+	_part(head, Vector3(0, 0.31, 0.13), Vector3(0.47, 0.14, 0.24), p[4])
+	_part(head, Vector3(0, 0.40, -0.05), Vector3(0.34, 0.09, 0.34), _light(p[4], 0.18))
 	var long_hair := character in ["hero_b", "hero_d"]
 	for sx in [-1.0, 1.0]:
 		_part(head, Vector3(sx * 0.245, 0.10 if long_hair else 0.19, -0.02), Vector3(0.15, 0.52 if long_hair else 0.30, 0.32), p[4])
 		_part(head, Vector3(sx * 0.13, 0.44, 0.05), Vector3(0.26, 0.12, 0.30), p[4])
 	_part(head, Vector3(0, 0.08 if long_hair else 0.20, -0.20), Vector3(0.50, 0.58 if long_hair else 0.36, 0.20), p[4])
 	# Torso: layered shirt, tapered waist, hips, collar, belt, pocket.
-	_part(body, Vector3(0, 0.95, 0), Vector3(0.60, 0.58, 0.37), p[1])
+	_part(body, Vector3(0, 0.95, 0), Vector3(0.60, 0.58, 0.37), p[1], "taper_up")
 	_part(body, Vector3(0, 0.73, 0), Vector3(0.52, 0.36, 0.33), _dark(p[1], 0.28), "cylinder")
 	_part(body, Vector3(0, 0.62, 0), Vector3(0.53, 0.30, 0.35), p[2])
 	for sx in [-1.0, 1.0]:
@@ -167,7 +170,7 @@ static func build_avatar(character: String, preset: int) -> Node3D:
 		var sfx := "L" if side == -1 else "R"
 		var arm := Node3D.new()
 		arm.name = "Arm" + sfx
-		arm.position = Vector3(float(side) * 0.40, 1.12, 0)
+		arm.position = Vector3(float(side) * 0.33, 1.12, 0)
 		body.add_child(arm)
 		arms.append(arm)
 		_part(arm, Vector3(0, -0.02, 0), Vector3(0.28, 0.28, 0.30), p[1]) # shoulder ball
@@ -188,7 +191,7 @@ static func build_avatar(character: String, preset: int) -> Node3D:
 		_part(hand, Vector3(float(side) * 0.10, -0.11, 0.05), Vector3(0.05, 0.15, 0.05), _dark(p[5], 0.15), "capsule", 0.0, Vector3(0.6, 0, float(side) * -0.5))
 		var leg := Node3D.new()
 		leg.name = "Leg" + sfx
-		leg.position = Vector3(float(side) * 0.16, 0.62, 0)
+		leg.position = Vector3(float(side) * 0.125, 0.62, 0)
 		actor.add_child(leg)
 		_part(leg, Vector3(0, -0.03, 0.01), Vector3(0.28, 0.26, 0.30), p[2])
 		_part(leg, Vector3(0, -0.17, 0), Vector3(0.26, 0.42, 0.28), p[2], "capsule") # thigh

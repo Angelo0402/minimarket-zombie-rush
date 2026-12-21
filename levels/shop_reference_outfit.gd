@@ -51,7 +51,8 @@ func group(mount:Node3D,piece:String,overlay_only:=false)->Node3D:
 	return node
 
 static func v(p:Array,x:float,y:float,z:float,w:float,h:float,d:float,c:String)->void:
-	FIT.block(p,x,y,z,w,h,d,c)
+	# Angelo 2026-12-20: human proportions, outfit slim with body.
+	FIT.block(p,x*0.74,y,z*0.85,w*0.74,h,d*0.85,c)
 
 func configure(target:Node3D,threshold:float)->void:
 	actor=target

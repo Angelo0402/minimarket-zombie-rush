@@ -98,7 +98,8 @@ func apply(next:Dictionary)->void:
 			(item.material_override as StandardMaterial3D).albedo_color=state.colors[slot]
 
 func b(a:Array,x:float,y:float,z:float,w:float,h:float,d:float,tone:=1.0)->void:
-	a.append([Transform3D(Basis.from_scale(Vector3(w,h,d)),Vector3(x,y,z)),Color(tone,tone,tone)])
+	# Angelo 2026-12-20: human proportions, wardrobe pieces slim with body.
+	a.append([Transform3D(Basis.from_scale(Vector3(w*0.74,h,d*0.85)),Vector3(x*0.74,y,z*0.85)),Color(tone,tone,tone)])
 
 ## Photo direction (Angelo ref): main clothing volumes read round/puffy
 ## (hoodie torso, hood, cap dome, pant legs, shoe uppers), not blocky.
@@ -126,12 +127,28 @@ func _put_group(slot:String,joint:String,data:Array,round_piece:bool)->void:
 		return
 	var mesh:=MultiMesh.new()
 	# Flat details too: thin ellipsoid, never a square slab (foto Angelo).
-	var sphere:=SphereMesh.new()
-	sphere.radius=0.5
-	sphere.height=1.0
-	sphere.radial_segments=12 if round_piece else 10
-	sphere.rings=6 if round_piece else 5
-	mesh.mesh=sphere
+	# Human clothing: torso/pant volumes are tapered cylinders, not eggs.
+	if round_piece and slot=="top":
+		var cap:=CapsuleMesh.new()
+		cap.radius=0.5
+		cap.height=1.0
+		cap.radial_segments=12
+		cap.rings=4
+		mesh.mesh=cap
+	elif round_piece and slot=="pants":
+		var cyl:=CylinderMesh.new()
+		cyl.top_radius=0.5
+		cyl.bottom_radius=0.40
+		cyl.height=1.0
+		cyl.radial_segments=12
+		mesh.mesh=cyl
+	else:
+		var sphere:=SphereMesh.new()
+		sphere.radius=0.5
+		sphere.height=1.0
+		sphere.radial_segments=12 if round_piece else 10
+		sphere.rings=6 if round_piece else 5
+		mesh.mesh=sphere
 	mesh.transform_format=MultiMesh.TRANSFORM_3D
 	mesh.use_colors=true
 	mesh.instance_count=data.size()
@@ -181,14 +198,14 @@ func build(slot:String,index:int)->void:
 				put(slot,"Visual_Arm_"+side,a)
 		"head":
 			if index==0:
-				b(a,0,0.323,0.011,0.612,0.183,0.550)
+				b(a,0,0.300,0.011,0.560,0.140,0.500)
 				b(a,0,0.427,0.003,0.540,0.065,0.502,1.09)
 				b(a,0,0.250,-0.308,0.556,0.044,0.184,0.79)
 				b(a,0,0.285,0.291,0.162,0.035,0.025,0.69)
 			elif index==1:
-				b(a,0,0.319,0.012,0.625,0.200,0.575)
+				b(a,0,0.295,0.012,0.570,0.150,0.520)
 				b(a,0,0.446,0.012,0.474,0.115,0.452,1.08)
-				b(a,0,0.254,0.011,0.636,0.087,0.578,0.78)
+				b(a,0,0.235,0.011,0.580,0.060,0.530,0.78)
 				for x:float in [-0.23,-0.15,-0.07,0.01,0.09,0.17,0.25]:
 					b(a,x,0.252,0.306,0.026,0.069,0.026,1.05)
 			put(slot,"Visual_Head",a)

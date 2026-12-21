@@ -37,37 +37,37 @@ static func apply(g:Node3D,rig:Skeleton3D,zombie:bool,kind:String)->void:
 	if not zombie:
 		# Rounded hair volume/highlights over the rounded base hair.
 		rounded_blocks(head,"player_hair_dark",[
-			[Vector3(0,0.36,0.02),Vector3(0.58,0.30,0.52),Color("#43251d")],
-			[Vector3(-0.25,0.22,0.10),Vector3(0.16,0.34,0.34),Color("#43251d")],
-			[Vector3(0.25,0.22,0.10),Vector3(0.16,0.34,0.34),Color("#43251d")],
-			[Vector3(0,0.24,-0.24),Vector3(0.50,0.26,0.18),Color("#43251d")]],"PlayerRounded_")
+			[Vector3(0,0.32,0.02),Vector3(0.43,0.22,0.44),Color("#2b1c14")],
+			[Vector3(-0.185,0.16,0.08),Vector3(0.07,0.20,0.28),Color("#3a2a22")],
+			[Vector3(0.185,0.16,0.08),Vector3(0.07,0.20,0.28),Color("#3a2a22")],
+			[Vector3(0,0.18,-0.17),Vector3(0.38,0.20,0.14),Color("#2b1c14")]],"PlayerRounded_")
 		rounded_blocks(head,"player_hair_mid",[
-			[Vector3(-0.18,0.43,-0.10),Vector3(0.28,0.13,0.32),Color("#563021")],
-			[Vector3(0.05,0.46,0.02),Vector3(0.32,0.12,0.36),Color("#563021")],
-			[Vector3(0.22,0.40,-0.08),Vector3(0.22,0.20,0.28),Color("#6b4132")],
-			[Vector3(-0.05,0.50,-0.10),Vector3(0.26,0.09,0.28),Color("#825040")]],"PlayerRounded_")
+			[Vector3(-0.13,0.38,-0.08),Vector3(0.21,0.09,0.27),Color("#3a2417")],
+			[Vector3(0.04,0.40,0.02),Vector3(0.24,0.09,0.30),Color("#3a2417")],
+			[Vector3(0.16,0.35,-0.06),Vector3(0.16,0.14,0.23),Color("#4a3020")],
+			[Vector3(-0.04,0.43,-0.08),Vector3(0.20,0.07,0.23),Color("#563021")]],"PlayerRounded_")
 		# Hood roll + backpack straps over the base pack (foto Angelo),
 		# replacing the old square scarf. Player front is -Z, back is +Z.
 		rounded_blocks(spine,"player_hood_pack",[
-			[Vector3(0,1.18,0.22),Vector3(0.46,0.26,0.24),Color("#23262b")],
-			[Vector3(0,0.95,0.30),Vector3(0.48,0.56,0.24),Color("#202329")],
-			[Vector3(0,1.07,0.40),Vector3(0.38,0.30,0.11),Color("#2b2f36")],
-			[Vector3(0,0.78,0.41),Vector3(0.31,0.27,0.10),Color("#202329")],
-			[Vector3(-0.17,0.98,-0.21),Vector3(0.08,0.44,0.05),Color("#e8641e")],
-			[Vector3(0.17,0.98,-0.21),Vector3(0.08,0.44,0.05),Color("#e8641e")],
-			[Vector3(-0.10,0.86,0.45),Vector3(0.07,0.30,0.045),Color("#e8641e")],
-			[Vector3(0.10,0.86,0.45),Vector3(0.07,0.30,0.045),Color("#e8641e")]],"PlayerRounded_")
+			[Vector3(0,1.18,0.17),Vector3(0.35,0.21,0.19),Color("#23262b")],
+			[Vector3(0,0.95,0.24),Vector3(0.38,0.50,0.20),Color("#202329")],
+			[Vector3(0,1.07,0.32),Vector3(0.31,0.27,0.09),Color("#2b2f36")],
+			[Vector3(0,0.78,0.33),Vector3(0.26,0.24,0.08),Color("#202329")],
+			[Vector3(-0.13,0.98,-0.16),Vector3(0.06,0.44,0.04),Color("#e8641e")],
+			[Vector3(0.13,0.98,-0.16),Vector3(0.06,0.44,0.04),Color("#e8641e")],
+			[Vector3(-0.08,0.86,0.37),Vector3(0.055,0.30,0.04),Color("#e8641e")],
+			[Vector3(0.08,0.86,0.37),Vector3(0.055,0.30,0.04),Color("#e8641e")]],"PlayerRounded_")
 		rounded_blocks(spine,"player_belt",[
-			[Vector3(0,0.665,0),Vector3(0.56,0.10,0.38),Color("#382923")],
-			[Vector3(0.23,0.66,-0.19),Vector3(0.15,0.19,0.09),Color("#724631")]],"PlayerRounded_")
+			[Vector3(0,0.665,0),Vector3(0.42,0.09,0.30),Color("#382923")],
+			[Vector3(0.17,0.66,-0.15),Vector3(0.12,0.17,0.07),Color("#724631")]],"PlayerRounded_")
 		for side in ["L","R"]:
 			var foot:Node3D=rig.get_node_or_null("Visual_Foot_"+side)
 			if foot==null: continue
 			rounded_blocks(foot,"player_shoe_"+side,[
-				[Vector3(0,0.02,-0.06),Vector3(0.27,0.18,0.42),Color("#724733")],
-				[Vector3(0,-0.055,-0.06),Vector3(0.28,0.07,0.44),Color("#382923")]],"PlayerRounded_")
+				[Vector3(0,0.02,-0.06),Vector3(0.20,0.15,0.38),Color("#724733")],
+				[Vector3(0,-0.055,-0.06),Vector3(0.21,0.06,0.40),Color("#382923")]],"PlayerRounded_")
 		var actor:=rig.get_parent()
-		actor.set_meta("modelos_arte_profile","player_rounded")
+		actor.set_meta("modelos_arte_profile","player_human")
 		return
 	decorate_zombie(g,rig,kind)
 
