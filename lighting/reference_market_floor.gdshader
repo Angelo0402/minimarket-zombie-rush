@@ -33,6 +33,16 @@ void fragment(){
   float lip = smoothstep(.017,.038,edge);
   ALBEDO = mix(vec3(.338,.323,.295),finish,mix(tile_face,lip,.30));
   ROUGHNESS = mix(.85,mix(.73,.59,traffic),tile_face);
+  // Successive damp sole marks fade inward from the shop door.
+  float step_id = floor((8.8-w.y)/.69);
+  float side = mod(step_id,2.0)*2.0-1.0;
+  vec2 sole = vec2((w.x-.13-side*.16)*8.0,(fract((8.8-w.y)/.69)-.50)*3.2);
+  sole.x += side*.22*sole.y;
+  float imprint = (1.0-smoothstep(.40,1.0,dot(sole,sole)))*
+                  smoothstep(3.1,8.3,w.y)*(1.0-smoothstep(8.3,8.85,w.y));
+  float damp = imprint*tile_face*mix(.55,.90,wear);
+  ALBEDO *= 1.0-.13*damp;
+  ROUGHNESS -= .11*damp;
  }
  METALLIC=0.018;
  // Blurred diffuse imprints beneath fluorescent tubes and at the cooler bank.

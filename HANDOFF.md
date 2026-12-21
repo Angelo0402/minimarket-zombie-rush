@@ -1,3 +1,9 @@
+# Visual R19 | Damp footprints on minimarket tiles
+
+- Alternating damp footprints start at the entrance and fade into the D1 aisle. They subtly darken the tile faces and reduce roughness, leaving the grout readable. Uses the existing floor mesh, shader/pass and wear variation. No new textures, lights, geometry or collision; the worn-floor shader does do a little more math. No Galaxy GPU timing taken.
+- Actual Title → Play verified the floor shader was bound to the original mesh and followed the entrance-to-aisle joystick route. Still 351 collision boxes (same hash) and 38 lights. The stale floor test expectations were corrected against the previously established baseline. Shelf/cooler paths, boarded window alignment/repair/next wave and Mystery Box all passed.
+- Six Astra 6.2 lanes: shader, live floor test, arithmetic budget, footprint alignment, route regressions and compiler feasibility. Native binding and source checks are not pixel verification. Next R20: add a focused environmental storytelling detail without blocking a path or adding expensive lighting.
+
 # Visual R18 | Cooler door handles and seals
 
 - The six solo D1 cooler bays now have raised steel pulls on two mounts and vertical rubber seals instead of flat plates. Existing metal/frame batches, cyan lights and bottle stock retained. 18 additional box instances (+216 triangles), no new material batches, lights, collisions or shadows. Grips project 2 cm farther visually only; other paths retain their old art.
