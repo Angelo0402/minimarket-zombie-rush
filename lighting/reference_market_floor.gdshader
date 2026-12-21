@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
+uniform bool market_worn_finish = false;
 varying vec3 loc;
 void vertex(){ loc=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz; }
 float tile_variation(vec2 p){ return fract(sin(dot(p,vec2(29.53,79.15)))*3829.42); }
@@ -22,6 +23,17 @@ void fragment(){
  vec3 base=mix(beige,gray,checker)*mix(.89,1.10,tile)*mix(.95,1.03,fleck)*mix(.95,1.05,wear);
  ALBEDO=mix(vec3(.22,.209,.179),base,tile_face);
  ROUGHNESS=mix(.86,.65,tile_face)+.08*tile;
+ if (market_worn_finish) {
+  // Lower contrast, with patchy maintenance wear and narrow dirt in joints.
+  float patch = smoothstep(-.48,.48,sin(w.x*.91+w.y*.43)*cos(w.y*.83-w.x*.23));
+  float traffic = (1.0-smoothstep(1.1,5.9,abs(w.x-.25)))*patch;
+  vec3 wash = mix(vec3(.48,.453,.412),vec3(.51,.472,.413),smoothstep(.08,.87,tile));
+  float nick = .97+.05*fleck;
+  vec3 finish = wash*nick*mix(.94,1.04,traffic)*mix(.975,1.025,wear);
+  float lip = smoothstep(.017,.038,edge);
+  ALBEDO = mix(vec3(.338,.323,.295),finish,mix(tile_face,lip,.30));
+  ROUGHNESS = mix(.85,mix(.73,.59,traffic),tile_face);
+ }
  METALLIC=0.018;
  // Blurred diffuse imprints beneath fluorescent tubes and at the cooler bank.
  // This is a baked-like world-space material, not a screen-space reflection.

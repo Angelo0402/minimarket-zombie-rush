@@ -152,6 +152,8 @@ static func apply(g:Node3D)->void:
 				child.hide()
 	var floor_surface:=ShaderMaterial.new()
 	floor_surface.shader=FLOOR
+	if g.district == 1 and g.wave_mode and not g.night_district:
+		floor_surface.set_shader_parameter("market_worn_finish", true)
 	g.box(root,Vector3(0.0,-0.022,0.0),Vector3(14.0,0.044,18.0),floor_surface)
 	for z in [-7.22,-3.6,0.02,3.64,7.26]:
 		g.overhead_panels.append(g.box(root,Vector3(0.0,3.63,float(z)),Vector3(14.0,0.21,0.10),mats.cream))

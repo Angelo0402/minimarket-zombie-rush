@@ -1,3 +1,9 @@
+# v930 visual integration | Minimarket ceramic floor
+
+- Selectively ported the worn finish to D1's existing ceramic floor: subtler beige-gray tiles and grout, worn paths and irregular sheen. The existing cyan cooler spill and warm fixture contribution are unchanged. This uses the existing opaque surface and adds no texture samples, mesh, collider or lights.
+- Godot 4.8 headless Title → D1 verified one live 14 × 18 m floor surface with the opt-in, 36 original lights and unchanged 350 collision boxes (hash 1899042332). No rendered capture, Galaxy FPS or APK from this round.
+- Six Astra 6.2 assignments: selective shader port, level mount, native material test, mobile budget, gameplay regressions and capture feasibility.
+
 # v930 visual integration | D1 walker torso
 
 - The normal walker has an original rounded 3D torso with worn cloth, irregular hem and collar. It replaces the visible block on the same spine joint, without changing the head, arms, collision, aim, or camera; special enemies and lobby art are untouched.
