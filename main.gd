@@ -134,13 +134,20 @@ var invert_look_y:=false
 var camera_extension:=-1.0
 const CAMERA_CLEARANCE:=0.24
 const CAMERA_RESTORE_SPEED:=8.0
-# Photo framing (visual2 PRUEBA): low shoulder near hero head height, a
-# touch farther back so the hero stays left and not giant, center aim free.
-const SHOULDER_BOOM:=Vector3(1.72,1.62,3.22)
-const SHOULDER_LOOK_DOWN:=1.02
+# Photo framing (Angelo 2026-12-21): close over-shoulder like his reference
+# (hero left foreground, cropped at the hips, gun right of his head) with
+# the center reticle/doorway clear. Boom 1.63m (was 3.67m); hero scale is
+# unchanged (AVATAR_SCALE, same as lobby/coop) so he reads human, not giant.
+# Projected 16:9: head center x~0.28, crown y~0.30, right shoulder x~0.39,
+# feet below frame; aspect_scale keeps that framing on wider phones.
+const SHOULDER_BOOM:=Vector3(0.64,1.12,1.50)
+const SHOULDER_LOOK_DOWN:=0.55
 const SHOULDER_REFERENCE_ASPECT:=16.0/9.0
-const SHOULDER_HIDE_NEAR:=1.02
-const SHOULDER_SHOW_AFTER:=1.22
+const SHOULDER_HIDE_NEAR:=0.72
+const SHOULDER_SHOW_AFTER:=0.92
+# Held-weapon mount in authored character space, near center-right so both
+# arms can reach the pistol (two-hand aim pose in character()).
+const WEAPON_MOUNT:=Vector3(0.10,1.00,-0.50)
 const TOUCH_RADIUS:=75.0
 const TOUCH_DEAD_ZONE:=0.12
 const MobileCombatHUD=preload("res://mobile_combat_hud.gd")
@@ -534,7 +541,7 @@ func _ready() -> void:
 		wall_weapon.position=Vector3(2.32,0,9.58) # door pier, clear of window entry
 		add_child(wall_weapon)
 	camera=Camera3D.new()
-	camera.fov=65
+	camera.fov=58
 	camera.current=true
 	add_child(camera)
 	light_flash=lamp(Vector3.ZERO,Color("#ffb44b"),0.0,3.2)
@@ -846,8 +853,12 @@ func character(actor: Node3D, zombie: bool, kind: String="walker") -> void:
 	for side in [-1,1]:
 		var arm:=Node3D.new()
 		arm.name="ArmL" if side==-1 else "ArmR"
-		arm.position=Vector3(float(side)*0.41,1.11,0.035) if zombie else Vector3(float(side)*0.33,0.92,-0.10)
+		arm.position=Vector3(float(side)*0.41,1.11,0.035) if zombie else Vector3(float(side)*0.27,0.92,-0.10)
 		body.add_child(arm)
+		if not zombie:
+			# Two-hand aim: both arms converge on WEAPON_MOUNT (left arm
+			# crosses to support, right hand on the grip), never arms open.
+			arm.rotation.y=-0.72 if side==-1 else 0.42
 		arms.append(arm)
 	# --- Head: round skull, jaw, cheeks, ears, nose, eyes, brows, mouth ---
 	part(body,Vector3(0,1.19,0),Vector3(0.20*pw,0.28,0.20*pw),skin_dark,"cylinder") # neck
@@ -918,8 +929,8 @@ func character(actor: Node3D, zombie: bool, kind: String="walker") -> void:
 		for sx in [-1.0,1.0]:
 			part(body,Vector3(sx*0.13,0.98,0.15*f),Vector3(0.06,0.44,0.04),accent,"capsule",Vector3(0,0,sx*0.16))
 			part(body,Vector3(sx*0.08,0.86,-0.35*f),Vector3(0.055,0.30,0.04),accent,"capsule")
-		pistol_mesh=make_weapon(actor,Vector3(0.43,1.03,-0.34),false)
-		rifle_mesh=make_weapon(actor,Vector3(0.43,1.03,-0.34),true)
+		pistol_mesh=make_weapon(actor,WEAPON_MOUNT,false)
+		rifle_mesh=make_weapon(actor,WEAPON_MOUNT,true)
 		build_special_models(actor)
 		var held: Array[Node3D]=[pistol_mesh,rifle_mesh]
 		for weapon in special_meshes.values():
@@ -953,6 +964,7 @@ func character(actor: Node3D, zombie: bool, kind: String="walker") -> void:
 			part(hand,Vector3(side_float*0.115,-0.12,0.08*f),Vector3(0.055,0.17,0.055),skin_dark,"capsule",Vector3(0.82*f,0,side_float*-0.55))
 		else:
 			fore.position=Vector3(0,0,-0.24)
+			fore.rotation.y=-0.15 if side==-1 else 0.10
 			hand.position=Vector3(0,0,-0.17)
 			part(arm,Vector3(0,0.02,0.03),Vector3(0.20,0.21,0.21),cloth)
 			part(arm,Vector3(0,0,-0.11),Vector3(0.16,0.36,0.18),cloth,"capsule",Vector3(PI/2,0,0))
@@ -1400,7 +1412,7 @@ func move_camera(dt:float=-1.0) -> void:
 	var viewport_size:=get_viewport().get_visible_rect().size
 	var aspect_scale:=clampf(viewport_size.x/maxf(1.0,viewport_size.y)/SHOULDER_REFERENCE_ASPECT,0.78,1.28)
 	var ideal:=player.position+b*Vector3(SHOULDER_BOOM.x*aspect_scale,SHOULDER_BOOM.y,SHOULDER_BOOM.z)
-	var pivot:=player.position+Vector3.UP*1.40
+	var pivot:=player.position+Vector3.UP*1.18
 	var boom:=ideal-pivot
 	var visible_boom:=boom.length()
 	for wall in map_boxes:
@@ -1756,7 +1768,7 @@ func throw_grenade()->void:
 func stream_flamethrower(dt:float)->void:
 	if not is_instance_valid(fx) or int(special_ammo.get("flame",0))<=0:
 		return
-	var muzzle:=player.position+Basis(Vector3.UP,yaw)*Vector3(0.43,1.03,-0.83)
+	var muzzle:=player.position+Basis(Vector3.UP,yaw)*Vector3(0.08,0.80,-0.82)
 	var center:=get_viewport().get_visible_rect().size*0.5
 	var sight:=camera.project_ray_normal(center)
 	var heading:Vector3=((camera.position+sight*7.6)-muzzle).normalized()
@@ -1827,12 +1839,12 @@ func emit_round(mode:String,rifle_shot:bool)->void:
 	var player_sound:=flame_sound if mode=="flame" else rifle_sound if rifle_shot or mode=="minigun" or (Arsenal.CATALOG.has(mode) and mode!="smg") else fire_sound
 	player_sound.pitch_scale=(1.09 if mode=="minigun" else 0.985)+float(ammo%4)*0.009
 	player_sound.play()
-	var muzzle_z:float=-0.83 if not mode.is_empty() else -0.70 if rifle_shot else -0.49
-	light_flash.position=player.position+Basis(Vector3.UP,yaw)*Vector3(0.43,1.03,muzzle_z)
-	var center:=player.position+Vector3.UP*1.03
+	var muzzle_z:float=-0.82 if not mode.is_empty() else -0.70 if rifle_shot else -0.56
+	light_flash.position=player.position+Basis(Vector3.UP,yaw)*Vector3(0.08,0.80,muzzle_z)
+	var center:=player.position+Vector3.UP*0.82
 	var tip:=light_flash.position
 	if Arsenal.CATALOG.has(mode):
-		tip=player.position+Basis(Vector3.UP,yaw)*(Vector3(0.43,1.03,-0.29)+ArsenalModels.muzzle_tip(mode))
+		tip=player.position+Basis(Vector3.UP,yaw)*(Vector3(0.08,0.80,-0.39)+ArsenalModels.muzzle_tip(mode)*0.78)
 	# Rig reach is cosmetic: every projectile starts on the player's side of solid cover.
 	var block:=nearest_contact(center,tip,true)
 	var safe_depth:=maxf(0.0,center.distance_to(block.point)-0.025)
@@ -1996,11 +2008,12 @@ func announce(message: String, duration:=2.0) -> void:
 
 const WALKER_HP:=3
 # Angelo 2026-12-20 photo: every normal zombie is smaller than the player
-# (0.78) and well under the door lintel (~3.08). Brute reads bigger through
+# (0.78; brute was 0.74 = same height as player, now 0.70) and well under
+# the door lintel (~3.08). Brute reads bigger through
 # width/shoulders, not height; boss (RooftopBoss.SCALE) remains huge.
-const WALKER_SCALE:=0.66
-const RUNNER_SCALE:=0.62
-const BRUTE_SCALE:=0.74
+const WALKER_SCALE:=0.66 # 0.64 broke ground-entry guard sampling (head sample in low solid)
+const RUNNER_SCALE:=0.60
+const BRUTE_SCALE:=0.70
 func zombie_scale(kind:String,is_boss:=false)->float:
 	return RooftopBoss.SCALE if is_boss else BRUTE_SCALE if kind=="brute" else RUNNER_SCALE if kind=="runner" else WALKER_SCALE
 const WALKER_DAMAGE:=12
@@ -3023,7 +3036,7 @@ func build_special_models(actor: Node3D) -> void:
 	for kind in special_keys():
 		var mount:=Node3D.new()
 		actor.add_child(mount)
-		mount.position=Vector3(0.43,1.03,-0.29)
+		mount.position=WEAPON_MOUNT
 		mount.hide()
 		special_meshes[kind]=mount
 		if Arsenal.CATALOG.has(kind):
