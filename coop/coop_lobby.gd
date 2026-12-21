@@ -270,7 +270,7 @@ func _build_room() -> void:
 	add_child(feedback)
 	status_label = _label(layer, Vector2(40, 24), 44)
 	seats_label = _label(layer, Vector2(40, 90), 30)
-	timer_label = _label(layer, Vector2(40, 470), 34)
+	timer_label = _label(layer, Vector2(40, 405), 30)
 	_build_character_picker(layer)
 	if from_menu:
 		var back := Button.new()
