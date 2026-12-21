@@ -51,6 +51,8 @@ var preview_key := ""
 var match_packed: PackedScene # main.tscn, threaded-loaded during loading gate
 var match_started := false
 var last_tick_msec := 0
+var _refresh_clock := -1 # displayed lobby second at last _refresh (opt guard)
+var _refresh_phase := ""
 
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -462,7 +464,14 @@ func _process(delta: float) -> void:
 			"map_ready": map_ready_seen,
 			"start_reason": session.start_reason, "seats": session.seats,
 			"prep_left": session.prep_left, "lobby_left": session.lobby_left})
-	_refresh()
+	# Opt guard: every _refresh input changes via an event that already
+	# calls _refresh (join/ready/sync/phase/broadcast/wardrobe) except the
+	# 1-second countdown. Rebuilding 4 label strings + seat lines at 60fps
+	# for a clock that ticks 1/s was allocation churn; refresh on second
+	# or phase change only. Direct _refresh calls stay immediate.
+	var clock := _displayed_clock()
+	if clock != _refresh_clock or session.phase != _refresh_phase:
+		_refresh()
 
 func _finish(result: Dictionary) -> void:
 	if finished:
@@ -689,9 +698,21 @@ func _clock(seconds: float) -> String:
 	var total := int(ceil(maxf(0.0, seconds)))
 	return "%d:%02d" % [total / 60, total % 60]
 
+func _displayed_clock() -> int:
+	match session.phase:
+		"lobby":
+			return int(ceil(maxf(0.0, session.lobby_left)))
+		"loading":
+			return int(ceil(maxf(0.0, session.loading_left)))
+		"prep":
+			return int(ceil(maxf(0.0, session.prep_left)))
+	return -1
+
 func _refresh() -> void:
 	if status_label == null:
 		return
+	_refresh_clock = _displayed_clock()
+	_refresh_phase = session.phase
 	if menu_note != "":
 		status_label.text = menu_note
 	elif session.phase == "loading":

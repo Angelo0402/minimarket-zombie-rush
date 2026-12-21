@@ -19,6 +19,9 @@ var wave_mode:=true
 const CombatEffects=preload("res://combat_effects.gd")
 var fx: Node3D
 var grenades:=2
+var _grenades_shown:=-999999 # opt guard: skip per-frame grenade text format
+var _alarm_shown_sec:=-1
+var _alarm_shown_distracted:=-1
 var throw_button: Button
 var grenade_sound: AudioStreamPlayer
 var flame_fuel_clock:=0.0
@@ -1028,7 +1031,8 @@ func build_ui() -> void:
 	refresh()
 
 func refresh() -> void:
-	if is_instance_valid(throw_button):
+	if is_instance_valid(throw_button) and (grenades!=_grenades_shown or throw_button.text.is_empty()):
+		_grenades_shown=grenades
 		throw_button.text="GRENADE  %d" % grenades
 		throw_button.disabled=grenades<=0
 	var weapon_label:String=String(Arsenal.profile(special_weapon).get("title","")) if Arsenal.CATALOG.has(special_weapon) else "MINIGUN" if special_weapon=="minigun" else "FLAMETHROWER" if special_weapon=="flame" else "RIFLE" if using_rifle else "PISTOL"
@@ -1047,7 +1051,11 @@ func refresh() -> void:
 			# START uses an independent HUD layer; keep our outlined cue below it.
 			if is_instance_valid(pause_panel) and is_instance_valid(pause_panel.start_button):
 				alarm_label.position.y=pause_panel.start_button.get_global_rect().end.y+14.0-alarm_label.get_parent().get_global_rect().position.y
-			alarm_label.text="ALARM  •  %d s  •  %d distracted" % [ceili(alarm_left),distracted_count]
+			var alarm_sec:=ceili(alarm_left)
+			if alarm_sec!=_alarm_shown_sec or distracted_count!=_alarm_shown_distracted or alarm_label.text.is_empty():
+				_alarm_shown_sec=alarm_sec
+				_alarm_shown_distracted=distracted_count
+				alarm_label.text="ALARM  •  %d s  •  %d distracted" % [alarm_sec,distracted_count]
 	if is_instance_valid(hint):
 		if chapter_transfer_active:
 			hint.text=""
