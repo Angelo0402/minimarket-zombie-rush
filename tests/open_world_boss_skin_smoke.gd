@@ -47,12 +47,19 @@ func run_case(yard:bool)->bool:
 					art_ok=a.get_node_or_null("CharacterSkeleton/Visual_Head")!=null and not a.has_meta("roof_boss")
 					var rig:=a.get_meta("boss_rig",null) as Skeleton3D
 					var mesh:=a.get_meta("boss_mesh",null) as MeshInstance3D
-					if rig==null or mesh==null or mesh.skin==null or not mesh.is_visible_in_tree() or rig.get_bone_count()!=23:
-						print("Boss missing visible 23-bone skinned body")
+					if rig==null or mesh==null or mesh.skin==null or not mesh.is_visible_in_tree() or rig.get_bone_count()!=66:
+						print("Boss missing visible 66-bone skinned body")
 						return false
 					var visual:=a.get_meta("boss_visual") as Node3D
 					for m in a.find_children("*","MeshInstance3D",true,false):
 						if m.is_visible_in_tree() and not visual.is_ancestor_of(m) and visual!=m: art_ok=false
+					var ap:=a.get_meta("boss_player") as AnimationPlayer
+					var clipmap:Dictionary=a.get_meta("boss_clips")
+					for semantic in ["Walk","Punch","RecieveHit","Defeat"]:
+						if not clipmap.has(semantic) or not ap.has_animation(clipmap[semantic]): return false
+					var visual_box:AABB=_world_skin_box(mesh,rig)
+					print("boss imported mesh bounds=",visual_box," bones=",rig.get_bone_count())
+					if visual_box.size.y<3.2 or visual_box.size.y>3.9 or maxf(visual_box.size.x,visual_box.size.z)>3.1: return false
 					var old_pos:Vector3=a.position
 					var walk_pose:Array=[]
 					for j in rig.get_bone_count(): walk_pose.append(rig.get_bone_pose_rotation(j))
@@ -61,7 +68,7 @@ func run_case(yard:bool)->bool:
 					for j in rig.get_bone_count():
 						if rig.get_bone_pose_rotation(j).angle_to(walk_pose[j])>.015: walk_joints+=1
 					art_ok=art_ok and walk_joints>=2 and a.position.distance_to(old_pos)>.01
-					print("yard=",yard," walk joints=",walk_joints)
+					print("yard=",yard," walk joints=",walk_joints," walk bounds=",_world_skin_box(mesh,rig))
 					var old_player:Vector3=g.player.position
 					var old_health:int=g.health
 					var delay:float=g.horde_delay
@@ -79,7 +86,7 @@ func run_case(yard:bool)->bool:
 					var moving_joints:=0
 					for j in rig.get_bone_count():
 						if rig.get_bone_pose_rotation(j).angle_to(pose_before[j])>.015: moving_joints+=1
-					print("attack moving joints=",moving_joints)
+					print("attack moving joints=",moving_joints," attack bounds=",_world_skin_box(mesh,rig))
 					art_ok=art_ok and moving_joints>=2
 					var before:bool=g.health==100
 					g.process_wave(.06)
@@ -108,3 +115,28 @@ func run_case(yard:bool)->bool:
 	var next:bool=g.wave==12 and current_scene==g and g.night_hud==hud and (not g.wave_actors.is_empty() or not g.wave_queue.is_empty())
 	print("STREET BOSS repeat=",repeat_ok," rig=",art_ok," contact=",contact_ok," intact=",intact," distinct=",ids.size()," durable=",durable," held=",held," single_kill=",one_kill," next=",next)
 	return repeat_ok and art_ok and contact_ok and intact and ids.size()==1 and durable and held and one_kill and next
+
+func _world_skin_box(mesh:MeshInstance3D,rig:Skeleton3D)->AABB:
+	rig.force_update_all_bone_transforms()
+	var matrices:Array[Transform3D]=[]
+	for idx in mesh.skin.get_bind_count():
+		var joint:=mesh.skin.get_bind_bone(idx)
+		if joint<0: joint=rig.find_bone(mesh.skin.get_bind_name(idx))
+		if joint<0: return AABB()
+		matrices.append(mesh.global_transform*rig.get_bone_global_pose(joint)*mesh.skin.get_bind_pose(idx))
+	var bounds:=AABB()
+	var first:=true
+	for s in mesh.mesh.get_surface_count():
+		var arr:=mesh.mesh.surface_get_arrays(s)
+		var vertices:PackedVector3Array=arr[Mesh.ARRAY_VERTEX]
+		var joints:PackedInt32Array=arr[Mesh.ARRAY_BONES]
+		var weights:PackedFloat32Array=arr[Mesh.ARRAY_WEIGHTS]
+		var stride:=int(joints.size()/vertices.size())
+		for v in vertices.size():
+			var pt:=Vector3.ZERO
+			for k in stride:
+				var i:=v*stride+k
+				pt+=(matrices[joints[i]]*vertices[v])*weights[i]
+			bounds=AABB(pt,Vector3.ZERO) if first else bounds.expand(pt)
+			first=false
+	return bounds

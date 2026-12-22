@@ -38,6 +38,10 @@ static func pose(a:Node3D,key:StringName,phase:float)->void:
 
 static func death(a:Node3D,fall:Tween)->void:
 	if not a.has_meta(&"boss_player"): return
+	# The Brute Death clip lowers its hips 0.93m before model scaling.
+	# Hold its last manual pose and let the native fall tip the whole body once.
+	var clips:Dictionary=a.get_meta(&"boss_clips")
+	if String(clips[&"Defeat"]).ends_with("Death"): return
 	pose(a,&"Defeat",0.)
 	# Runs in parallel with the existing native .47s fall, never delays its payout.
 	fall.tween_method(func(t:float)->void: pose(a,&"Defeat",t),0.,1.,.47)

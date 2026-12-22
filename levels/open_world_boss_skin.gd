@@ -1,16 +1,22 @@
 extends RefCounted
 ## Visual replacement on the existing combat actor. Never remove its driver nodes.
 const MODEL := "res://art/zombies/zombie-male-godot.glb"
+const CANDIDATE := "res://art/zombies/vinish-brute.glb"
+const ALIASES := {&"Punch":"Attack",&"RecieveHit":"Hit",&"Defeat":"Death"}
 const CLIPS := [&"Idle", &"Walk", &"Punch", &"RecieveHit", &"Defeat"]
 static var fitted_bounds := {}
 
 static func equip(actor: Node3D) -> bool:
 	if actor.has_meta(&"boss_visual"):
 		return true
+	if ResourceLoader.exists(CANDIDATE) and _mount(actor,CANDIDATE,true): return true
+	return _mount(actor,MODEL,false)
+
+static func _mount(actor:Node3D,path:String,is_candidate:bool)->bool:
 	var legacy := actor.get_node_or_null("CharacterSkeleton") as Skeleton3D
-	if legacy == null or not ResourceLoader.exists(MODEL):
+	if legacy == null or not ResourceLoader.exists(path):
 		return false
-	var packed := load(MODEL) as PackedScene
+	var packed := load(path) as PackedScene
 	if packed == null:
 		return false
 	var source := packed.instantiate() as Node3D
@@ -25,18 +31,31 @@ static func equip(actor: Node3D) -> bool:
 	var player := players[0] as AnimationPlayer
 	var clips := {}
 	for key in CLIPS:
+		var wanted:=String(ALIASES.get(key,key) if is_candidate else key)
 		for name_ in player.get_animation_list():
-			if String(name_) == String(key) or String(name_).ends_with("|"+String(key)) or String(name_).ends_with("_"+String(key)):
+			if String(name_) == wanted or String(name_).ends_with("|"+wanted) or String(name_).ends_with("_"+wanted):
 				clips[key] = name_
 				break
-	if clips.size()!=CLIPS.size() or rig.get_bone_count()!=23 or mesh.skin==null or mesh.get_node_or_null(mesh.skeleton)!=rig:
+	if clips.size()!=CLIPS.size() or rig.get_bone_count()!=(66 if is_candidate else 23) or mesh.skin==null or mesh.get_node_or_null(mesh.skeleton)!=rig:
 		source.free()
 		return false
-	var box := _skinned_bounds(mesh)
+	if is_candidate:
+		# The T-pose spreads both arms far beyond their playable width.
+		var staging:=Node3D.new()
+		actor.add_child(staging)
+		staging.visible=false
+		staging.add_child(source)
+		player.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		player.play(clips[&"Idle"])
+		player.advance(0.)
+		rig.force_update_all_bone_transforms()
+		staging.remove_child(source)
+		staging.free()
+	var box := _skinned_bounds(mesh,StringName(path))
 	if not box.size.is_finite() or box.size.y<0.25:
 		source.free()
 		return false
-	var factor := minf(2.04/box.size.y,minf(1.65/maxf(box.size.x,0.001),1.18/maxf(box.size.z,0.001)))
+	var factor := minf((1.84 if is_candidate else 2.04)/box.size.y,minf(1.65/maxf(box.size.x,0.001),1.18/maxf(box.size.z,0.001)))
 	var old_meshes := actor.find_children("*","MeshInstance3D",true,false)
 	var mount := Node3D.new()
 	mount.name = "BossWeightedVisual"
@@ -44,7 +63,8 @@ static func equip(actor: Node3D) -> bool:
 	source.scale *= factor
 	source.position -= Vector3(box.get_center().x,box.position.y,box.get_center().z)*factor
 	actor.add_child(mount)
-	preload("res://levels/open_world_boss_style.gd").apply(source)
+	if not is_candidate: preload("res://levels/open_world_boss_style.gd").apply(source)
+	actor.set_meta(&"boss_model_path",path)
 	player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	player.play(clips[&"Idle"])
 	player.advance(0.0)
