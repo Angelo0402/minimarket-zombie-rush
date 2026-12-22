@@ -4,6 +4,7 @@ const ServiceGate:=preload("res://levels/open_world_paid_gate.gd")
 var service_gate:Node
 var armor_hud:Control
 var armor_shop:Node
+var arsenal_rack:Node
 var armor_points:=0
 const ARMOR_CAP:=40
 const ARMOR_PRICE:=30
@@ -41,6 +42,8 @@ func _ready()->void:
 		service_gate.setup(self)
 		armor_shop=preload("res://levels/open_world_armor_shop.gd").new()
 		armor_shop.setup(self)
+		arsenal_rack=preload("res://levels/open_world_arsenal_rack.gd").new()
+		arsenal_rack.setup(self)
 		if is_instance_valid(night_hud):
 			armor_hud=preload("res://levels/open_world_armor_hud.gd").attach(night_hud)
 			armor_hud.sync(armor_points,ARMOR_CAP)
@@ -55,6 +58,9 @@ func _input(e:InputEvent)->void:
 		get_viewport().set_input_as_handled()
 		return
 	if is_instance_valid(armor_shop) and armor_shop.handle(e):
+		get_viewport().set_input_as_handled()
+		return
+	if is_instance_valid(arsenal_rack) and arsenal_rack.handle(e):
 		get_viewport().set_input_as_handled()
 		return
 	super._input(e)
