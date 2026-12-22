@@ -1,61 +1,42 @@
-# Muse original zombies — Minimarket
+# Normal zombies — zombie10 (PRUEBA, Angelo approved 2026-12-22)
 
-Two normal zombies, designed and built by Muse for Angelo's Minimarket:
-Zombie Rush. Procedural Blender geometry and materials only
-(`tools/build_muse_zombies.py`, .blend sources included). CoD AW (Host/Oz)
-and PvZ images Angelo shared were studied online as mood references
-only (deformity/asymmetry/glowing eyes; big head/arms-forward readable
-silhouette): no model, texture, rig, animation, logo or character
-design was copied or imported. Dot approved the v3 direction
-2026-12-22; same bone names, six clips and size for integration.
+Angelo supplied `zombie__1__10_kmyf.zip`, saw the Blender 360 GIF, said
+"sí" and explicitly accepted the license risk. This replaces the rejected
+Muse v3 normal zombies in the same two slots/paths so Dot's integration
+(`levels/open_world_muse_zombie_skin.gd`, crawler, window/ground entries,
+heavy variants) works unchanged. No `main.gd` / `open_world_*` edits.
 
-## Authorship / license
+## License — RISK ACCEPTED, NOT CLEARED
 
-Original work created 2026-12-22 for this project. No third-party assets,
-so no external license or attribution is required. Free for use in the
-game, including commercial distribution.
+- The ZIP contains no license, author or readme: `source/zombie1.fbx`
+  (Cinema 4D) + 4 textures.
+- Probable match: Sketchfab "Zombie" by pooiloui2, CC BY 4.0 —
+  https://sketchfab.com/3d-models/zombie-74f9ee1ed8c547f99c440cd329dd37e8
+- Red flag: FBX authored by "Dries" (2018) predates the 2020 Sketchfab
+  upload, so it may be a re-upload; CC BY credit does not prove authorship.
+- Angelo accepted this risk 2026-12-22 for PRUEBA. **Do not ship to a
+  store / commercial release until origin is clarified.** Keep this note
+  and the pooiloui2 CC BY credit with any distribution.
 
-## Files
+## Conversion (`tools/build_zombie10.py`, Blender)
 
-- `cajero_nocturno.glb` — v3 reference redesign (Angelo rejected v2):
-  gaunt hunched cashier, oversized bald head, infection boils on the
-  jaw/neck, one glowing amber eye + one milky dead eye, slack jaw with
-  chunky teeth, exposed ribbed chest, torn teal polo, crooked dark
-  apron, claw hands, one bare foot.
-- `repartidora_freezer.glb` — v3: stocky freezer delivery zombie,
-  oversized head, bulging uneven glowing eyes, wide toothy mouth,
-  crooked cap over a bun, open torn vest with stitched exposed belly,
-  thermal backpack with ice packs, one bare foot.
-
-## Contract for Dot (integration)
-
-- 23 bones: root/pelvis/spine/chest/neck/head/jaw, clavicle/upper_arm/
-  forearm/hand L+R, thigh/shin/foot/toe L+R.
-- Clips (24 fps authored): `Idle` 48f/2.00 s loop, `Walk` 25f/1.04 s
-  loop, `Run` 17f/0.71 s loop, `Attack` 24f/1.00 s (windup f9,
-  strike f14 hands forward, impact hold f14-f17, recover f24),
-  `Hit` 14f/0.58 s (flinch f4, hold to f7), `Death` 36f/1.50 s
-  (falls back, impact f18, hold, settle f27-f36). Walk/Run are full
-  cycles: first and last keys match, no loop pop. Every bone is keyed
-  at clip start/end (no constant-channel poses).
-- In-place locomotion: no root translation in Walk/Run; the actor moves
-  the node. Actor speeds in game: walker 1.24 m/s, runner 2.52 m/s.
-  Attack root lunges forward at the strike; damage frame f14 (0.58 s).
-- Feet at origin, height ~1.62 m (cajero, hunched) / ~1.50 m
-  (repartidora) before actor scaling; normal zombies stay smaller than
-  the player and fit door frames. Suggested hitbox capsule: radius
-  0.34 m, height 1.55 m (cajero) / 1.42 m (repartidora), centred x/z.
-- Vertex-coloured body + emissive eyes: **2 meshes / 2 materials /
-  2 draw calls per zombie** (v1 was 29-30 meshes), no textures,
-  ~3.8-4.2k polygons each, rigid per-bone weights, sunken eye sockets,
-  hair, torn/reflective clothing details for night readability.
-- Dot owns enemy integration (windows/ground entry, crawler, dog,
-  combat tests). Muse does not edit `main.gd`, `levels/open_world_*`
-  or the dog; Dot does not edit this folder, lobby or co-op.
+- 68 bones -> 23-bone contract (root/pelvis/spine/chest/neck/head/jaw,
+  clavicle/upper_arm/forearm/hand L+R, thigh/shin/foot/toe L+R); finger,
+  eye, lip and ankle weights merged into hand/head/foot, max 4 influences.
+- 1 mesh / 1 material / 1 draw, 7,568 tris, textures 2048 -> 512 JPEG,
+  specular wet look remapped to roughness 0.92. GLB ~0.50 MB each.
+- Two tints in the existing slots: `cajero_nocturno.glb` (pale green) and
+  `repartidora_freezer.glb` (darker teal-green). Same model, Angelo's pick.
+- Clips (30 fps): `Idle` 2.0 s and `Walk` 1.33 s from the original take
+  (idle f20-80, in-place walk cycle f172-212) with zombie arms-forward
+  reach added; `Run` 0.8 s derived from Walk + lean; `Attack` 1.0 s
+  (windup, strike f17, hold, recover), `Hit` 0.6 s flinch back and
+  `Death` 1.5 s fall-back/settle authored on the rig. Feet stay attached
+  (ankle-prune re-parent fix verified in Death render).
+- Height 1.94 m raw, exported at 0.85 scale = ~1.65 m in game.
 
 ## Proof
 
-- `tests/muse_zombies_smoke.gd` — loads both GLBs, checks 23 bones,
-  6 clips, sane height.
-- `tests/muse_zombies_capture.gd` — real gameplay street capture:
-  both walk at the player, then Attack (GIF for Angelo).
+- `tests/muse_zombies_smoke.gd` — 23 bones, 6 clips, sane height.
+- `tests/muse_zombies_capture.gd` — real gameplay capture (GIF for Angelo).
+- Galaxy 60 fps still pending on Angelo's phone; VM does not prove FPS.
