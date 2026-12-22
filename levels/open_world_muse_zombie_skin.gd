@@ -2,7 +2,7 @@ extends RefCounted
 const PATHS:=["res://art/zombies/muse/repartidora_freezer.glb","res://art/zombies/muse/cajero_nocturno.glb"]
 const ALIASES:={"Torso":"chest","Abdomen":"spine","Head":"head","Neck":"neck","UpperArm.L":"upper_arm_L","UpperArm.R":"upper_arm_R","LowerArm.L":"forearm_L","LowerArm.R":"forearm_R","UpperLeg.L":"thigh_L","UpperLeg.R":"thigh_R","LowerLeg.L":"shin_L","LowerLeg.R":"shin_R","Foot.L":"foot_L","Foot.R":"foot_R"}
 const CLIPS:={&"Idle":&"Idle",&"Walk":&"Walk",&"Run":&"Run",&"Punch":&"Attack",&"RecieveHit":&"Hit",&"Defeat":&"Death"}
-static func equip(a:Node3D)->bool:
+static func equip(a:Node3D,heavy:=false)->bool:
 	var path:String=PATHS[posmod(int(a.get_meta("alarm_slot",0)),2)]
 	if not a.is_inside_tree() or not ResourceLoader.exists(path):return false
 	var packed:=load(path) as PackedScene
@@ -56,8 +56,15 @@ static func equip(a:Node3D)->bool:
 	src.scale*=scale_factor
 	src.position-=Vector3(box.get_center().x,box.position.y,box.get_center().z)*scale_factor
 	mount.add_child(src)
+	if heavy:
+		# Fit the weighted art only; actor scale and authoritative hit regions stay native.
+		mount.scale=Vector3(.92,1.06,.90) if path==PATHS[0] else Vector3(1.15,1.,.89)
+		if not preload("res://levels/open_world_muse_heavy_style.gd").apply(src,rig,mesh,int(a.get_meta("alarm_slot",0))):
+			mount.free()
+			return false
+		a.set_meta(&"muse_heavy",true)
 	for old in prev:old.hide()
-	for pair in [["walker_visual",mount],["walker_mesh",mesh],["walker_rig",rig],["walker_player",player],["walker_clips",CLIPS],["walker_model_path",path],["walker_previous_visibility",prev],["walker_bone_aliases",ALIASES],["muse_zombie",true],["walker_idle_bounds",AABB(Vector3(-box.size.x*.5,0,-box.size.z*.5)*scale_factor,box.size*scale_factor)]]: a.set_meta(pair[0],pair[1])
+	for pair in [["walker_visual",mount],["walker_mesh",mesh],["walker_rig",rig],["walker_player",player],["walker_clips",CLIPS],["walker_model_path",path],["walker_previous_visibility",prev],["walker_bone_aliases",ALIASES],["muse_zombie",true],["walker_idle_bounds",AABB(Vector3(-box.size.x*.5,0,-box.size.z*.5)*scale_factor*mount.scale,box.size*scale_factor*mount.scale)]]: a.set_meta(pair[0],pair[1])
 	player.play("Idle")
 	player.advance(0.)
 	if a.has_meta("d1_ground_elapsed"):preload("res://levels/open_world_walker_ground_pose.gd").apply(a,0.)

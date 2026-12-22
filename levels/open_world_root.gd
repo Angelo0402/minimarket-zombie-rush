@@ -181,10 +181,16 @@ func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false,force_
 	var before:=wave_actors.size()
 	super.spawn_wave_actor(kind,where,i,is_roof_boss,force_ground)
 	# All ordinary solo D1 humanoids share the validated presentation.
-	if kind not in ["walker","runner"] or is_roof_boss or not is_open_world_run() or district!=1 or night_district or wave_actors.size()!=before+1: return
+	if kind not in ["walker","runner","brute"] or is_roof_boss or not is_open_world_run() or district!=1 or night_district or wave_actors.size()!=before+1: return
 	var actor:Node3D=wave_actors.back()
-	if actor.has_meta(&"firehound"): return
+	if actor.has_meta(&"firehound") or actor.has_meta(&"roof_boss") or actor.has_meta(&"street_boss"): return
 	var allow_muse:=not get_tree().has_meta(&"test_cc0_zombie_fallback")
+	if kind=="brute":
+		# Do not equip a generic walker on failure: keep the original industrial brute.
+		if allow_muse and actor.has_meta(&"d1_heavy_vest") and preload("res://levels/open_world_muse_zombie_skin.gd").equip(actor,true):
+			if actor.has_meta(GroundEmergence.ACTIVE):actor.set_meta(&"walker_ground_presenting",true)
+			else:WalkerMotion.tick(actor,0.)
+		return
 	if kind=="walker" and is_instance_valid(d1_boarded_entry) and d1_boarded_entry.actor==actor:
 		var initial_visibility:=actor.visible
 		actor.hide()

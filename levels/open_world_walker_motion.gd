@@ -11,13 +11,15 @@ static func tick(a:Node3D,dt:float)->void:
 	a.set_meta(&"walker_last_position",here)
 	var runner:bool=a.get_meta(&"kind","")=="runner" and not a.has_meta(&"firehound")
 	var muse:=bool(a.get_meta(&"muse_zombie",false))
+	var heavy:bool=muse and a.get_meta(&"kind","")=="brute"
 	var attack:=float(a.get_meta(&"attack",-1.0))
 	var stagger:=float(a.get_meta(&"vfx_stagger_age",1.0))
 	if attack>=0.0:
-		var t:=Timeline.attack_shape("runner" if runner else "walker")
+		var attack_kind:="brute" if heavy else ("runner" if runner else "walker")
+		var t:=Timeline.attack_shape(attack_kind)
 		var phase:=clampf(attack/(t.x+t.y+t.z),0.,1.)
 		if muse:
-			var timing:=Timeline.timing("runner" if runner else "walker")
+			var timing:=Timeline.timing(attack_kind)
 			var contact:=float(timing.x+timing.w)/Timeline.TICKS_PER_SECOND
 			# Blender keys span frames 1..24; authored strike is frame 14.
 			var ap:AnimationPlayer=a.get_meta(&"walker_player")
@@ -37,7 +39,8 @@ static func tick(a:Node3D,dt:float)->void:
 		var player:AnimationPlayer=a.get_meta(&"walker_player")
 		var clips:Dictionary=a.get_meta(&"walker_clips")
 		var length:=maxf(0.001,player.get_animation(clips[key]).length)
-		phase=fposmod(phase+(distance/(1.68 if runner else 1.35) if moving else dt/length),1.)
+		var stride:=1.65 if heavy else (1.68 if runner else 1.35)
+		phase=fposmod(phase+(distance/stride if moving else dt/length),1.)
 		a.set_meta(&"walker_cycle",phase)
 		pose(a,key,phase)
 		if runner and moving and not muse:
