@@ -26,7 +26,11 @@ func run()->void:
 	current_scene.multiplayer_button.pressed.emit()
 	await scene_changed
 	var lobby=current_scene
-	ok=ok and lobby.from_menu and Session.CHARACTERS.has(String(lobby.session.seat_of(1).get("character","")))
+	# Menu lobby seats nobody until the player picks HOST (LAN flow).
+	ok=ok and lobby.from_menu and lobby.session.seat_of(1).is_empty()
+	lobby.host_button.pressed.emit()
+	await process_frame
+	ok=ok and lobby.role=="host" and Session.CHARACTERS.has(String(lobby.session.seat_of(1).get("character","")))
 	# This checks the host's local seat, not successful network connectivity.
 	change_scene_to_file("res://menu/title.tscn")
 	await scene_changed
