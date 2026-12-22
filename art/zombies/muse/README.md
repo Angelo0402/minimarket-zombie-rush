@@ -2,9 +2,12 @@
 
 Two normal zombies, designed and built by Muse for Angelo's Minimarket:
 Zombie Rush. Procedural Blender geometry and materials only
-(`tools/build_muse_zombies.py`, .blend sources included). CoD and PvZ
-images Angelo shared were mood references only: no model, texture, rig,
-animation, logo or character design was copied or imported.
+(`tools/build_muse_zombies.py`, .blend sources included). CoD AW (Host/Oz)
+and PvZ images Angelo shared were studied online as mood references
+only (deformity/asymmetry/glowing eyes; big head/arms-forward readable
+silhouette): no model, texture, rig, animation, logo or character
+design was copied or imported. Dot approved the v3 direction
+2026-12-22; same bone names, six clips and size for integration.
 
 ## Authorship / license
 
@@ -14,12 +17,15 @@ game, including commercial distribution.
 
 ## Files
 
-- `cajero_nocturno.glb` — tall, hunched night cashier: backwards cap,
-  minimarket apron, blank name tag, receipts in pocket, one dragging arm,
-  asymmetric eyes/brows, missing front teeth.
-- `repartidora_freezer.glb` — short, wide freezer delivery zombie:
-  puffy orange vest, scarf, square thermal backpack with ice packs
-  spilling from a tear, heavy cheeks, lower fang.
+- `cajero_nocturno.glb` — v3 reference redesign (Angelo rejected v2):
+  gaunt hunched cashier, oversized bald head, infection boils on the
+  jaw/neck, one glowing amber eye + one milky dead eye, slack jaw with
+  chunky teeth, exposed ribbed chest, torn teal polo, crooked dark
+  apron, claw hands, one bare foot.
+- `repartidora_freezer.glb` — v3: stocky freezer delivery zombie,
+  oversized head, bulging uneven glowing eyes, wide toothy mouth,
+  crooked cap over a bun, open torn vest with stitched exposed belly,
+  thermal backpack with ice packs, one bare foot.
 
 ## Contract for Dot (integration)
 
@@ -41,7 +47,7 @@ game, including commercial distribution.
   0.34 m, height 1.55 m (cajero) / 1.42 m (repartidora), centred x/z.
 - Vertex-coloured body + emissive eyes: **2 meshes / 2 materials /
   2 draw calls per zombie** (v1 was 29-30 meshes), no textures,
-  ~3.0k polygons each, rigid per-bone weights, sunken eye sockets,
+  ~3.8-4.2k polygons each, rigid per-bone weights, sunken eye sockets,
   hair, torn/reflective clothing details for night readability.
 - Dot owns enemy integration (windows/ground entry, crawler, dog,
   combat tests). Muse does not edit `main.gd`, `levels/open_world_*`

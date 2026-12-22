@@ -28,8 +28,8 @@ func launch() -> void:
 	g = (load("res://main.tscn") as PackedScene).instantiate()
 	root.add_child(g)
 	current_scene = g
-	g.player.position = Vector3(7.9, 0, 18.4)
-	var spots := [Vector3(6.9, 0, 13.2), Vector3(9.0, 0, 13.8)]
+	g.player.position = Vector3(6.4, 0, 18.4)
+	var spots := [Vector3(5.9, 0, 14.8), Vector3(8.1, 0, 15.1)]
 	var paths := ["res://art/zombies/muse/cajero_nocturno.glb",
 		"res://art/zombies/muse/repartidora_freezer.glb"]
 	for i in 2:
@@ -52,7 +52,7 @@ func run_frame() -> void:
 		var z: Node3D = zombies[i]
 		var to_player: Vector3 = g.player.position - z.position
 		to_player.y = 0
-		if to_player.length() > 1.7:
+		if to_player.length() > 1.45:
 			z.position += to_player.normalized() * (0.85 if i == 0 else 1.05) / 30.0
 		z.look_at(Vector3(g.player.position.x, z.position.y, g.player.position.z), Vector3.UP)
 	if t >= 2.6 and not attacked:
@@ -60,7 +60,13 @@ func run_frame() -> void:
 		for ap in players:
 			if ap != null and ap.has_animation("Attack"):
 				ap.play("Attack")
-	var mid: Vector3 = (zombies[0].position + zombies[1].position) * 0.5
+	var alive: Array = zombies.filter(func(z): return is_instance_valid(z))
+	if alive.is_empty():
+		quit(1)
+		return
+	var mid: Vector3 = alive[0].position
+	for z in alive:
+		mid = (mid + z.position) * 0.5 if z != alive[0] else mid
 	var d: Vector3 = mid - g.player.position
 	g.yaw = atan2(-d.x, -d.z)
 	g.pitch = 0.08

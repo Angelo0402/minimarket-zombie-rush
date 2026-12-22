@@ -122,31 +122,47 @@ class Builder:
         bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
         return self.finish(o, material, bone)
 
-def face(b, M, eye_hex, big_eye=True, fang=False):
+def face(b, M, eye_hex, big_eye=True, fang=False, milky_side=None):
+    # v3 reference read (CoD AW Host/Oz + PvZ Browncoat, original design):
+    # oversized bald head, sunken dark sockets, glowing uneven eyes, slack
+    # jaw with chunky teeth, pale grey-green skin. Readable at distance.
     skin, dark = M['skin'], M['dark']
-    b.sph("head", (0, 0, 1.42), (0.40, 0.38, 0.42), skin, "head")
-    b.box("jaw_mesh", (0.015, 0.10, 1.245), (0.26, 0.22, 0.13), M['skin_dark'], "jaw", 0.05)
-    b.box("mouth", (0.015, 0.205, 1.29), (0.20, 0.03, 0.055), dark, "jaw", 0.01)
-    # irregular teeth; two front gaps on the cajero
-    xs = (-0.075, -0.025, 0.055) if big_eye else (-0.07, -0.02, 0.03, 0.08)
+    b.sph("head", (0, 0, 1.43), (0.47, 0.44, 0.50), skin, "head")
+    b.sph("skull_back", (0, -0.06, 1.50), (0.42, 0.38, 0.42), skin, "head")
+    # sunken cheeks: dark patches low on both sides of the face
+    for s, x in (("L", 0.16), ("R", -0.16)):
+        b.sph(f"cheek_hollow_{s}", (x, 0.15, 1.34), (0.14, 0.10, 0.17), M['skin_dark'], "head")
+    b.box("jaw_mesh", (0.02, 0.11, 1.23), (0.30, 0.24, 0.15), M['skin_dark'], "jaw", 0.05)
+    b.box("mouth", (0.02, 0.225, 1.285), (0.25, 0.035, 0.09), dark, "jaw", 0.012)
+    # chunky irregular teeth, gaps; lower teeth point up
+    xs = (-0.095, -0.04, 0.045, 0.10) if big_eye else (-0.09, -0.03, 0.035, 0.095)
     for x in xs:
-        b.cone("tooth", (x, 0.21, 1.265), 0.016, 0.055, M['teeth'], "jaw")
+        b.cone("tooth", (x, 0.235, 1.285), 0.022, 0.08, M['teeth'], "jaw")
+    for x in (-0.06, 0.02, 0.085):
+        b.cone("tooth_low", (x, 0.23, 1.225), 0.018, 0.06, M['teeth'], "jaw", rot=(0, 0, 0))
     if fang:
-        b.cone("fang", (-0.085, 0.21, 1.235), 0.02, 0.09, M['teeth'], "jaw", rot=(0, 0, 0))
-    b.sph("nose", (0, 0.20, 1.40), (0.09, 0.09, 0.12), M['skin_dark'], "head")
+        b.cone("fang", (-0.105, 0.235, 1.21), 0.026, 0.11, M['teeth'], "jaw", rot=(0, 0, 0))
+    b.sph("nose", (0, 0.225, 1.40), (0.10, 0.10, 0.14), M['skin_dark'], "head")
+    b.box("nose_bridge", (0, 0.21, 1.48), (0.07, 0.05, 0.10), skin, "head", 0.02)
     eye = mat(b.key+"_eyes", eye_hex, 0.3, emit=eye_hex)
-    for s, x in (("L", 0.105), ("R", -0.105)):
-        r = 0.085 if (big_eye and s == "L") else (0.052 if big_eye else 0.045)
-        b.sph(f"socket_{s}", (x, 0.168, 1.47), (r*1.55, 0.05, r*1.75), dark, "head")
-        b.sph(f"eye_{s}", (x, 0.185, 1.47), (r, 0.045, r*1.15), eye, "head")
-        b.sph(f"pupil_{s}", (x, 0.21, 1.47), (0.022, 0.02, 0.03), dark, "head")
-        tilt = 0.45 if s == "L" else -0.18
-        if not big_eye: tilt = 0.55 if s == "L" else -0.55
-        b.box(f"brow_{s}", (x, 0.20, 1.545 if s == "L" and big_eye else 1.53),
-              (0.13, 0.03, 0.035), dark, "head", 0.012, rot=(0, 0, tilt))
-        ez = 1.40 if s == "L" else 1.45
-        b.box(f"ear_{s}", (x*1.95, 0, ez), (0.06, 0.09, 0.13), skin, "head", 0.025)
-    b.cyl("neck_mesh", (0, 0, 1.24), 0.085, 0.16, M['skin_dark'], "neck")
+    for s, x in (("L", 0.12), ("R", -0.12)):
+        r = 0.095 if (big_eye and s == "L") else (0.058 if big_eye else 0.062)
+        ez = 1.49 if s == "L" else 1.465  # uneven eye line, PvZ mad-eye
+        b.sph(f"socket_{s}", (x, 0.185, ez), (r*1.7, 0.055, r*1.9), dark, "head")
+        em = M['teeth'] if s == milky_side else eye  # milky dead eye, no glow
+        b.sph(f"eye_{s}", (x, 0.205, ez), (r, 0.05, r*1.15), em, "head")
+        b.sph(f"pupil_{s}", (x, 0.235, ez), (0.026, 0.02, 0.036), dark, "head")
+        tilt = 0.5 if s == "L" else -0.2
+        if not big_eye: tilt = 0.6 if s == "L" else -0.6
+        b.box(f"brow_{s}", (x, 0.22, ez+0.085),
+              (0.16, 0.035, 0.045), dark, "head", 0.012, rot=(0, 0, tilt))
+        b.box(f"ear_{s}", (x*1.95, 0, 1.41 if s == "L" else 1.46),
+              (0.07, 0.10, 0.16), skin, "head", 0.025)
+    # sparse scalp hairs, bald dome
+    for i, (hx, hy, tilt) in enumerate(((-0.10, 0.02, 0.4), (0.03, -0.04, -0.15), (0.14, 0.03, -0.5))):
+        b.box(f"scalp_hair_{i}", (hx, hy, 1.69), (0.03, 0.05, 0.13), dark, "head", 0.008,
+              rot=(0.25, 0, tilt))
+    b.cyl("neck_mesh", (0, 0, 1.23), 0.075, 0.18, M['skin_dark'], "neck")
 
 def limbs(b, M, sleeve, pants, shoe_l, shoe_r, glove=None, bare_forearm=True):
     for s, x in (("L", 0.16), ("R", -0.16)):
@@ -165,53 +181,65 @@ def limbs(b, M, sleeve, pants, shoe_l, shoe_r, glove=None, bare_forearm=True):
               (0.15, 0.17, 0.36*al), fm, f"forearm_{s}", 0.065, rot=(-0.95, 0, 0))
         hm = glove or M['skin_dark']
         hy, hz = 0.06+0.30*al, 1.14-0.63*al-drop
-        b.box(f"hand_{s}_mesh", (0.40*x, hy, hz), (0.16, 0.20, 0.10), hm, f"hand_{s}", 0.04, rot=(-0.5, 0, 0))
-        for i, fx in enumerate((-0.05, 0.0, 0.05)):
-            b.box(f"finger_{s}_{i}", (0.40*x+fx, hy+0.13, hz-0.03), (0.035, 0.13, 0.035),
-                  hm, f"hand_{s}", 0.012, rot=(-0.7, 0, fx*2))
+        # oversized claw hands: threat reads at distance
+        b.box(f"hand_{s}_mesh", (0.40*x, hy, hz), (0.19, 0.23, 0.11), hm, f"hand_{s}", 0.04, rot=(-0.5, 0, 0))
+        for i, fx in enumerate((-0.07, -0.025, 0.025, 0.07)):
+            b.box(f"finger_{s}_{i}", (0.40*x+fx, hy+0.16, hz-0.05), (0.038, 0.19, 0.038),
+                  hm, f"hand_{s}", 0.012, rot=(-0.85, 0, fx*2.2))
+            b.cone(f"claw_{s}_{i}", (0.40*x+fx*1.15, hy+0.26, hz-0.11), 0.016, 0.07,
+                   M['teeth'], f"hand_{s}", rot=(-2.2, 0, 0))
 
 def cajero():
-    b = Builder("cajero_nocturno", sx=0.84, sz=0.94, arm_len=1.22)
-    M = dict(skin=mat("caj_skin", "#7E8F6A"), skin_dark=mat("caj_skin_dark", "#4E5D43"),
-             dark=mat("caj_dark", "#1C2018", 0.6), teeth=mat("caj_teeth", "#E6D7B8", 0.5),
-             shirt=mat("caj_shirt", "#D8B45A"), apron=mat("caj_apron", "#167A7A"),
-             cap=mat("caj_cap", "#8C3B2E"), pants=mat("caj_pants", "#343A40"),
-             shoe=mat("caj_shoe", "#E8E3D8", 0.55), paper=mat("caj_paper", "#EFE9D8"))
-    face(b, M, "#FFC857", big_eye=True)
-    b.sph("forehead_bump", (0.11, 0.15, 1.58), (0.13, 0.10, 0.11), M['skin_dark'], "head")
-    for i, (hx, hz, tilt) in enumerate(((-0.19, 1.50, 0.5), (-0.20, 1.42, 0.25), (0.19, 1.47, -0.45))):
-        b.box(f"hair_tuft_{i}", (hx, 0.05, hz), (0.05, 0.10, 0.17), M['dark'], "head", 0.015, rot=(0.15, 0, tilt))
-    # backwards cap: dome + brim at the back, no logo
-    b.sph("cap_dome", (0, -0.03, 1.60), (0.44, 0.42, 0.24), M['cap'], "head")
-    b.box("cap_brim_back", (0, -0.30, 1.55), (0.30, 0.22, 0.035), M['cap'], "head", 0.015, rot=(0.18, 0, 0))
-    b.box("torso", (0, 0, 1.04), (0.52, 0.34, 0.46), M['shirt'], "chest", 0.11)
-    b.box("pelvis_mesh", (0, 0, 0.79), (0.46, 0.32, 0.26), M['pants'], "pelvis", 0.09)
-    # long minimarket apron, chest to knees, blank name tag, receipts in pocket
-    b.box("apron_top", (0, 0.185, 1.06), (0.40, 0.045, 0.40), M['apron'], "chest", 0.02)
-    b.box("apron_skirt", (0, 0.185, 0.68), (0.44, 0.045, 0.42), M['apron'], "pelvis", 0.02, rot=(0.06, 0, 0))
-    b.box("apron_strap", (0, 0.16, 1.27), (0.08, 0.04, 0.10), M['apron'], "chest", 0.015)
-    b.box("name_tag_blank", (0.13, 0.215, 1.16), (0.13, 0.02, 0.07), M['paper'], "chest", 0.008)
-    b.box("pocket", (-0.12, 0.215, 0.66), (0.17, 0.03, 0.15), M['apron'], "pelvis", 0.012)
-    for i, dx in enumerate((-0.04, 0.01, 0.05)):
-        b.box(f"receipt_{i}", (-0.12+dx, 0.22, 0.78), (0.055, 0.015, 0.13), M['paper'],
-              "pelvis", 0.006, rot=(0.15, 0, dx*3))
-    for z in (1.16, 1.04, 0.92):  # shirt buttons peeking beside apron
-        b.sph("button", (0.235, 0.16, z), (0.035, 0.03, 0.035), M['dark'], "chest")
-    b.box("apron_tear", (0.17, 0.212, 0.52), (0.13, 0.02, 0.16), M['dark'], "pelvis", 0.01, rot=(0, 0, 0.35))
-    b.box("apron_reflective_strip", (0, 0.212, 0.84), (0.42, 0.02, 0.045), M['paper'], "pelvis", 0.008)
-    b.box("knee_patch", (0.16, 0.135, 0.46), (0.15, 0.03, 0.15), M['cap'], "shin_L", 0.02, rot=(0, 0, 0.12))
-    limbs(b, M, M['shirt'], M['pants'], M['shoe'], M['dark'])
+    # v3: Host deformity + PvZ readability, original minimarket cashier.
+    # Gaunt, hunched, one shoulder high, boils on jaw/neck, one amber eye,
+    # one milky eye, torn teal polo, crooked dark apron, bare foot.
+    b = Builder("cajero_nocturno", sx=0.80, sz=0.96, arm_len=1.28)
+    M = dict(skin=mat("caj_skin", "#B4C198"), skin_dark=mat("caj_skin_dark", "#77875F"),
+             dark=mat("caj_dark", "#141812", 0.6), teeth=mat("caj_teeth", "#D9CBA6", 0.5),
+             shirt=mat("caj_shirt", "#1B6B70"), apron=mat("caj_apron", "#31413A"),
+             cap=mat("caj_cap", "#4A2E28"), pants=mat("caj_pants", "#2B2E33"),
+             shoe=mat("caj_shoe", "#3A332C", 0.55), paper=mat("caj_paper", "#CFC6AE"),
+             boil=mat("caj_boil", "#7A8A4E"), stain=mat("caj_stain", "#3E4A34"))
+    face(b, M, "#FFB52E", big_eye=True, milky_side="R")
+    # infection boils clustered on left jaw/neck (original placement)
+    for i, (bx, by, bz, br) in enumerate(((0.20, 0.10, 1.30, 0.075), (0.23, 0.04, 1.22, 0.06),
+                                          (0.17, 0.14, 1.20, 0.05), (0.13, 0.08, 1.13, 0.055),
+                                          (0.21, -0.02, 1.34, 0.045))):
+        b.sph(f"boil_{i}", (bx, by, bz), (br*2, br*2, br*2), M['boil'], "head" if bz > 1.18 else "neck")
+    for i, (hx, hz, tilt) in enumerate(((-0.22, 1.48, 0.5), (-0.23, 1.38, 0.25), (0.22, 1.44, -0.45))):
+        b.box(f"hair_tuft_{i}", (hx, 0.02, hz), (0.05, 0.10, 0.20), M['dark'], "head", 0.015, rot=(0.15, 0, tilt))
+    # gaunt torso: exposed stained chest panel, ribs showing through tear
+    b.box("torso", (0, 0, 1.04), (0.50, 0.32, 0.48), M['shirt'], "chest", 0.10)
+    b.box("chest_skin", (0.10, 0.155, 1.08), (0.26, 0.05, 0.34), M['skin'], "chest", 0.02, rot=(0, 0, 0.12))
+    for i, z in enumerate((1.18, 1.09, 1.00)):
+        b.box(f"rib_{i}", (0.10, 0.185, z), (0.22, 0.025, 0.035), M['teeth'], "chest", 0.008, rot=(0, 0, 0.12))
+    b.box("pelvis_mesh", (0, 0, 0.79), (0.44, 0.30, 0.26), M['pants'], "pelvis", 0.09)
+    # crooked dark apron hanging to one side, torn hem strips
+    b.box("apron_top", (-0.08, 0.175, 1.02), (0.34, 0.045, 0.38), M['apron'], "chest", 0.02, rot=(0, 0, 0.14))
+    b.box("apron_skirt", (-0.10, 0.175, 0.66), (0.38, 0.045, 0.40), M['apron'], "pelvis", 0.02, rot=(0.06, 0, 0.10))
+    for i, dx in enumerate((-0.22, -0.10, 0.02)):
+        b.box(f"apron_hem_{i}", (dx, 0.18, 0.43), (0.09, 0.03, 0.10), M['apron'], "pelvis", 0.008,
+              rot=(0.1, 0, dx))
+    b.box("name_tag_blank", (-0.16, 0.205, 1.14), (0.13, 0.02, 0.07), M['paper'], "chest", 0.008, rot=(0, 0, 0.3))
+    b.box("shirt_stain", (0.18, 0.165, 0.92), (0.16, 0.03, 0.20), M['stain'], "chest", 0.01, rot=(0, 0, -0.2))
+    limbs(b, M, M['shirt'], M['pants'], M['skin_dark'], M['shoe'])  # left foot bare
+    # right sleeve ripped off: bare upper arm; left shin bare, foot bare
+    b.box("bare_upper_arm_R", (-0.335, 0.03, 0.99), (0.20, 0.22, 0.34), M['skin'], "upper_arm_R", 0.08, rot=(-0.22, -0.10, 0))
+    b.box("sleeve_shred_R", (-0.335, 0.05, 1.14), (0.21, 0.23, 0.10), M['shirt'], "upper_arm_R", 0.03, rot=(-0.22, -0.10, 0.2))
+    b.box("bare_shin_L", (0.16, -0.01, 0.24), (0.20, 0.23, 0.26), M['skin'], "shin_L", 0.07)
+    for i, fx in enumerate((-0.06, 0.0, 0.06)):
+        b.box(f"toe_bare_{i}", (0.16+fx, 0.24, 0.045), (0.045, 0.11, 0.05), M['skin_dark'], "foot_L", 0.015)
     return b
 
 def repartidora():
     b = Builder("repartidora_freezer", sx=1.28, sz=0.88, arm_len=0.80)
-    M = dict(skin=mat("rep_skin", "#8A9A72"), skin_dark=mat("rep_skin_dark", "#55634A"),
+    M = dict(skin=mat("rep_skin", "#AEC0A4"), skin_dark=mat("rep_skin_dark", "#6E7F63"),
              dark=mat("rep_dark", "#20241E", 0.6), teeth=mat("rep_teeth", "#EDE0C2", 0.5),
-             vest=mat("rep_vest", "#E06A2D"), sweater=mat("rep_sweater", "#5B4A8A"),
-             scarf=mat("rep_scarf", "#C9C2B4"), glove=mat("rep_glove", "#2F3E46"),
-             boot=mat("rep_boot", "#222222", 0.55), pack=mat("rep_pack", "#315C7A"),
+             vest=mat("rep_vest", "#8A4A26"), sweater=mat("rep_sweater", "#33383F"),
+             scarf=mat("rep_scarf", "#8E968C"), glove=mat("rep_glove", "#2F3E46"),
+             boot=mat("rep_boot", "#222222", 0.55), pack=mat("rep_pack", "#24343E"),
              ice=mat("rep_ice", "#9ADCF5", 0.25), pants=mat("rep_pants", "#3A3F4A"))
-    face(b, M, "#B8F1FF", big_eye=False, fang=True)
+    face(b, M, "#9FE8FF", big_eye=False, fang=True)
     for s, x in (("L", 0.15), ("R", -0.15)):  # heavy fallen cheeks
         b.sph(f"cheek_{s}", (x, 0.13, 1.34), (0.17, 0.14, 0.18), M['skin'], "head")
     b.sph("bun", (0, -0.20, 1.58), (0.24, 0.20, 0.24), M['dark'], "head")
@@ -236,8 +264,20 @@ def repartidora():
     for i, (dx, dz) in enumerate(((0.20, 0.78), (0.28, 0.70), (0.16, 0.66))):
         b.box(f"ice_pack_{i}", (dx, -0.39, dz), (0.13, 0.06, 0.13), M['ice'], "chest", 0.025,
               rot=(0.3*i, 0.2, 0.5*i))
-    limbs(b, M, M['sweater'], M['pants'], M['boot'], M['boot'],
+    # crooked delivery cap over the bun, brim sideways
+    b.sph("cap_dome", (0.05, 0.02, 1.65), (0.42, 0.40, 0.20), M['vest'], "head")
+    b.box("cap_brim", (0.27, 0.15, 1.60), (0.24, 0.20, 0.035), M['vest'], "head", 0.015, rot=(0.1, 0, -0.35))
+    # exposed belly through the open vest, stitched scar
+    b.sph("belly", (0, 0.16, 0.92), (0.40, 0.24, 0.36), M['skin'], "chest")
+    for i, dx in enumerate((-0.09, -0.03, 0.03, 0.09)):
+        b.box(f"stitch_{i}", (dx, 0.285, 0.92), (0.02, 0.02, 0.09), M['dark'], "chest", 0.005,
+              rot=(0, 0, 0.5 if i % 2 else -0.5))
+    limbs(b, M, M['sweater'], M['pants'], M['boot'], M['skin_dark'],
           glove=M['glove'], bare_forearm=False)
+    # right boot torn open: bare toes; left forearm bare (glove lost)
+    for i, fx in enumerate((-0.06, 0.0, 0.06)):
+        b.box(f"toe_bare_{i}", (-0.16+fx, 0.24, 0.045), (0.045, 0.11, 0.05), M['skin_dark'], "foot_R", 0.015)
+    b.box("bare_forearm_L", (0.39, 0.16, 0.85), (0.16, 0.18, 0.30), M['skin'], "forearm_L", 0.065, rot=(-0.95, 0, 0))
     return b
 
 def key_pose(arm, frame, rots, locs=None):
@@ -265,7 +305,7 @@ def make_action(arm, name, frames):
 def animate(arm, hunch, sway):
     A = []
     def reach(a):  # zombie arms forward (+X rotation = toward +Y face), uneven
-        return {"upper_arm_L": (0.85*a, 0, 0.18), "upper_arm_R": (0.65*a, 0, -0.22),
+        return {"upper_arm_L": (0.62*a, 0, 0.16), "upper_arm_R": (0.50*a, 0, -0.20),
                 "forearm_L": (0.25, 0, 0.05), "forearm_R": (0.45, 0, -0.05)}
     A.append(make_action(arm, "Idle", [
         (1, {**reach(0.15), "chest": (hunch, 0, sway), "head": (0.12, 0.22, 0.10), "jaw": (0.18, 0, 0)}, {"root": (0, 0, 0)}),
@@ -371,6 +411,6 @@ def export(b, hunch, sway):
           "mesh_objects", sum(1 for o in bpy.data.objects if o.type == 'MESH'),
           "polygons", tris, "bytes", os.path.getsize(path))
 
-export(cajero(), hunch=0.30, sway=0.10)
-export(repartidora(), hunch=0.16, sway=0.07)
+export(cajero(), hunch=0.38, sway=0.13)
+export(repartidora(), hunch=0.22, sway=0.09)
 print("DONE 2 original Muse zombies, 23 bones each, 6 clips each")
