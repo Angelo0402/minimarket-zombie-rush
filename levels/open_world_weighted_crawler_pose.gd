@@ -6,7 +6,7 @@ static func setup(actor:Node3D)->bool:
 	if not actor.has_meta("walker_rig"): return false
 	var rig:Skeleton3D=actor.get_meta("walker_rig")
 	for k in ["Torso","Neck","UpperArm.L","UpperArm.R","LowerArm.L","LowerArm.R"]:
-		if rig.find_bone(k)<0:return false
+		if rig.find_bone(actor.get_meta("walker_bone_aliases",{}).get(k,k))<0:return false
 	Motion.pose(actor,&"Idle",0.)
 	var base:Array[Quaternion]=[]
 	for i in rig.get_bone_count():base.append(rig.get_bone_pose_rotation(i))
@@ -18,6 +18,21 @@ static func setup(actor:Node3D)->bool:
 	mount.scale*=.85
 	mount.position=Vector3(0,.042,-.748)
 	tick(actor,0.)
+	if actor.get_meta("muse_zombie",false):
+		return _fit_prone(actor,mount,rig)
+	return true
+
+# Mounts fit to retained, CPU-skinned indexed triangles including all outfit parts.
+# Baked per original GLB; avoid expensive runtime vertex scans on the phone.
+static func _fit_prone(actor:Node3D,mount:Node3D,_rig:Skeleton3D)->bool:
+	match String(actor.get_meta("walker_model_path","")):
+		"res://art/zombies/muse/repartidora_freezer.glb":
+			mount.position=Vector3(-.000096,.306889,-.381938)
+			mount.scale=Vector3.ONE*.532016
+		"res://art/zombies/muse/cajero_nocturno.glb":
+			mount.position=Vector3(.001686,.385159,-.292080)
+			mount.scale=Vector3.ONE*.431714
+		_:return false
 	return true
 
 static func tick(actor:Node3D,_dt:float)->void:
@@ -38,7 +53,7 @@ static func tick(actor:Node3D,_dt:float)->void:
 	var swipe:=smoothstep(contact*.3,contact,t)*(1.-smoothstep(contact,end,t))
 	var angles:={"Torso":Vector3(-.20,.09*s,0),"Neck":Vector3(-.85,-.07*s,0),"UpperArm.L":Vector3(-1.10+.40*s,0,-.14),"UpperArm.R":Vector3(-1.10-.40*s-.28*swipe,0,.14),"LowerArm.L":Vector3(-.42-.25*s,0,0),"LowerArm.R":Vector3(-.42+.25*s,0,0)}
 	for k in angles:
-		var i:=rig.find_bone(k)
+		var i:=rig.find_bone(actor.get_meta("walker_bone_aliases",{}).get(k,k))
 		rig.set_bone_pose_rotation(i,(base[i]*Quaternion.from_euler(angles[k])).normalized())
 
 # Native root fall and rewards retain their timeline. The prone skin drops

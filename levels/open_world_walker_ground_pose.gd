@@ -30,7 +30,7 @@ static func apply(actor: Node3D, normalized: float) -> void:
 		"LowerLeg.L":Vector3(38.*right,0.,0.), "LowerLeg.R":Vector3(38.*left,0.,0.)
 	}
 	for key in bends:
-		var index := rig.find_bone(key)
+		var index := rig.find_bone(actor.get_meta(&"walker_bone_aliases", {}).get(key,key))
 		if index<0: continue
 		var q: Quaternion = idle[index]
 		var angles: Vector3 = bends[key]

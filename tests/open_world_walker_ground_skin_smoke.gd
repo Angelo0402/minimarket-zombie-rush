@@ -28,6 +28,7 @@ func observe(n:Node)->void:
 	if n is Node3D and n.name=="BrokenStreetSurface": dirt_events+=1
 
 func run()->void:
+	set_meta(&"test_cc0_zombie_fallback",true) # Verify the guarded legacy-model fallback explicitly.
 	change_scene_to_file("res://menu/title.tscn")
 	await scene_changed
 	current_scene.play.pressed.emit()

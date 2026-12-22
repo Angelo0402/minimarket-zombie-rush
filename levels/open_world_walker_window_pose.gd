@@ -17,6 +17,12 @@ static func apply(actor: Node3D, route, dt: float) -> void:
 		var base: Array[Quaternion] = []
 		for i in rig.get_bone_count(): base.append(rig.get_bone_pose_rotation(i))
 		rig.set_meta(&"window_neutral",base)
+	if actor.has_meta(&"muse_zombie"):
+		var mount := actor.get_meta(&"walker_visual") as Node3D
+		if not mount.has_meta(&"sill_base"):
+			mount.set_meta(&"sill_base",mount.position)
+		var origin: Vector3 = mount.get_meta(&"sill_base")
+		mount.position = origin + Vector3.UP * .12 * smoothstep(0.,.14,f) * (1.-smoothstep(.72,1.,f))
 	var s := sin(PI*f)
 	var lead := s*(1.-smoothstep(.2,.72,f))
 	var trail := s*smoothstep(.22,.75,f)
@@ -30,7 +36,7 @@ static func apply(actor: Node3D, route, dt: float) -> void:
 	}
 	var base: Array = rig.get_meta(&"window_neutral")
 	for key in bends:
-		var i := rig.find_bone(key)
+		var i := rig.find_bone(actor.get_meta(&"walker_bone_aliases", {}).get(key,key))
 		if i >= 0:
 			var q: Quaternion = base[i]
 			var angle: Vector3 = bends[key]
@@ -38,6 +44,11 @@ static func apply(actor: Node3D, route, dt: float) -> void:
 
 static func release(actor: Node3D) -> void:
 	if not actor.has_meta(&"walker_player") or actor.get_meta(&"walker_dead",false): return
+	if actor.has_meta(&"muse_zombie"):
+		var mount := actor.get_meta(&"walker_visual") as Node3D
+		if mount.has_meta(&"sill_base"):
+			mount.position = mount.get_meta(&"sill_base")
+			mount.remove_meta(&"sill_base")
 	Motion.pose(actor,&"Idle",0.)
 	var rig := actor.get_meta(&"walker_rig") as Skeleton3D
 	if rig.has_meta(&"window_neutral"):

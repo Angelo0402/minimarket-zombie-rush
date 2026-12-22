@@ -5,13 +5,15 @@ static func cut(mesh:MeshInstance3D,rig:Skeleton3D)->ArrayMesh:
 	var src:=mesh.mesh as ArrayMesh
 	if not src or not mesh.skin or rig.get_bone_count()!=23 or src.get_blend_shape_count(): return null
 	if cache.has(src): return cache[src]
+	var muse:=rig.find_bone("thigh_L")>=0
+	var names:=["thigh_L","thigh_R","shin_L","shin_R","foot_L","foot_R","toe_L","toe_R"] if muse else ["UpperLeg.L","UpperLeg.R","LowerLeg.L","LowerLeg.R","Foot.L","Foot.R"]
 	var legs:Dictionary={}
 	for i in mesh.skin.get_bind_count():
 		var b:=mesh.skin.get_bind_bone(i)
 		if b<0: b=rig.find_bone(mesh.skin.get_bind_name(i))
 		if b<0: return null
-		if rig.get_bone_name(b) in ["UpperLeg.L","UpperLeg.R","LowerLeg.L","LowerLeg.R","Foot.L","Foot.R"]: legs[i]=true
-	if legs.size()!=6: return null
+		if rig.get_bone_name(b) in names: legs[i]=true
+	if legs.size()!=names.size(): return null
 	var out:=ArrayMesh.new()
 	var removed:=0
 	var ids:Dictionary={}
@@ -58,7 +60,7 @@ static func cut(mesh:MeshInstance3D,rig:Skeleton3D)->ArrayMesh:
 		out.surface_set_material(s,src.surface_get_material(s))
 		out.surface_set_name(s,src.surface_get_name(s))
 	if not removed:return null
-	_close_cuts(out,edges,reps)
+	if not muse: _close_cuts(out,edges,reps)
 	cache[src]=out
 	return out
 

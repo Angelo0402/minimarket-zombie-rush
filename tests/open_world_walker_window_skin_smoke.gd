@@ -4,6 +4,7 @@ func _initialize() -> void:
 	call_deferred("run")
 
 func run() -> void:
+	set_meta(&"test_cc0_zombie_fallback",true) # Verify the guarded legacy-model fallback explicitly.
 	change_scene_to_file("res://menu/title.tscn")
 	await scene_changed
 	current_scene.play.pressed.emit()

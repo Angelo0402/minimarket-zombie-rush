@@ -10,16 +10,29 @@ static func tick(a:Node3D,dt:float)->void:
 	var distance:=here.distance_to(prev)
 	a.set_meta(&"walker_last_position",here)
 	var runner:bool=a.get_meta(&"kind","")=="runner" and not a.has_meta(&"firehound")
+	var muse:=bool(a.get_meta(&"muse_zombie",false))
 	var attack:=float(a.get_meta(&"attack",-1.0))
 	var stagger:=float(a.get_meta(&"vfx_stagger_age",1.0))
 	if attack>=0.0:
 		var t:=Timeline.attack_shape("runner" if runner else "walker")
-		pose(a,&"Punch",clampf(attack/(t.x+t.y+t.z),0.,1.))
+		var phase:=clampf(attack/(t.x+t.y+t.z),0.,1.)
+		if muse:
+			var timing:=Timeline.timing("runner" if runner else "walker")
+			var contact:=float(timing.x+timing.w)/Timeline.TICKS_PER_SECOND
+			# Blender keys span frames 1..24; authored strike is frame 14.
+			var ap:AnimationPlayer=a.get_meta(&"walker_player")
+			var clips:Dictionary=a.get_meta(&"walker_clips")
+			var span:=ap.get_animation(clips[&"Punch"]).length
+			# Importers can trim the initial empty frame or preserve it.
+			var strike:=clampf(1.-(10./24.)/span,0.,1.)
+			phase=strike*clampf(attack/contact,0.,1.) if attack<=contact else lerpf(strike,1.,clampf((attack-contact)/(t.x+t.y+t.z-contact),0.,1.))
+		pose(a,&"Punch",phase)
 	elif stagger<0.94:
 		pose(a,&"RecieveHit",clampf(stagger/0.94,0.,1.))
 	else:
 		var moving:=distance>0.0001 and distance<maxf(0.25,dt*8.0)
 		var key:=&"Walk" if moving else &"Idle"
+		if muse and runner and moving: key=&"Run"
 		var phase:=float(a.get_meta(&"walker_cycle",0.0)) if a.get_meta(&"walker_clip",&"")==key else 0.0
 		var player:AnimationPlayer=a.get_meta(&"walker_player")
 		var clips:Dictionary=a.get_meta(&"walker_clips")
@@ -27,7 +40,7 @@ static func tick(a:Node3D,dt:float)->void:
 		phase=fposmod(phase+(distance/(1.68 if runner else 1.35) if moving else dt/length),1.)
 		a.set_meta(&"walker_cycle",phase)
 		pose(a,key,phase)
-		if runner and moving:
+		if runner and moving and not muse:
 			_runner_stride(a,phase)
 
 # Original runner overlay on the two licensed Walk takes; neither file has a Run clip.
@@ -55,10 +68,34 @@ static func pose(a:Node3D,key:StringName,phase:float)->void:
 		p.play(clips[key])
 		p.pause()
 		a.set_meta(&"walker_clip",key)
+	if a.get_meta(&"muse_zombie",false):
+		var length:=p.get_animation(clips[key]).length
+		p.seek(minf(phase*length,length-.000001),true,true)
+		if key in [&"Defeat",&"Punch",&"RecieveHit"]:
+			# Keep limb action, but the native actor owns contact location and corpse fall.
+			var rig:Skeleton3D=a.get_meta(&"walker_rig")
+			var root:=rig.find_bone("root")
+			if root>=0:
+				rig.set_bone_pose_position(root,rig.get_bone_rest(root).origin)
+				if key==&"Defeat":
+					rig.set_bone_pose_rotation(root,rig.get_bone_rest(root).basis.get_rotation_quaternion())
+					# The native actor lays prone already. Keep only a restrained limb
+					# response; the full authored arm sweep would clip through the floor.
+					var impact:Array=a.get_meta(&"muse_impact_rotations",[])
+					for i in mini(impact.size(),rig.get_bone_count()):
+						if i!=root: rig.set_bone_pose_rotation(i,impact[i].slerp(rig.get_bone_pose_rotation(i),.18))
+		return
 	p.seek(phase*maxf(.001,p.get_animation(clips[key]).length-.001),true,true)
 
-static func death(a:Node3D,_fall:Tween)->void:
+static func death(a:Node3D,fall:Tween)->void:
 	if not a.has_meta(&"walker_player"): return
 	# Native death tween owns fall and payout; do not tip an imported rig twice.
 	# Freeze manual skeleton at impact; the actor's existing tween tips the mesh.
 	a.set_meta(&"walker_dead",true)
+	if a.get_meta(&"muse_zombie",false):
+		var rig:Skeleton3D=a.get_meta(&"walker_rig")
+		var impact:Array[Quaternion]=[]
+		for i in rig.get_bone_count(): impact.append(rig.get_bone_pose_rotation(i))
+		a.set_meta(&"muse_impact_rotations",impact)
+		pose(a,&"Defeat",0.)
+		fall.tween_method(func(t:float)->void: pose(a,&"Defeat",t),0.,1.,.47)

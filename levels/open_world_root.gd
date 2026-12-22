@@ -184,10 +184,11 @@ func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false,force_
 	if kind not in ["walker","runner"] or is_roof_boss or not is_open_world_run() or district!=1 or night_district or wave_actors.size()!=before+1: return
 	var actor:Node3D=wave_actors.back()
 	if actor.has_meta(&"firehound"): return
+	var allow_muse:=not get_tree().has_meta(&"test_cc0_zombie_fallback")
 	if kind=="walker" and is_instance_valid(d1_boarded_entry) and d1_boarded_entry.actor==actor:
 		var initial_visibility:=actor.visible
 		actor.hide()
-		if WalkerSkin.equip(actor):
+		if WalkerSkin.equip(actor,allow_muse):
 			actor.set_meta(&"walker_window_presenting",true)
 			WalkerWindow.apply(actor,d1_boarded_entry,0.0)
 		actor.visible=initial_visibility
@@ -195,10 +196,10 @@ func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false,force_
 	if actor.has_meta(GroundEmergence.ACTIVE):
 		var was_visible:=actor.visible
 		actor.hide()
-		if WalkerSkin.equip(actor):
+		if WalkerSkin.equip(actor,allow_muse):
 			actor.set_meta(&"walker_ground_presenting",true)
 		actor.visible=was_visible
-	elif WalkerSkin.equip(actor):
+	elif WalkerSkin.equip(actor,allow_muse):
 		WalkerMotion.tick(actor,0.0)
 
 func update_horde(dt:float)->void:

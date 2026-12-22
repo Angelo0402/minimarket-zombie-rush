@@ -2,6 +2,7 @@ extends "res://tests/open_world_crawler_smoke.gd"
 const BodyQA:=preload("res://tests/open_world_zombie_roster_expanded_smoke.gd")
 
 func run()->void:
+	set_meta(&"test_cc0_zombie_fallback",true) # Verify the guarded legacy-model fallback explicitly.
 	change_scene_to_file("res://menu/title.tscn")
 	await scene_changed
 	current_scene.play.pressed.emit()

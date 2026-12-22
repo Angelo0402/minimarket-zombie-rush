@@ -7,9 +7,10 @@ const BOUNDS := preload("res://levels/open_world_boss_skin.gd")
 const GroundPose := preload("res://levels/open_world_walker_ground_pose.gd")
 const KEYS := [&"Idle", &"Walk", &"Punch", &"RecieveHit", &"Defeat"]
 
-static func equip(actor: Node3D) -> bool:
+static func equip(actor: Node3D, allow_muse: bool = true) -> bool:
 	if actor.has_meta(&"walker_visual"):
 		return true
+	if allow_muse and preload("res://levels/open_world_muse_zombie_skin.gd").equip(actor): return true
 	var slot := int(actor.get_meta(&"alarm_slot",0))
 	var model := FEMALE if posmod(slot,2)==0 else MALE
 	var legacy := actor.get_node_or_null("CharacterSkeleton") as Skeleton3D
@@ -94,5 +95,5 @@ static func restore(actor:Node3D)->void:
 	if is_instance_valid(mount):
 		mount.hide()
 		mount.queue_free()
-	for key in [&"walker_visual",&"walker_mesh",&"walker_rig",&"walker_player",&"walker_clips",&"walker_model_path",&"walker_idle_bounds",&"walker_previous_visibility",&"walker_clip",&"walker_cycle",&"walker_last_position",&"walker_dead"]:
+	for key in [&"muse_zombie",&"walker_bone_aliases",&"walker_visual",&"walker_mesh",&"walker_rig",&"walker_player",&"walker_clips",&"walker_model_path",&"walker_idle_bounds",&"walker_previous_visibility",&"walker_clip",&"walker_cycle",&"walker_last_position",&"walker_dead"]:
 		if actor.has_meta(key): actor.remove_meta(key)
