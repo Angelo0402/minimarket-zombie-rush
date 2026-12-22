@@ -682,3 +682,8 @@ Pinned Dot 02e55d5 and Muse d102f9c. Dot owns HUD and visual hierarchy; Muse sys
 - Keep only the five approved 36-bone characters in normal Play. Only the selected character sets the outfit; no automatic city, shop or tower outfit change.
 - Native Title → Play verification for all five: crossed the minimarket threshold, North Street seam and tower doorway with normal movement and rode the elevator both ways. The same avatar instance, rig, visible mesh set and material references persisted in every area. No legacy body/outfit was enabled. A near-wall camera can briefly hide the entire player, not replace its clothes.
 - Added `tests/open_world_character_continuity_smoke.gd` as the regression guard. No runtime art, selection, co-op, branch or PC setup changed by this QA commit. No rendered capture, APK or online multiplayer test.
+
+### Double body hardening (Muse, Dec 21)
+- Angelo photo Wave 1 showed Military GLB over old shop outfit: pre-36d0458 behavior on an old PC checkout; HEAD already hid the procedural body (roster stray_visible=0).
+- _hide_procedural_meshes now frees old body geometry instead of visible=false, so outfit/wardrobe toggles can never re-show a second character. Drivers, skeleton mounts and held weapons stay.
+- Verified: roster contract PASS, angelo smoke 5x36 bones PASS, Dot outfit continuity 5/5 PASS, real gameplay capture single Military. Main untouched.

@@ -959,11 +959,15 @@ func character(actor: Node3D, zombie: bool, kind: String="walker") -> void:
 		rig.enable_market_wall_guard(MARKET_WALL_POSE,kind)
 
 func _hide_procedural_meshes(node: Node, keep: Node) -> void:
-	for child in node.get_children():
+	# Free, not hide: a hidden old body can be re-shown by outfit/wardrobe
+	# toggles and reads as two characters at once (Angelo photo, Wave 1).
+	# Driver Node3Ds, skeleton mounts and held weapons stay.
+	for child in node.get_children().duplicate():
 		if child == keep:
 			continue
 		if child is GeometryInstance3D and not _under_held_item(child):
-			(child as GeometryInstance3D).visible = false
+			child.queue_free()
+			continue
 		_hide_procedural_meshes(child, keep)
 
 func _under_held_item(node: Node) -> bool:
