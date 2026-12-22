@@ -158,6 +158,16 @@ static func animate(actor:Node3D,stride:float,attack:float,recoil:float,dt:float
 		var idle:=.79+.17*sin(age*9.0+float(j)*1.9)
 		spark.scale.y=(.09+.026*float(j%3))*(idle+.15*ember_lift)
 
+	# Solo weighted mesh follows the same completed gait/bite pose. Co-op and
+	# legacy dogs do not install this callback or the ember accent.
+	if dog.has_meta(&"weighted_sync"):
+		var sync: Callable = dog.get_meta(&"weighted_sync")
+		if sync.is_valid():
+			sync.call()
+			for j in fire.get_child_count():
+				var tongue := fire.get_child(j) as Node3D
+				tongue.rotation.z = -.16 + .07*j + .07*sin(age*6.0 + j)*move
+
 static func defeat(game:Node3D,actor:Node3D,animate_collapse:=true)->void:
 	var dog := _visual(actor)
 	if dog==null or dog.has_meta("defeat_visual"):

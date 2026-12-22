@@ -245,7 +245,9 @@ func update_horde(dt:float)->void:
 	actor.set_meta("attack",-1.)
 	actor.set_meta("anim_clock",float(horde_spawned)*1.64)
 	actor.set_meta("alarm_slot",horde_spawned)
-	actor.add_child(HoundArt.build())
+	var dog_visual:=HoundArt.build()
+	actor.add_child(dog_visual)
+	preload("res://levels/open_world_firehound_weighted.gd").equip(dog_visual)
 	actor.rotation.y=atan2(player.position.x-site.x,player.position.z-site.z)
 	wave_actors.append(actor)
 	horde_spawned+=1
