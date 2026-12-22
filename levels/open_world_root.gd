@@ -36,6 +36,8 @@ func constrain_move(old:Vector3,target:Vector3)->Vector3:
 
 # Solo dog-only rounds. The same base director owns cap, reward,
 # contact timing and wave completion; no secondary list of live enemies.
+const CrawlerArt:=preload("res://levels/open_world_crawler_art.gd")
+var last_crawler_blast:=-1
 const HoundArt:=preload("res://dog_round_visual.gd")
 const HoundSpawn:=preload("res://levels/open_world_firehound_spawn.gd")
 const HoundHit:=preload("res://levels/open_world_firehound_hit.gd")
@@ -138,6 +140,8 @@ func process_wave(dt:float)->void:
 			firehound_weather.finish()
 		firehound_weather.tick(dt)
 	super.process_wave(dt)
+	for actor in wave_actors:
+		if is_instance_valid(actor) and actor.has_meta(&"crawler"): CrawlerArt.pose(actor)
 
 func zombie_voice(actor:Node3D,event:String,delay:=0.0)->void:
 	if not is_instance_valid(actor) or actor.has_meta("firehound"): return
@@ -154,7 +158,7 @@ func blood_hit(actor:Node3D,where:Vector3,lethal:bool)->void:
 		if stain: stain.hide()
 
 func nearest_contact(a:Vector3,b:Vector3,solid_only:=false)->Dictionary:
-	if solid_only or not (is_hound_round() or is_mixed_hound_round()):
+	if solid_only or not (is_hound_round() or (is_open_world_run() and wave>5)):
 		return super.nearest_contact(a,b,solid_only)
 	var contact:=super.nearest_contact(a,b,true)
 	var segment:=b-a
@@ -166,6 +170,12 @@ func nearest_contact(a:Vector3,b:Vector3,solid_only:=false)->Dictionary:
 		var hit:Variant
 		if actor.has_meta("firehound"):
 			hit=HoundHit.intersect(actor,a,b)
+		elif actor.has_meta(&"crawler"):
+			var local_a:Vector3=actor.to_local(a)
+			var local_b:Vector3=actor.to_local(b)
+			var box:=AABB(Vector3(-.55,.02,-.57),Vector3(1.1,.80,1.57))
+			var local_hit:Variant=local_a if box.has_point(local_a) else box.intersects_segment(local_a,local_b)
+			if local_hit is Vector3: hit=actor.to_global(local_hit)
 		else:
 			var bounds:=AABB(actor.position+Vector3(-0.49,0.07,-0.39)*actor.scale,Vector3(0.98,1.70,0.78)*actor.scale)
 			hit=a if bounds.has_point(a) else bounds.intersects_segment(a,b)
@@ -181,6 +191,20 @@ const HOUND_BLAST_RADIUS:=1.85
 # Record each eligible native callback before the lethal hit, keeping the
 # order for coincident locations across wave changes instead of guessing wave.
 var ammo_callback_receipts:Dictionary={}
+
+func hit_grenade_enemy(actor:Node3D,where:Vector3,damage:int,travel:=Vector3.ZERO)->void:
+	var live:=damage>0 and is_instance_valid(actor) and wave_actors.has(actor) and not actor.has_meta(GroundEmergence.ACTIVE)
+	var lethal:bool=live and int(actor.get_meta("hp"))<=damage
+	# Reserve at most one eligible conversion per actual blast; do not count a kill.
+	if lethal and is_open_world_run() and wave>5 and int(fx.blasts)!=last_crawler_blast and actor.get_meta("kind","") in ["walker","runner"] and not actor.has_meta(&"firehound") and not actor.has_meta(&"crawler") and (not is_instance_valid(d1_boarded_entry) or d1_boarded_entry.actor!=actor):
+		last_crawler_blast=int(fx.blasts)
+		actor.set_meta(&"crawler",true)
+		actor.set_meta("hp",2)
+		actor.set_meta("speed",.48)
+		ZombieAttackTimeline.cancel(actor)
+		CrawlerArt.equip(actor)
+		return
+	hit_wave_enemy(actor,where,damage,travel)
 
 func hit_wave_enemy(actor:Node3D,where:Vector3,damage:int,travel:=Vector3.ZERO,weapon_key:String="")->void:
 	var live:=damage>0 and is_instance_valid(actor) and wave_actors.has(actor) and not actor.has_meta(GroundEmergence.ACTIVE)

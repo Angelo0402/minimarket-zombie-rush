@@ -167,7 +167,10 @@ func blast(marker:MeshInstance3D,at:Vector3)->void:
 			continue
 		var target:Vector3=actor.global_position+Vector3.UP*0.95
 		if target.distance_to(at)<3.25 and clear_shot(at,target):
-			game.hit_wave_enemy(actor,target,3,(target-at).normalized())
+			if game.has_method("hit_grenade_enemy"):
+				game.hit_grenade_enemy(actor,target,3,(target-at).normalized())
+			else:
+				game.hit_wave_enemy(actor,target,3,(target-at).normalized())
 	for i in range(30):
 		var bit:=cube(palette[i%4],self)
 		var angle:=float(i)*2.39996
