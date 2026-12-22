@@ -167,8 +167,11 @@ def main():
         nt.links.new(nmap.outputs['Normal'],bsdf.inputs['Normal'])
         nt.links.new(bsdf.outputs['BSDF'],out.inputs['Surface'])
         return mat
-    # face +Y like existing zombies (candidate faces -Y)
-    arm.rotation_euler.z+=math.pi
+    # NO yaw flip: candidate faces -Y in Blender, which exports to +Z in
+    # glTF/Godot -- the actor forward (main.gd atan2(step.x,step.z)) and the
+    # old Quaternius slots' facing. A pi flip here ("face +Y") put the
+    # zombie back-first in game (fixed 2026-12-22, see
+    # tools/fix_zombie10_forward.py).
     arm.scale=(0.85,0.85,0.85)  # 1.94 m raw -> ~1.65 m, smaller than player, fits doors
     mesh.name='zombie10'
     variants=[('cajero_nocturno',(0.92,1.0,0.88)),('repartidora_freezer',(0.72,0.95,0.92))]

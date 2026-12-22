@@ -52,7 +52,8 @@ func run() -> void:
 				aabb = box if first else aabb.merge(box)
 				first = false
 		var height := aabb.size.y
-		# Animation gates: Walk loop seam closed, Attack hand reaches forward (-Z).
+		# Animation gates: Walk loop seam closed, Attack hand reaches forward
+		# (+Z actor forward, world space so the GLB root yaw counts).
 		var seam := 9.9
 		var hand_z := 9.9
 		if player != null and skel != null and player.has_animation("Walk"):
@@ -62,10 +63,10 @@ func run() -> void:
 			player.seek(player.get_animation("Walk").length, true)
 			seam = p0.distance_to(skel.get_bone_global_pose(foot).origin)
 			player.play("Attack"); player.seek(13.0 / 24.0, true)
-			hand_z = skel.get_bone_global_pose(skel.find_bone("hand_L")).origin.z
+			hand_z = (skel.global_transform * skel.get_bone_global_pose(skel.find_bone("hand_L")).origin).z
 			player.stop()
 		var good := bones == 23 and clips.size() == 14 and height > 1.2 and height < 1.9 \
-			and meshes <= 2 and surfaces <= 2 and seam < 0.02 and hand_z < -0.35
+			and meshes <= 2 and surfaces <= 2 and seam < 0.02 and hand_z > 0.35
 		ok = ok and good
 		print("MUSE_ZOMBIE ", path.get_file(), " bones=", bones, " clips=", clips,
 			" meshes=", meshes, " surfaces=", surfaces,

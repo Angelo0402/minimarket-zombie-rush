@@ -55,3 +55,19 @@ Gameplay code still drives Idle/Walk/Run/Attack/Hit/Death by name;
 the extra clips are in the GLB for Dot's entry/barricade wiring.
 Old Quaternius male/female GLBs deleted at Angelo's order; walker/boss
 fallbacks repointed to zombie10, no fallback model remains.
+
+## 2026-12-22 forward fix: zombie de espalda (PRUEBA)
+
+Angelo saw the zombie back-first. Measured: GLB faced -Z (toes -0.106 z,
+Attack hands -0.52 z from chest) while actor heading is +Z
+(`main.gd` `atan2(step.x,step.z)`; window route `rotation.y=PI` moving -Z;
+death fall `rotation.x=-PI*0.49` = back/face-up only for +Z; crawler mount
+pitch +1.36 = prone face-down only for +Z). Old Quaternius slots faced +Z.
+Cause: `tools/build_zombie10.py` Blender pi flip ("face +Y"); +Y Blender
+exports to -Z glTF. Fix: yaw pi on GLB scene root only
+(`tools/fix_zombie10_forward.py`, idempotent), clips/bones/mesh untouched,
+loose+knee numbers identical. After: toes +0.106 z, Attack pelvis
++0.04 -> +0.34 z toward player, Death ends head z=-0.76/y=0.30 lying on
+back, Crawl/Crawler head +Z feet -Z prone. No `main.gd`/`open_world_*`
+edits. Note: both GLBs are byte-identical at e77f162 (tints lost in the
+14-clip build) -- pre-existing, not changed here.
