@@ -52,12 +52,19 @@ const DOG_HP:={5:4,10:5,15:6}
 func is_hound_round()->bool:
 	return is_open_world_run() and DOG_COUNTS.has(wave)
 
+func is_mixed_hound_round()->bool:
+	return is_open_world_run() and wave>15
+
 func start_wave()->void:
 	if is_open_world_run() and wave==11 and street_boss_scheduled_round==wave:
 		return # A duplicate start cannot discard the reserved boss or reopen the wave.
 	if not is_hound_round():
 		if is_instance_valid(firehound_weather): firehound_weather.finish()
 		super.start_wave()
+		if is_mixed_hound_round():
+			var midpoint:=floori(wave_queue.size()*0.5)
+			wave_queue.insert(midpoint,"firehound")
+			wave_queue.push_front("firehound")
 		if is_open_world_run() and wave==11 and street_boss_scheduled_round!=wave:
 			street_boss_scheduled_round=wave
 			wave_queue.push_front("street_boss")
@@ -94,7 +101,7 @@ func update_horde(dt:float)->void:
 		horde_delay=HORDE_PACKET_DELAY
 		announce("BOSS  •  THE FOREMAN",2.0)
 		return
-	if not is_hound_round():
+	if not is_hound_round() and not (is_mixed_hound_round() and not wave_queue.is_empty() and wave_queue[0]=="firehound"):
 		super.update_horde(dt)
 		return
 	if wave_queue.is_empty(): return
@@ -111,7 +118,7 @@ func update_horde(dt:float)->void:
 	# Runner owns authoritative chase and exactly-one 8 HP contact timeline.
 	actor.set_meta("kind","runner")
 	actor.set_meta("firehound",true)
-	actor.set_meta("hp",int(DOG_HP[wave]))
+	actor.set_meta("hp",int(DOG_HP.get(wave,6)))
 	actor.set_meta("speed",2.52)
 	actor.set_meta("recoil",0.)
 	actor.set_meta("swing",.38)
@@ -147,7 +154,7 @@ func blood_hit(actor:Node3D,where:Vector3,lethal:bool)->void:
 		if stain: stain.hide()
 
 func nearest_contact(a:Vector3,b:Vector3,solid_only:=false)->Dictionary:
-	if solid_only or not is_hound_round():
+	if solid_only or not (is_hound_round() or is_mixed_hound_round()):
 		return super.nearest_contact(a,b,solid_only)
 	var contact:=super.nearest_contact(a,b,true)
 	var segment:=b-a
@@ -155,8 +162,13 @@ func nearest_contact(a:Vector3,b:Vector3,solid_only:=false)->Dictionary:
 	if d2<0.000001: return contact
 	var margin:=CONTACT_TIE_DISTANCE/sqrt(d2)
 	for actor in wave_actors:
-		if not is_instance_valid(actor) or not actor.has_meta("firehound"): continue
-		var hit:Variant=HoundHit.intersect(actor,a,b)
+		if not is_instance_valid(actor) or actor.has_meta(GroundEmergence.ACTIVE): continue
+		var hit:Variant
+		if actor.has_meta("firehound"):
+			hit=HoundHit.intersect(actor,a,b)
+		else:
+			var bounds:=AABB(actor.position+Vector3(-0.49,0.07,-0.39)*actor.scale,Vector3(0.98,1.70,0.78)*actor.scale)
+			hit=a if bounds.has_point(a) else bounds.intersects_segment(a,b)
 		if hit is Vector3:
 			var t:float=(hit-a).dot(segment)/d2
 			if t<float(contact.t)-(margin if contact.kind!=0 and contact.kind!=2 else 0.):
@@ -178,7 +190,7 @@ func hit_wave_enemy(actor:Node3D,where:Vector3,damage:int,travel:=Vector3.ZERO,w
 	if lethal and ((enemies_downed+1)%3==0 or actor.get_meta("kind")=="brute"):
 		var pos:=death_pos+Vector3(.68,0,0)
 		var receipts:Array=ammo_callback_receipts.get(pos,[])
-		receipts.append(dog)
+		receipts.append(dog and is_hound_round())
 		ammo_callback_receipts[pos]=receipts
 	super.hit_wave_enemy(actor,where,damage,travel,weapon_key)
 	if not dog or wave_actors.has(actor): return
