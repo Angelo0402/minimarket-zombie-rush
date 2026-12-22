@@ -34,33 +34,37 @@ func constrain_move(old:Vector3,target:Vector3)->Vector3:
 		if not service_gate.blocks_walk(z): p=super.constrain_move(p,z)
 	return p
 
-# One solo dog-only round pilot. The same base director owns cap, reward,
+# Solo dog-only rounds. The same base director owns cap, reward,
 # contact timing and wave completion; no secondary list of live enemies.
 const HoundArt:=preload("res://dog_round_visual.gd")
 const HoundSpawn:=preload("res://levels/open_world_firehound_spawn.gd")
 const HoundHit:=preload("res://levels/open_world_firehound_hit.gd")
 const HoundWeather:=preload("res://levels/open_world_firehound_weather.gd")
 var firehound_weather:Node
-const DOG_R5_COUNT:=8
+const DOG_COUNTS:={5:8,10:12,15:16}
+const DOG_HP:={5:4,10:5,15:6}
+
+func is_hound_round()->bool:
+	return is_open_world_run() and DOG_COUNTS.has(wave)
 
 func start_wave()->void:
-	if not is_open_world_run() or wave!=5:
+	if not is_hound_round():
 		if is_instance_valid(firehound_weather): firehound_weather.finish()
 		super.start_wave()
 		return
 	grenades=2
 	wave_queue.clear()
-	for i in DOG_R5_COUNT: wave_queue.append("firehound")
+	for i in int(DOG_COUNTS[wave]): wave_queue.append("firehound")
 	horde_spawned=0
 	horde_seen_waits=0
 	horde_delay=.55
 	wave_delay=-1.0
 	groan_cd=.4
 	if is_instance_valid(firehound_weather): firehound_weather.begin(wave)
-	announce("ROUND 5  •  FIREHOUNDS")
+	announce("ROUND %d  •  FIREHOUNDS"%wave)
 
 func update_horde(dt:float)->void:
-	if not is_open_world_run() or wave!=5:
+	if not is_hound_round():
 		super.update_horde(dt)
 		return
 	if wave_queue.is_empty(): return
@@ -77,7 +81,7 @@ func update_horde(dt:float)->void:
 	# Runner owns authoritative chase and exactly-one 8 HP contact timeline.
 	actor.set_meta("kind","runner")
 	actor.set_meta("firehound",true)
-	actor.set_meta("hp",4)
+	actor.set_meta("hp",int(DOG_HP[wave]))
 	actor.set_meta("speed",2.52)
 	actor.set_meta("recoil",0.)
 	actor.set_meta("swing",.38)
@@ -93,7 +97,7 @@ func update_horde(dt:float)->void:
 
 func process_wave(dt:float)->void:
 	if is_instance_valid(firehound_weather):
-		if wave==5 and wave_queue.is_empty() and wave_actors.is_empty():
+		if is_hound_round() and wave_queue.is_empty() and wave_actors.is_empty():
 			firehound_weather.finish()
 		firehound_weather.tick(dt)
 	super.process_wave(dt)
@@ -113,7 +117,7 @@ func blood_hit(actor:Node3D,where:Vector3,lethal:bool)->void:
 		if stain: stain.hide()
 
 func nearest_contact(a:Vector3,b:Vector3,solid_only:=false)->Dictionary:
-	if solid_only or not is_open_world_run() or wave!=5:
+	if solid_only or not is_hound_round():
 		return super.nearest_contact(a,b,solid_only)
 	var contact:=super.nearest_contact(a,b,true)
 	var segment:=b-a
@@ -128,3 +132,42 @@ func nearest_contact(a:Vector3,b:Vector3,solid_only:=false)->Dictionary:
 			if t<float(contact.t)-(margin if contact.kind!=0 and contact.kind!=2 else 0.):
 				contact={"point":hit,"kind":2,"t":t,"actor":actor}
 	return contact
+
+const HoundRewards:=preload("res://levels/open_world_firehound_rewards.gd")
+const HOUND_BLAST_RADIUS:=1.85
+# The parent schedules ordinary ammo by position after its fall tween.
+# Record each eligible native callback before the lethal hit, keeping the
+# order for coincident locations across wave changes instead of guessing wave.
+var ammo_callback_receipts:Dictionary={}
+
+func hit_wave_enemy(actor:Node3D,where:Vector3,damage:int,travel:=Vector3.ZERO,weapon_key:String="")->void:
+	var live:=damage>0 and is_instance_valid(actor) and wave_actors.has(actor) and not actor.has_meta(GroundEmergence.ACTIVE)
+	var lethal:bool=live and int(actor.get_meta("hp"))<=damage
+	var dog:bool=lethal and actor.has_meta("firehound")
+	var death_pos:Vector3=actor.position if lethal else Vector3.ZERO
+	if lethal and ((enemies_downed+1)%3==0 or actor.get_meta("kind")=="brute"):
+		var pos:=death_pos+Vector3(.68,0,0)
+		var receipts:Array=ammo_callback_receipts.get(pos,[])
+		receipts.append(dog)
+		ammo_callback_receipts[pos]=receipts
+	super.hit_wave_enemy(actor,where,damage,travel,weapon_key)
+	if not dog or wave_actors.has(actor): return
+	HoundArt.defeat(self,actor,false)
+	if is_hound_round() and wave_actors.is_empty() and wave_queue.is_empty():
+		HoundRewards.guaranteed_gold(self,death_pos)
+	if health>0 and not at_tower_landing() and (not is_instance_valid(tower_lift) or not tower_lift.riding) and player.position.distance_squared_to(death_pos)<=HOUND_BLAST_RADIUS*HOUND_BLAST_RADIUS:
+		var clear:bool=int(nearest_contact(death_pos+Vector3.UP*.55,player.position+Vector3.UP*.55,true).kind)==0
+		if clear:
+			hurt_player(2,death_pos)
+			if health<=0:
+				restart_run()
+	refresh()
+
+func spawn_ammo_drop(loc:Vector3)->void:
+	var receipts:Array=ammo_callback_receipts.get(loc,[])
+	if not receipts.is_empty():
+		var dog:bool=receipts.pop_front()
+		if receipts.is_empty(): ammo_callback_receipts.erase(loc)
+		else: ammo_callback_receipts[loc]=receipts
+		if dog: return
+	super.spawn_ammo_drop(loc)

@@ -158,12 +158,14 @@ static func animate(actor:Node3D,stride:float,attack:float,recoil:float,dt:float
 		var idle:=.79+.17*sin(age*9.0+float(j)*1.9)
 		spark.scale.y=(.09+.026*float(j%3))*(idle+.15*ember_lift)
 
-static func defeat(game:Node3D,actor:Node3D)->void:
+static func defeat(game:Node3D,actor:Node3D,animate_collapse:=true)->void:
 	var dog := _visual(actor)
 	if dog==null or dog.has_meta("defeat_visual"):
 		return
 	dog.set_meta("defeat_visual",true)
-	if game.get("dev_entry_built")==true:
+	if not animate_collapse:
+		(dog.get_node("Chest/Embers") as Node3D).hide()
+	elif game.get("dev_entry_built")==true:
 		# The held diagnostic map cannot tick bound tweens, and membership
 		# retirement removes the actor in this frame. Keep only a visual copy.
 		var holder:=_pivot(game,"FirehoundDevCollapse",Vector3.ZERO)
