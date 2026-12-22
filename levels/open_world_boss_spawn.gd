@@ -9,7 +9,8 @@ static func select(g: Node3D) -> Vector3:
 	if not is_instance_valid(player) or not is_instance_valid(cam) or not cam.is_inside_tree():
 		return Vector3.INF
 	var p := player.global_position
-	if absf(p.y) > 2.0 or p.x > 16.0:
+	var yard:=preload("res://levels/open_world_north_spawn.gd").inside_yard(p)
+	if absf(p.y) > 2.0 or (p.x > 16.0 and not yard):
 		return Vector3.INF
 	var sites: Array[Vector3] = []
 	for x: float in [-3.5, 0.0, 3.5]:
@@ -23,6 +24,13 @@ static func select(g: Node3D) -> Vector3:
 	for iz in range(25):
 		for x: float in [-4.5, 0.0, 4.5]:
 			sites.append(Vector3(x, 0, 65.5 + iz * 4.0))
+	if yard:
+		sites.clear()
+		for x:float in [17.65,19.5,22.,25.,28.,30.,32.]:
+			# Spawn in the through aisle, not in visually clear pockets behind containers.
+			var candidate:=Vector3(x,0,135.0)
+			if preload("res://levels/open_world_north_spawn.gd").yard_clear(g,candidate,1.55,3.9):
+				sites.append(candidate)
 	var planes := cam.get_frustum()
 	var interior := cam.global_position - cam.global_basis.z * 3.0
 	var cover: Array[AABB] = g.get("d1_opaque_spawn_cover")

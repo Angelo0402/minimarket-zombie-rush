@@ -70,26 +70,21 @@ func run() -> void:
 	var specials_ok := true
 	for n:int in [5,11]:
 		stage(g)
+		g.player.position=Vector3(29,0,135)
 		g.wave=n
 		g.start_wave()
 		# Camera high overhead sees the whole local grid; neither special can pop in.
 		var reserved:int=g.wave_queue.size()
 		g.update_horde(1.)
 		var deferred:bool=g.wave_actors.is_empty() and g.wave_queue.size()==reserved
-		cam.look_at_from_position(Vector3(26,2.5,134),Vector3(26,1,148),Vector3.UP)
+		cam.look_at_from_position(Vector3(29,2.5,135),Vector3(40,1,135),Vector3.UP)
 		g.update_horde(1.)
-		var valid:bool=n==11 and g.wave_actors.is_empty() and g.wave_queue.size()==reserved
-		if n==11:
-			g.player.position=Vector3(0,0,143)
-			cam.look_at_from_position(Vector3(0,2.5,142),Vector3(0,1,155),Vector3.UP)
-			g.update_horde(1.)
-			deferred=deferred and valid
-			valid=false
+		var valid:=false
 		if g.wave_actors.size()==1 and g.wave_queue.size()==reserved-1:
 			var a:Node3D=g.wave_actors[0]
 			var boss:=n==11
 			var distance:float=a.position.distance_to(g.player.position)
-			valid=a.has_meta("street_boss" if boss else "firehound") and a.position.z>112. and distance>=(10. if boss else 7.) and distance<=24. and Visibility.hidden(cam,cam.get_frustum(),cam.global_position-cam.global_basis.z*3.,a.position,g.d1_opaque_spawn_cover,1.55 if boss else 1.1,3.90 if boss else 1.35)
+			valid=a.has_meta("street_boss" if boss else "firehound") and a.position.x>=16. and a.position.z>=129. and a.position.z<=144. and distance>=(10. if boss else 7.) and distance<=24. and Visibility.hidden(cam,cam.get_frustum(),cam.global_position-cam.global_basis.z*3.,a.position,g.d1_opaque_spawn_cover,1.55 if boss else 1.1,3.90 if boss else 1.35)
 		print("SERVICE YARD wave=",n," reserved=",deferred," hidden_local_actor=",valid)
 		specials_ok=specials_ok and deferred and valid
 		cam.look_at_from_position(Vector3(26,55,135),Vector3(26,0,135),Vector3.FORWARD)

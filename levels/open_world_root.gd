@@ -286,14 +286,32 @@ func spawn_ammo_drop(loc:Vector3)->void:
 const YardChase:=preload("res://levels/open_world_service_yard_route.gd")
 func step_around_cars(actor:Node3D,heading:Vector3,distance:float,goal:=Vector3.INF)->void:
 	var waypoint:=Vector3.INF
-	if is_instance_valid(player) and not at_tower_landing() and goal.is_equal_approx(player.position) and not actor.get_meta(&"street_boss",false):
-		waypoint=YardChase.portal(actor.position,player.position)
+	if is_instance_valid(player) and not at_tower_landing() and goal.is_equal_approx(player.position):
+		waypoint=YardChase.boss_portal(actor.position,player.position) if actor.get_meta(&"street_boss",false) else YardChase.portal(actor.position,player.position)
 	var stage:=0
 	if waypoint.is_finite():
 		stage=1+YardChase.region(actor.position)*3+YardChase.region(player.position)
 	if stage!=int(actor.get_meta(&"yard_chase_stage",0)):
 		if actor.has_meta(EnemyCover.NEXT_CORNER): actor.remove_meta(EnemyCover.NEXT_CORNER)
 		actor.set_meta(&"yard_chase_stage",stage)
+	if actor.get_meta(&"street_boss",false) and actor.position.z>125. and actor.position.z<148. and (YardChase.region(actor.position)>0 or waypoint.is_finite()):
+		var h:Vector3=(waypoint-actor.position).normalized() if waypoint.is_finite() else heading
+		var remaining:=minf(distance,4.)
+		while remaining>.0001:
+			var stride:=minf(.16,remaining)
+			remaining-=stride
+			var old:=actor.position
+			var step:=h*stride
+			var moved:=false
+			for v:Vector3 in [step,Vector3(step.x,0,0),Vector3(0,0,step.z)]:
+				if v.length_squared()<.000001: continue
+				var to:=constrain_move(old,old+v)
+				if to.distance_squared_to(old)>.000001 and YardChase.clear_sweep(map_boxes,old,to):
+					actor.position=to
+					moved=true
+					break
+			if not moved: break
+		return
 	if waypoint.is_finite():
 		super.step_around_cars(actor,(waypoint-actor.position).normalized(),distance,waypoint)
 	else:

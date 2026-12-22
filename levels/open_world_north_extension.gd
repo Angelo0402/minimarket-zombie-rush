@@ -7,17 +7,17 @@ static func solids() -> Array[AABB]:
 		result.append(AABB(Vector3(-16, 0, z - 3.5), Vector3(7.5, 5.4, 7)))
 	for z in [112.0, 121.0, 144.0, 153.0]:
 		result.append(AABB(Vector3(8.4, 0, z), Vector3(7.5, 5, 8)))
-	# Courtyard street wall has a three-metre opening; interior stays walkable.
-	for zrange in [Vector2(129, 133.5), Vector2(136.5, 144)]:
+	# Courtyard street wall has a five-metre opening; interior stays walkable.
+	for zrange in [Vector2(129, 132.5), Vector2(137.5, 144)]:
 		result.append(AABB(Vector3(8.4, 0, zrange.x), Vector3(0.25, 2, zrange.y-zrange.x)))
-	for span in [Vector2(129,133.5),Vector2(136.5,144)]:
+	for span in [Vector2(129,132.5),Vector2(137.5,144)]:
 		result.append(AABB(Vector3(15.75,0,span.x),Vector3(.25,3.4,span.y-span.x)))
 	result.append(AABB(Vector3(-16, 0, 164.1), Vector3(32, 1.4, 0.35)))
 	for x in [-5.95,5.95]:
 		for z in [118,130,142,154]:
 			result.append(AABB(Vector3(x-0.09,0,z-0.09),Vector3(0.18,3.3,0.18)))
 	result.append(AABB(Vector3(-16,0,112),Vector3(.1,1.15,52.1)))
-	for span in [Vector2(112,133.5),Vector2(136.5,164.1)]:
+	for span in [Vector2(112,132.5),Vector2(137.5,164.1)]:
 		result.append(AABB(Vector3(15.9,0,span.x),Vector3(.1,1.15,span.y-span.x)))
 	return result
 
