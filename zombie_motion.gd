@@ -1,11 +1,19 @@
 extends RefCounted
 
 const Timeline=preload("res://zombie_attack_timeline.gd")
+const HoundArt:=preload("res://dog_round_visual.gd")
 
 static func attack_shape(kind:String)->Vector3:
 	return Timeline.attack_shape(kind)
 
 static func animate(z: Node3D, kind: String, stride: float, progress: float, recoil: float, dt: float) -> void:
+	if z.has_meta("firehound"):
+		var dog_phase:=progress
+		if progress>=0.0:
+			# Align authored jaw contact (.48) to runner timeline (.341 s).
+			dog_phase=lerpf(0.,.48,progress/.341) if progress<=.341 else lerpf(.48,1.,clampf((progress-.341)/.359,0.,1.))
+		HoundArt.animate(z,stride,dog_phase,recoil,dt)
+		return
 	# Preview-approved 0.94 s recovery changes pose only, never the collision root,
 	# locomotion, attack timing, damage, or the gameplay recoil state.
 	var age:=float(z.get_meta("vfx_stagger_age",1.0))+dt
