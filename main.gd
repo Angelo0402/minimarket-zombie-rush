@@ -2782,7 +2782,8 @@ func build_block_extension() -> void:
 	for j in range(-7,8):
 		box(self,Vector3(float(j)*2.04,0.011,28.98),Vector3(0.80,0.015,0.11),stripe)
 	for x in [-13.0,13.0]:
-		lamp(Vector3(x,2.96,29.1),Color("#efa869"),2.25,8.6)
+		var loop_light:=lamp(Vector3(x-signf(x)*1.2,3.9,29.1),Color("#efa869"),2.25,8.6)
+		BlenderAssets.spawn_streetlight(self,Vector3(x+signf(x)*0.4,0,29.1),signf(x)*PI*0.5,loop_light,x>0.0)
 	block_sign("SOUTH LOOP",Vector3(-10.7,1.97,31.95),Color("#ffdc9d"))
 	box(self,Vector3(0,-0.08,24.02),Vector3(30,0.12,1.46),concrete)
 	for side in [-1,1]:
@@ -2795,9 +2796,8 @@ func build_block_extension() -> void:
 			var x:=fx*(8.45+float(j)*1.7)
 			box(self,Vector3(x,0.007,15.58),Vector3(0.064,0.014,3.02),stripe)
 			box(self,Vector3(x,0.008,20.10),Vector3(0.83,0.016,0.065),stripe)
-		box(self,Vector3(fx*13.1,1.72,20.7),Vector3(0.12,3.44,0.12),concrete)
-		box(self,Vector3(fx*13.0,3.47,20.7),Vector3(0.48,0.15,0.42),stripe)
-		lamp(Vector3(fx*12.9,3.22,20.7),Color("#ffc386"),2.5,9.0)
+		var post_light:=lamp(Vector3(fx*12.2,3.9,20.7),Color("#ffc386"),2.5,9.0)
+		BlenderAssets.spawn_streetlight(self,Vector3(fx*13.4,0,20.7),fx*PI*0.5,post_light,side<0)
 		for j in range(2):
 			var x:=fx*(9.85+float(j)*3.5)
 			box(self,Vector3(x,0.62,32.15),Vector3(0.16,1.25,0.16),concrete)
@@ -2809,7 +2809,7 @@ func build_block_extension() -> void:
 		box(self,Vector3(9.1+float(j)*0.66,0.014,18.1),Vector3(0.36,0.017,1.19),mat(Color("#9faecc")))
 	place_car(Vector3(-5.63,0,15.9),Color("#b0545d"),true)
 	place_car(Vector3(5.59,0,19.42),Color("#36a2b6"),false)
-	place_car(Vector3(11.16,0,13.75),Color("#d5a355"),true)
+	place_car(Vector3(11.16,0,13.75),Color("#d5a355"),true,true)
 	place_car(Vector3(-11.70,0,21.23),Color("#6886c2"),false)
 
 func block_sign(words:String, where:Vector3, tint:Color, pixel_scale:float=0.008) -> void:
@@ -2822,51 +2822,12 @@ func block_sign(words:String, where:Vector3, tint:Color, pixel_scale:float=0.008
 	add_child(plaque)
 
 const AlarmMarker=preload("res://levels/car_alarm_marker.gd")
+const BlenderAssets=preload("res://levels/blender_street_assets.gd")
 
-func place_car(at: Vector3, tint: Color, reverse: bool) -> void:
-	var car:=Node3D.new()
-	add_child(car)
-	car.position=at
-	car.rotation.y=PI if reverse else 0.0
-	var paint:=mat(tint,0.44,0.08,0.23)
-	var glass:=mat(Color("#274465"),0.28,0.20,0.21)
-	var tyre:=mat(Color("#1b2233"))
-	var metal:=mat(Color("#7690a2"),0.46,0.12)
-	var dark_lamp:=mat(Color("#68254c"),0.47,0.10)
-	var glow:=mat(Color("#ffd75c"),0.48,1.15)
-	box(car,Vector3(0,0.48,0),Vector3(1.79,0.49,3.65),paint)
-	box(car,Vector3(0,0.77,-1.19),Vector3(1.76,0.14,1.17),paint)
-	box(car,Vector3(0,1.01,0.13),Vector3(1.52,0.47,1.62),glass)
-	box(car,Vector3(0,1.29,0.17),Vector3(1.48,0.095,1.29),paint)
-	for end in [-1,1]:
-		var z:=float(end)
-		box(car,Vector3(0,0.32,z*1.83),Vector3(1.77,0.15,0.11),metal)
-		box(car,Vector3(0,0.50,z*1.875),Vector3(0.43,0.14,0.045),tyre)
-	for side in [-1,1]:
-		var x:=float(side)
-		for end in [-1,1]:
-			var wheel:=MeshInstance3D.new()
-			var rim:=CylinderMesh.new()
-			rim.top_radius=0.29
-			rim.bottom_radius=0.29
-			rim.height=0.25
-			rim.radial_segments=10
-			wheel.mesh=rim
-			wheel.material_override=tyre
-			car.add_child(wheel)
-			wheel.position=Vector3(x*0.84,0.31,float(end)*1.15)
-			wheel.rotation.z=PI*0.5
-			box(car,Vector3(x*0.982,0.31,float(end)*1.15),Vector3(0.022,0.24,0.24),metal)
-		box(car,Vector3(x*0.79,0.98,-0.11),Vector3(0.055,0.49,0.10),paint)
-		box(car,Vector3(x*0.94,0.91,-0.56),Vector3(0.23,0.09,0.18),paint)
-		box(car,Vector3(x*0.59,0.60,-1.84),Vector3(0.38,0.15,0.05),mat(Color("#b0dbff"),0.72,0.35))
-		box(car,Vector3(x*0.63,0.56,1.84),Vector3(0.34,0.14,0.05),dark_lamp)
+func place_car(at: Vector3, tint: Color, reverse: bool, pickup: bool=false) -> void:
+	# Blender GLB visual (Muse lane); alarm/footprint logic unchanged.
+	var car: Node3D=BlenderAssets.spawn_car(self,at,tint,reverse,pickup)
 	var flashes: Array[MeshInstance3D]=[]
-	for z in [-1.88,1.88]:
-		for x in [-0.70,0.70]:
-			var bulb:=box(car,Vector3(float(x),0.62,float(z)),Vector3(0.39,0.17,0.065),glow)
-			bulb.hide()
-			flashes.append(bulb)
 	var badge:=Label3D.new()
 	badge.text=""
 	badge.font_size=40
@@ -2885,9 +2846,10 @@ func place_car(at: Vector3, tint: Color, reverse: bool) -> void:
 	horn.position=Vector3(0,0.63,-1.0)
 	car.add_child(horn)
 	var marker:=AlarmMarker.build(self,car)
+	var half_len:=2.45 if pickup else 2.20
 	cars.append({"node":car,"horn":horn,"marker":marker,"lights":flashes,"badge":badge,"cool":0.0,
-		"footprint":Rect2(Vector2(at.x-1.0,at.z-1.88),Vector2(2.0,3.76)),
-		"volume":AABB(at+Vector3(-1.0,0.12,-1.89),Vector3(2.0,1.21,3.78))})
+		"footprint":Rect2(Vector2(at.x-1.0,at.z-half_len),Vector2(2.0,half_len*2.0)),
+		"volume":AABB(at+Vector3(-1.0,0.12,-half_len),Vector3(2.0,1.45,half_len*2.0))})
 
 func trigger_alarm(index: int) -> void:
 	if day_chapter_active or index<0 or index>=cars.size() or alarm_car==index or float(cars[index].cool)>0.0:
@@ -2900,6 +2862,7 @@ func trigger_alarm(index: int) -> void:
 	car.cool=ALARM_DURATION+ALARM_COOLDOWN
 	car.horn.play()
 	car.badge.show()
+	car.node.set_alarm(true)
 	AlarmMarker.show_status(car.marker,true,false)
 
 func stop_alarm() -> void:
