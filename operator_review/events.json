@@ -1,0 +1,33 @@
+{
+  "fps": 50,
+  "markers": {
+    "reload_pistol": {
+      "mag_out": 5,
+      "mag_in": 11,
+      "slide": 14,
+      "reload_complete": 16
+    },
+    "reload_rifle": {
+      "mag_out": 30,
+      "mag_in": 68,
+      "bolt": 87,
+      "reload_complete": 100
+    },
+    "throw_grenade": {
+      "grenade_release": 42
+    },
+    "melee": {
+      "melee_hit": 14
+    },
+    "repair_window": {
+      "nail_1": 32,
+      "nail_2": 41,
+      "nail_3": 50,
+      "nail_4": 59
+    },
+    "use_mystery_box": {
+      "roll_start": 25,
+      "roll_end": 250
+    }
+  }
+}

@@ -1,0 +1,13 @@
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+
+0_TacticalSand.glb [P: (-0.591519, 0.0, -0.19), S: (1.183038, 1.63, 0.3785)] bones=42 clips=0 ok=true
+1_NightBlack.glb [P: (-0.591519, 0.0, -0.19), S: (1.183038, 1.63, 0.3785)] bones=42 clips=0 ok=true
+2_UrbanGray.glb [P: (-0.591519, 0.0, -0.19), S: (1.183038, 1.63, 0.3785)] bones=42 clips=0 ok=true
+3_OliveOperator.glb [P: (-0.591519, 0.0, -0.19), S: (1.183038, 1.63, 0.3785)] bones=42 clips=0 ok=true
+4_StreetTactical.glb [P: (-0.591519, 0.0, -0.19), S: (1.183038, 1.63, 0.389072)] bones=42 clips=0 ok=true
+reload_pistol seconds=0.31999999284744
+reload_rifle seconds=2.0
+repair_window seconds=1.24000000953674
+revive_receive seconds=3.0
+Operator_motion.glb [P: (-0.591519, 0.0, -0.19), S: (1.183038, 1.63, 0.3785)] bones=42 clips=60 ok=true
+PROOF errors=0

@@ -1,0 +1,90 @@
+{
+  "models": [
+    {
+      "file": "0_TacticalSand.glb",
+      "size": 1210364,
+      "vertices": 20432,
+      "triangles": 9620,
+      "materials": 1,
+      "bones": 42,
+      "primitives": 1,
+      "height": 1.6299999952316284,
+      "ground": 0.0,
+      "influences": 2,
+      "textures": 0,
+      "animations": 0
+    },
+    {
+      "file": "1_NightBlack.glb",
+      "size": 1210360,
+      "vertices": 20432,
+      "triangles": 9620,
+      "materials": 1,
+      "bones": 42,
+      "primitives": 1,
+      "height": 1.6299999952316284,
+      "ground": 0.0,
+      "influences": 2,
+      "textures": 0,
+      "animations": 0
+    },
+    {
+      "file": "2_UrbanGray.glb",
+      "size": 1210360,
+      "vertices": 20432,
+      "triangles": 9620,
+      "materials": 1,
+      "bones": 42,
+      "primitives": 1,
+      "height": 1.6299999952316284,
+      "ground": 0.0,
+      "influences": 2,
+      "textures": 0,
+      "animations": 0
+    },
+    {
+      "file": "3_OliveOperator.glb",
+      "size": 1210368,
+      "vertices": 20432,
+      "triangles": 9620,
+      "materials": 1,
+      "bones": 42,
+      "primitives": 1,
+      "height": 1.6299999952316284,
+      "ground": 0.0,
+      "influences": 2,
+      "textures": 0,
+      "animations": 0
+    },
+    {
+      "file": "4_StreetTactical.glb",
+      "size": 1180840,
+      "vertices": 19924,
+      "triangles": 9440,
+      "materials": 1,
+      "bones": 42,
+      "primitives": 1,
+      "height": 1.6299999952316284,
+      "ground": 0.0,
+      "influences": 2,
+      "textures": 0,
+      "animations": 0
+    },
+    {
+      "file": "Operator_motion.glb",
+      "size": 2778512,
+      "vertices": 20432,
+      "triangles": 9620,
+      "materials": 1,
+      "bones": 42,
+      "primitives": 1,
+      "height": 1.6299999952316284,
+      "ground": 0.0,
+      "influences": 2,
+      "textures": 0,
+      "animations": 60
+    }
+  ],
+  "animation_accessor_bytes": 585188,
+  "max_sampled_joint_error_mm": 0.0005352066782399331
+}

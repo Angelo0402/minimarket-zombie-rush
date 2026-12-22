@@ -1,3 +1,12 @@
+# Operator and Mystery Box | Isolated review, 2026-12-22
+
+Angelo requested a GitHub backup before integration. All preview files are under `operator_review/` with a Godot import exclusion. No gameplay or balance change. See [the review notes](operator_review/README.md).
+
+- Blender model and rig, five 1.63 m looks, 42 bones, 60 prototype clips and an isolated upper-body blend test. Blender geometry checks passed. Godot 4.7.1 loaded all five meshes and the motion library, and run plus pistol fire moved both leg and arm. The local source snapshot was 1b78b14. The remote branch has since advanced. Do not apply the existing scale correction to these already metric models.
+- The four sidearms come from Angelo's supplied ZIP. Isolated Godot demonstrations use the existing chest artwork with predetermined outcomes. No edits to loot probabilities, money, multiplayer, saves or character selection. The character previews still use independent test props.
+- Local baseline failed. 124 smoke scripts produced 19 explicit passes, 66 error/failure results and 39 without an explicit verdict under the automated classification. 48 other scripts, including captures and demos, ran headless. The separate quick crowd scene exited 0. Several tests expect removed camera or outfit nodes. These results are for the local baseline only.
+- Pending fine contact review, gameplay timing and approval. Do not integrate until approved. Device FPS, measured draw calls, live IK, camera, collision, multiplayer and gameplay events remain unverified.
+
 # Open world checkpoint | Walkable second-floor Arcade room
 
 - Expanded the lift landing from 9×9 m to 9×21 m, with eight decorative arcade cabinets, two bright display styles, carpet insets, illuminated trim and a clear return aisle. Same lift/return destination, scene and state. No dynamic lights, combat upstairs, playable cabinets, or extra floors.
