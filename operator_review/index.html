@@ -1,0 +1,33 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Night District · Operador</title>
+<style>
+*{box-sizing:border-box}body{background:#10151a;color:#edeee8;font:16px system-ui;margin:0 auto;padding:30px 5%;max-width:1340px}h1{font-size:clamp(28px,5vw,52px);margin:9px 0 20px;letter-spacing:-.045em}header,nav,.controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap}header{justify-content:space-between;color:#dcbd83;font-size:13px;letter-spacing:.12em;font-weight:700}a{color:#efd39b}button,select{border:1px solid #46525e;background:#202831;color:white;font:inherit;padding:10px 14px;border-radius:5px;cursor:pointer}select{max-width:100%}button:hover,button:focus{background:#475564}main{margin:20px 0;display:grid;grid-template-columns:1fr 280px;gap:22px}figure{margin:0;background:#161c23;display:grid;place-items:center;min-height:495px}figure img{display:block;max-width:100%;max-height:65vh}aside{background:#1d252e;padding:22px}h2{margin:0 0 12px;line-height:1.15}p{line-height:1.55;color:#bdc9d2}small{color:#d5b77d}input{width:100%;accent-color:#e1bb7d}#looks{width:100%;margin-top:16px}#frame{font-variant-numeric:tabular-nums}.controls{margin-top:12px}footer{margin:30px 0}button:disabled{opacity:.4} @media(max-width:820px){main{grid-template-columns:1fr}figure{min-height:260px}body{padding:18px}aside{padding:15px}}
+</style>
+<header><span>NIGHT DISTRICT &nbsp; / &nbsp; PRUEBA VISUAL</span><a href="box_proof/reveal.jpg">Mystery Box ↗</a></header>
+<h1>Operador táctico</h1>
+<nav><select id="pick" aria-label="Animación"></select><button id="previous">← Anterior</button><button id="next">Siguiente →</button><button id="caseBtn">Ver pistolas</button></nav>
+<main><div><figure><img id="view" alt="Vista de la animación"></figure>
+<div class="controls" id="controls"><button id="play">Reproducir GIF</button><button id="prevF">−1</button><button id="nextF">+1</button><span id="frame"></span><input id="timeline" type="range" min="0" value="0" aria-label="Fotograma"></div></div>
+<aside><small id="tag"></small><h2 id="name"></h2><a id="original">Abrir GIF ↗</a><p id="note"></p><p id="event"></p><p>Prueba aislada. La aprobación de las animaciones y su integración siguen pendientes.</p></aside></main>
+<h2>Los cinco looks</h2><img id="looks" src="looks.png" alt="Cinco variantes de vestuario"><p>Tactical Sand · Night Black · Urban Gray · Olive Operator · Street Tactical</p>
+<footer><a href="metrics.json">Métricas</a> &nbsp; <a href="sweep.csv">Control por clip</a> &nbsp; <a href="Operator_motion.glb">GLB animado</a></footer>
+<script src="clips.js"></script><script>
+const el=id=>document.getElementById(id),pick=el('pick'),view=el('view'),bar=el('timeline');
+['M9','G18','Desert Eagle','M1917'].forEach((n,i)=>clips.push({n,url:'box_proof/Box_0'+i+'.gif',secs:8.4}));
+clips.forEach((c,i)=>pick.add(new Option(String(i+1).padStart(2,'0')+'   '+c.n.replaceAll('_',' '),i)));
+let current=0,cache=null,loading=-1;
+function show(i){
+ current=(i+clips.length)%clips.length;pick.value=current;cache=null;let c=clips[current];
+ view.src=el('original').href=c.url;bar.max=(c.count||1)-1;bar.value=0;el('frame').textContent='En movimiento';
+ el('tag').textContent=(current>=61?'MYSTERY BOX':current<26?'SERIE PRINCIPAL':'VARIANTE')+'   /   '+c.secs+' s';
+ el('name').textContent=c.n.replaceAll('_',' ');el('note').textContent=current>=61?'Captura en Godot con el arma del ZIP de Angelo. Se fijó el resultado para comprobar su aparición.':current===9?'Recarga a 1/8 de velocidad. La pose del juego dura 0,32 s. Arma de ensayo.':current===17||current===18?'Se usaron tres segundos provisionales para coordinar ambas poses.':'Render 3D del rig. Las armas de mano son modelos de ensayo.';
+ el('event').textContent=Object.entries(c.events||{}).map(([n,f])=>n+' · '+(f/50).toFixed(2)+' s').join(' / ');
+ el('controls').style.display=c.count?'flex':'none'
+}
+function acceptFrames(id,list){loading=-1;if(id===current){cache=list;step(0)}}
+function step(delta){
+ bar.value=Number(bar.value)+delta;
+ if(!cache){if(loading!==current){loading=current;const s=document.createElement('script');s.src='steps/'+current+'.js';s.onerror=()=>{loading=-1;el('frame').textContent='Ejecuta pack.py para crear los fotogramas locales'};document.body.append(s)}return}
+ view.src='data:image/webp;base64,'+cache[bar.value];el('frame').textContent=(Number(bar.value)+1)+' / '+cache.length
+}
+pick.onchange=()=>show(+pick.value);el('previous').onclick=()=>show(current-1);el('next').onclick=()=>show(current+1);el('caseBtn').onclick=()=>show(61);el('play').onclick=()=>show(current);bar.oninput=()=>step(0);el('nextF').onclick=()=>step(1);el('prevF').onclick=()=>step(-1);show(0)
+</script></html>
