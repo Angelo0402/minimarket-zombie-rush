@@ -25,16 +25,24 @@ game, including commercial distribution.
 
 - 23 bones: root/pelvis/spine/chest/neck/head/jaw, clavicle/upper_arm/
   forearm/hand L+R, thigh/shin/foot/toe L+R.
-- Clips (24 fps authored): `Idle` 48f loop, `Walk` 25f loop,
-  `Run` 17f loop, `Attack` 24f (windup ~f9, strike f14, recover f24),
-  `Hit` 14f, `Death` 36f (falls back, end pose holds).
+- Clips (24 fps authored): `Idle` 48f/2.00 s loop, `Walk` 25f/1.04 s
+  loop, `Run` 17f/0.71 s loop, `Attack` 24f/1.00 s (windup f9,
+  strike f14 hands forward, impact hold f14-f17, recover f24),
+  `Hit` 14f/0.58 s (flinch f4, hold to f7), `Death` 36f/1.50 s
+  (falls back, impact f18, hold, settle f27-f36). Walk/Run are full
+  cycles: first and last keys match, no loop pop. Every bone is keyed
+  at clip start/end (no constant-channel poses).
 - In-place locomotion: no root translation in Walk/Run; the actor moves
-  the node. Attack has a small forward root push at the strike.
-- Feet at origin, height ≈1.66 m (cajero, hunched) / ≈1.50 m
+  the node. Actor speeds in game: walker 1.24 m/s, runner 2.52 m/s.
+  Attack root lunges forward at the strike; damage frame f14 (0.58 s).
+- Feet at origin, height ~1.62 m (cajero, hunched) / ~1.50 m
   (repartidora) before actor scaling; normal zombies stay smaller than
-  the player and fit door frames.
-- Flat-color Principled materials, no textures; emissive eyes for night
-  readability. ~4.1k polygons each, rigid per-bone weights.
+  the player and fit door frames. Suggested hitbox capsule: radius
+  0.34 m, height 1.55 m (cajero) / 1.42 m (repartidora), centred x/z.
+- Vertex-coloured body + emissive eyes: **2 meshes / 2 materials /
+  2 draw calls per zombie** (v1 was 29-30 meshes), no textures,
+  ~3.0k polygons each, rigid per-bone weights, sunken eye sockets,
+  hair, torn/reflective clothing details for night readability.
 - Dot owns enemy integration (windows/ground entry, crawler, dog,
   combat tests). Muse does not edit `main.gd`, `levels/open_world_*`
   or the dog; Dot does not edit this folder, lobby or co-op.
