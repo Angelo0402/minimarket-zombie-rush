@@ -7,6 +7,9 @@ extends Node3D
 const SEDAN := preload("res://art/props/car_sedan.glb")
 const PICKUP := preload("res://art/props/car_pickup.glb")
 const STREETLIGHT := preload("res://art/props/streetlight.glb")
+## "Apocalyptic City" by ruslans3d, CC BY 4.0 (see art/props/CREDITS.md).
+## Optimized copy: textures capped at 512px, 3.41 MiB (raw was 14.5 MB).
+const CITY := preload("res://art/props/apocalyptic_city.glb")
 const Self := preload("res://levels/blender_street_assets.gd")
 
 var kind := ""
@@ -54,7 +57,91 @@ static func spawn_streetlight(parent: Node, at: Vector3, yaw: float, light: Omni
 			if m:
 				node._led_mat = m.duplicate()
 				mesh.set_surface_override_material(0, node._led_mat)
+	spawn_city(parent)
 	return node
+
+## Apocalyptic City backdrop (PRUEBA): cherry-picked building pieces from the
+## CC BY diorama, repositioned behind/around the minimarket, outside the
+## playable area (no collision needed, nobody can reach them). The day sky
+## dome, giant diagonal card, cyrillic scatter and street slab are dropped.
+## Hooked into spawn_streetlight (first street build) so main.gd stays
+## untouched; has_node guard = exactly one city per scene.
+const CITY_SCALE := 0.045
+const CITY_SLOTS := {
+	"Object_27": [Vector3(-3, 0, -28), 0.0], # main tower 31.5 m
+	"Object_16": [Vector3(-20, 0, -42), 0.0], # far tower 34.1 m
+	"Object_17": [Vector3(10, 0, -46), 0.0], # facade row 36 m wide
+	"Object_15": [Vector3(-21, 0, -25), 0.0], # medium building
+	"Object_10": [Vector3(12, 0, -24), 0.0], # medium building
+	"Object_23": [Vector3(19, 0, -22), 0.0], # narrow turret
+	"Object_9": [Vector3(-27, 0, -2), PI * 0.5], # west flank, faces in
+	"Object_25": [Vector3(28, 0, 0), -PI * 0.5], # east flank, faces in
+	"Object_26": [Vector3(-16, 0, -14), 0.0], # low ruin
+	"Object_14": [Vector3(18, 0, -13), 0.0], # low ruin
+}
+
+static func spawn_city(parent: Node) -> void:
+	if parent.has_node("ApocalypticCityPRUEBA"):
+		return
+	var node: Node3D = Self.new()
+	node.name = "ApocalypticCityPRUEBA"
+	node.kind = "city"
+	parent.add_child(node)
+	node.set_process(false)
+	var model: Node3D = CITY.instantiate()
+	node.add_child(model)
+	model.scale = Vector3.ONE * CITY_SCALE
+	var mat_cache := {}
+	for mesh in node._meshes(model):
+		var slot: Array = CITY_SLOTS.get(mesh.name, [])
+		if slot.is_empty():
+			mesh.queue_free()
+			continue
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node._city_night_material(mesh, mat_cache)
+		mesh.reparent(node, true)
+		var aabb: AABB = mesh.global_transform * mesh.get_aabb()
+		var center := aabb.get_center()
+		var target: Vector3 = slot[0]
+		mesh.global_position += Vector3(target.x - center.x, -aabb.position.y, target.z - center.z)
+		var yaw: float = slot[1]
+		if yaw != 0.0:
+			center = (mesh.global_transform * mesh.get_aabb()).get_center()
+			mesh.global_transform = Transform3D(Basis(Vector3.UP, yaw), center) \
+				* Transform3D(Basis.IDENTITY, -center) * mesh.global_transform
+	model.queue_free()
+
+## The GLB is unlit with baked daylight; convert to shaded night material
+## (cold tint + faint albedo emission) so fog/neon integrate it. No new lights.
+func _city_night_material(mesh: MeshInstance3D, cache: Dictionary) -> void:
+	if mesh.mesh == null:
+		return
+	for surface in mesh.mesh.get_surface_count():
+		var src: Material = mesh.mesh.surface_get_material(surface)
+		if src == null:
+			continue
+		if not cache.has(src):
+			var m: Material = src.duplicate()
+			if m is StandardMaterial3D:
+				var sm := m as StandardMaterial3D
+				var alpha_blend := sm.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED \
+					or sm.albedo_color.a < 0.99
+				sm.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+				sm.albedo_color = Color(0.42, 0.50, 0.62, sm.albedo_color.a)
+				sm.roughness = 0.88
+				sm.metallic = 0.0
+				sm.metallic_specular = 0.30
+				sm.emission_enabled = true
+				sm.emission = Color(0.35, 0.43, 0.55)
+				sm.emission_texture = sm.albedo_texture
+				sm.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+				sm.emission_energy_multiplier = 0.06 if alpha_blend else 0.12
+				sm.rim_enabled = not alpha_blend
+				sm.rim = 0.16
+				sm.rim_tint = 0.70
+				sm.disable_fog = false
+			cache[src] = m
+		mesh.set_surface_override_material(surface, cache[src])
 
 func _meshes(root_node: Node) -> Array[MeshInstance3D]:
 	var out: Array[MeshInstance3D] = []
