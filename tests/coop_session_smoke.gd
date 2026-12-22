@@ -102,5 +102,13 @@ func _initialize() -> void:
 	lt2.set_ready(1,true); lt2.set_ready(2,true)
 	lt2.mark_loaded(1); lt2.tick(31.0)
 	check("loading_timeout_abort", lt2.phase=="aborted" and lt2.abort_reason=="loading_timeout")
+	# LAN discovery packets: valid find/host, junk and unjoinable rejected.
+	check("discovery_find", String(Session.parse_discovery(Session.discovery_request()).get("kind", "")) == "find")
+	var reply: Dictionary = Session.parse_discovery(Session.discovery_reply(24567, 1, "lobby"))
+	check("discovery_host", String(reply.get("kind", "")) == "host" and int(reply["port"]) == 24567 and int(reply["seats"]) == 1)
+	check("discovery_junk", Session.parse_discovery("hello".to_utf8_buffer()).is_empty())
+	check("discovery_full", Session.parse_discovery(Session.discovery_reply(24567, 4, "lobby")).is_empty())
+	check("discovery_started", Session.parse_discovery(Session.discovery_reply(24567, 2, "loading")).is_empty())
+	check("discovery_bad_port", Session.parse_discovery(Session.discovery_reply(80, 1, "lobby")).is_empty())
 	print("COOP SMOKE fails=", fails)
 	quit(0 if fails.is_empty() else 1)

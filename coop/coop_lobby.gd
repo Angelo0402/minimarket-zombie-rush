@@ -1,15 +1,17 @@
 extends Node3D
-## Isolated co-op lobby proof (PRUEBA). Own 3D room, no combat map/HUD.
-## Local two-instance test only: WebSocket on localhost (UDP loopback blocked in VM), Find Match flow stubbed
-## to a local directory entry (no code/IP typed by the player). Cross-WiFi
-## matchmaking needs a service decision from Angelo — none deployed here.
-## Run: godot --path . res://coop/coop_lobby.tscn -- --role=host --out=/tmp/host.json
-##      godot --path . res://coop/coop_lobby.tscn -- --role=client --out=/tmp/client.json
+## Co-op LAN lobby (PRUEBA, Dot/Angelo 2026-12-22). Own 3D room.
+## HOST opens a session on this device; FIND MATCH discovers it by UDP
+## broadcast on the same Wi-Fi (no code/IP typed). Ready is manual;
+## Loaded fires only when the real map rendered. Internet matchmaking
+## between networks is a separate block.
+## Run: godot --path . res://coop/coop_lobby.tscn -- --role=host --auto-ready --out=/tmp/host.json
+##      godot --path . res://coop/coop_lobby.tscn -- --role=client --auto-ready --out=/tmp/client.json
 ##      godot --path . res://coop/coop_lobby.tscn -- --role=capture --out=/tmp/frames
 const Session := preload("res://coop/coop_session.gd")
 const Feedback := preload("res://coop/feedback_button.gd")
 var feedback: CanvasLayer
-const PORT := 24567
+const PORT := Session.GAME_PORT
+const DISCOVERY_PORT := Session.DISCOVERY_PORT
 const COLORS := [Color(0.95, 0.45, 0.35), Color(0.35, 0.75, 0.95), Color(0.55, 0.9, 0.45), Color(0.95, 0.8, 0.3)]
 
 var role := "capture"
@@ -32,6 +34,19 @@ var map_loading := false
 var map_ready_seen := false
 var drop_mode := "" # "" | "client" | "host" (test driver)
 var from_menu := false
+var auto_ready := false # test driver only; players press READY themselves
+var host_ip_arg := "" # test driver only; players use FIND MATCH discovery
+var frames_dir := ""
+var frame_timer := 0.0
+var frame_index := 0
+var discovery: PacketPeerUDP
+var searching := false
+var search_left := 0.0
+var broadcast_timer := 0.0
+var found_host_ip := ""
+var lan_status := ""
+var host_button: Button
+var find_button: Button
 
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -45,38 +60,166 @@ func _ready() -> void:
 			prep_seconds = float(arg.trim_prefix("--prep-seconds="))
 		elif arg.begins_with("--drop="):
 			drop_mode = arg.trim_prefix("--drop=")
+		elif arg == "--auto-ready":
+			auto_ready = true
+		elif arg.begins_with("--host-ip="):
+			host_ip_arg = arg.trim_prefix("--host-ip=")
+		elif arg.begins_with("--frames="):
+			frames_dir = arg.trim_prefix("--frames=")
 	if get_tree().has_meta("coop_from_menu") and bool(get_tree().get_meta("coop_from_menu")):
 		from_menu = true
-		role = "host"
+		role = "menu" # player picks HOST or FIND MATCH; nothing auto-starts
 		get_tree().remove_meta("coop_from_menu")
 	session = Session.new(lobby_seconds, prep_seconds)
 	_build_room()
 	if role == "host":
-		my_preset = 1
-		session.join(1, my_character, my_preset)
-		var peer := WebSocketMultiplayerPeer.new()
-		var err := peer.create_server(PORT)
-		if err != OK:
-			_finish({"ok": false, "error": "create_server %d" % err})
-			return
-		multiplayer.multiplayer_peer = peer
-		multiplayer.peer_disconnected.connect(_on_peer_disconnected)
+		_start_host()
 	elif role == "client":
 		my_preset = 2
-		# Find Match (local proof): directory returns the open session;
-		# the player never types a code or IP.
-		var peer := WebSocketMultiplayerPeer.new()
-		var err := peer.create_client("ws://127.0.0.1:%d" % PORT)
-		if err != OK:
-			_finish({"ok": false, "error": "create_client %d" % err})
-			return
-		multiplayer.multiplayer_peer = peer
-		multiplayer.connected_to_server.connect(_on_connected)
-		multiplayer.server_disconnected.connect(_on_server_disconnected)
-		multiplayer.connection_failed.connect(func() -> void: print("COOP client connection_failed"))
+		if host_ip_arg != "":
+			_connect_client(host_ip_arg, PORT)
+		else:
+			_start_find()
+	elif role == "menu":
+		lan_status = "HOST a session or FIND MATCH on this Wi-Fi"
 	else:
 		_capture()
 	_refresh()
+
+func _start_host() -> void:
+	role = "host"
+	my_preset = 1
+	if session.seat_of(1).is_empty():
+		session.join(1, my_character, my_preset)
+	var peer := WebSocketMultiplayerPeer.new()
+	var err := peer.create_server(PORT, "*")
+	if err != OK:
+		lan_status = "HOST FAILED - TAP BACK"
+		_finish({"ok": false, "error": "create_server %d" % err})
+		return
+	multiplayer.multiplayer_peer = peer
+	if not multiplayer.peer_disconnected.is_connected(_on_peer_disconnected):
+		multiplayer.peer_disconnected.connect(_on_peer_disconnected)
+	# Answer FIND MATCH broadcasts while the lobby is open.
+	discovery = PacketPeerUDP.new()
+	var derr := discovery.bind(DISCOVERY_PORT, "*")
+	if derr != OK:
+		print("COOP discovery bind failed err=", derr)
+		discovery = null
+	lan_status = "HOSTING on this Wi-Fi - waiting for players"
+	print("COOP host listening port=", PORT, " discovery=", DISCOVERY_PORT, " addrs=", IP.get_local_addresses())
+	_hide_menu_buttons()
+	_refresh()
+
+func _start_find() -> void:
+	role = "client"
+	my_preset = 2
+	searching = true
+	search_left = 15.0
+	broadcast_timer = 0.0
+	discovery = PacketPeerUDP.new()
+	discovery.set_broadcast_enabled(true)
+	var err := discovery.bind(0, "*")
+	if err != OK:
+		searching = false
+		lan_status = "FIND MATCH UNAVAILABLE - TAP BACK"
+		_finish({"ok": false, "error": "discovery bind %d" % err})
+		return
+	lan_status = "FIND MATCH - searching this Wi-Fi..."
+	print("COOP find match searching addrs=", IP.get_local_addresses())
+	_hide_menu_buttons()
+	_refresh()
+
+func _broadcast_targets() -> Array[String]:
+	var targets: Array[String] = ["255.255.255.255"]
+	for addr in IP.get_local_addresses():
+		var parts := addr.split(".")
+		if parts.size() == 4 and not addr.begins_with("127."):
+			var bcast := "%s.%s.%s.255" % [parts[0], parts[1], parts[2]]
+			if not targets.has(bcast):
+				targets.append(bcast)
+	return targets
+
+func _poll_discovery(delta: float) -> void:
+	if discovery == null:
+		return
+	if role == "host":
+		while discovery.get_available_packet_count() > 0:
+			var bytes := discovery.get_packet()
+			var from_ip := discovery.get_packet_ip()
+			var from_port := discovery.get_packet_port()
+			var data: Dictionary = Session.parse_discovery(bytes)
+			if String(data.get("kind", "")) == "find" and session.phase == "lobby" and session.seats.size() < Session.MAX_SEATS:
+				discovery.set_dest_address(from_ip, from_port)
+				discovery.put_packet(Session.discovery_reply(PORT, session.seats.size(), session.phase))
+				print("COOP discovery reply to ", from_ip, ":", from_port)
+	elif searching:
+		search_left -= delta
+		broadcast_timer -= delta
+		if broadcast_timer <= 0.0:
+			broadcast_timer = 0.5
+			for target in _broadcast_targets():
+				discovery.set_dest_address(target, DISCOVERY_PORT)
+				discovery.put_packet(Session.discovery_request())
+		while discovery.get_available_packet_count() > 0:
+			var bytes := discovery.get_packet()
+			var from_ip := discovery.get_packet_ip()
+			var data: Dictionary = Session.parse_discovery(bytes)
+			if String(data.get("kind", "")) == "host" and from_ip != "":
+				found_host_ip = from_ip
+				searching = false
+				print("COOP find match found host=", from_ip, " port=", int(data["port"]))
+				discovery.close()
+				discovery = null
+				_connect_client(from_ip, int(data["port"]))
+				return
+		if search_left <= 0.0:
+			searching = false
+			lan_status = "NO MATCH FOUND - host must tap HOST on same Wi-Fi"
+			print("COOP find match timeout")
+			if from_menu:
+				_show_menu_buttons()
+				_refresh()
+			else:
+				_finish({"ok": false, "error": "find_match_timeout", "phase": session.phase})
+
+func _connect_client(ip: String, port: int) -> void:
+	lan_status = "Connecting to host..."
+	var peer := WebSocketMultiplayerPeer.new()
+	var err := peer.create_client("ws://%s:%d" % [ip, port])
+	if err != OK:
+		lan_status = "CONNECT FAILED - TAP BACK"
+		_finish({"ok": false, "error": "create_client %d" % err})
+		return
+	multiplayer.multiplayer_peer = peer
+	if not multiplayer.connected_to_server.is_connected(_on_connected):
+		multiplayer.connected_to_server.connect(_on_connected)
+	if not multiplayer.server_disconnected.is_connected(_on_server_disconnected):
+		multiplayer.server_disconnected.connect(_on_server_disconnected)
+	if not multiplayer.connection_failed.is_connected(_on_connection_failed):
+		multiplayer.connection_failed.connect(_on_connection_failed)
+	_refresh()
+
+func _on_connection_failed() -> void:
+	print("COOP client connection_failed")
+	lan_status = "CONNECT FAILED - TAP BACK"
+	if from_menu:
+		_show_menu_buttons()
+		_refresh()
+	else:
+		_finish({"ok": false, "error": "connection_failed", "phase": session.phase})
+
+func _hide_menu_buttons() -> void:
+	if host_button != null:
+		host_button.visible = false
+	if find_button != null:
+		find_button.visible = false
+
+func _show_menu_buttons() -> void:
+	if host_button != null:
+		host_button.visible = true
+	if find_button != null:
+		find_button.visible = true
 
 func _on_peer_disconnected(peer_id: int) -> void:
 	print("COOP host peer_disconnected id=", peer_id, " phase=", session.phase)
@@ -122,6 +265,7 @@ func _load_map_then_loaded() -> void:
 		rpc_id(1, "rpc_loaded")
 
 func _on_connected() -> void:
+	lan_status = "Connected - pick character, press READY"
 	print("COOP client connected id=", multiplayer.get_unique_id())
 	rpc_id(1, "rpc_join", my_character, my_preset)
 	sent_join = true
@@ -139,8 +283,8 @@ func rpc_join(character: String, preset: int) -> void:
 				break
 	print("COOP host join peer=", peer_id, " char=", character, " preset=", preset, " result=", reason if reason != "" else "ok")
 	_broadcast()
-	if reason == "":
-		# Host readies once a second player is seated (test driver).
+	if reason == "" and auto_ready:
+		# Test driver only. Real players press READY themselves.
 		session.set_ready(1, true)
 		_broadcast()
 
@@ -178,6 +322,16 @@ func _broadcast() -> void:
 func _process(delta: float) -> void:
 	if finished or role == "capture":
 		return
+	_poll_discovery(delta)
+	if frames_dir != "":
+		frame_timer -= delta
+		if frame_timer <= 0.0:
+			frame_timer = 0.5
+			_save_frame("frame_%03d.png" % frame_index)
+			frame_index += 1
+	if role == "menu":
+		_refresh()
+		return
 	elapsed += delta
 	if elapsed > 25.0 and not from_menu:
 		_finish({"ok": false, "error": "timeout", "phase": session.phase})
@@ -191,8 +345,8 @@ func _process(delta: float) -> void:
 		if session.phase == "loading" and not sent_loaded:
 			sent_loaded = true
 			_load_map_then_loaded()
-	else:
-		if sent_join and not sent_ready and not session.seat_of(multiplayer.get_unique_id()).is_empty():
+	elif role == "client":
+		if auto_ready and sent_join and not sent_ready and not session.seat_of(multiplayer.get_unique_id()).is_empty():
 			sent_ready = true
 			rpc_id(1, "rpc_ready", true)
 		if session.phase == "loading" and not sent_loaded:
@@ -206,7 +360,7 @@ func _process(delta: float) -> void:
 		_finish({"ok": true, "role": role, "phase": session.phase,
 			"map_ready": map_ready_seen,
 			"start_reason": session.start_reason, "seats": session.seats,
-			"prep_left": session.prep_left, "lobby_left": session.lobby_left})
+			"prep_left": session.prep_left, "lobby_left": session.lobby_left, "found_host_ip": found_host_ip})
 	_refresh()
 
 func _finish(result: Dictionary) -> void:
@@ -273,12 +427,29 @@ func _build_room() -> void:
 	timer_label = _label(layer, Vector2(40, 405), 30)
 	_build_character_picker(layer)
 	if from_menu:
+		host_button = Button.new()
+		host_button.text = "HOST"
+		host_button.position = Vector2(330, 150)
+		host_button.custom_minimum_size = Vector2(240, 64)
+		host_button.add_theme_font_size_override("font_size", 30)
+		host_button.pressed.connect(_start_host)
+		layer.add_child(host_button)
+		find_button = Button.new()
+		find_button.text = "FIND MATCH"
+		find_button.position = Vector2(600, 150)
+		find_button.custom_minimum_size = Vector2(280, 64)
+		find_button.add_theme_font_size_override("font_size", 30)
+		find_button.pressed.connect(_start_find)
+		layer.add_child(find_button)
 		var back := Button.new()
 		back.text = "BACK"
 		back.position = Vector2(900, 150)
 		back.custom_minimum_size = Vector2(220, 58)
 		back.add_theme_font_size_override("font_size", 28)
 		back.pressed.connect(func() -> void:
+			if discovery != null:
+				discovery.close()
+				discovery = null
 			multiplayer.multiplayer_peer = null
 			get_tree().change_scene_to_file("res://menu/title.tscn"))
 		layer.add_child(back)
@@ -354,7 +525,7 @@ func _label(layer: CanvasLayer, pos: Vector2, size: int) -> Label:
 func _refresh() -> void:
 	if status_label == null:
 		return
-	status_label.text = "FIND MATCH  •  CO-OP LOBBY (PRUEBA)"
+	status_label.text = lan_status if lan_status != "" else "CO-OP LOBBY (PRUEBA)"
 	var lines: Array[String] = []
 	for i in 4:
 		if i < session.seats.size():
@@ -401,7 +572,8 @@ func _capture() -> void:
 	_finish({"ok": true, "role": "capture", "phase": session.phase, "seats": session.seats})
 
 func _save_frame(name: String) -> void:
-	if out_path == "":
+	var dir := frames_dir if frames_dir != "" else out_path
+	if dir == "":
 		return
-	DirAccess.make_dir_recursive_absolute(out_path)
-	get_viewport().get_texture().get_image().save_png(out_path.path_join(name))
+	DirAccess.make_dir_recursive_absolute(dir)
+	get_viewport().get_texture().get_image().save_png(dir.path_join(name))

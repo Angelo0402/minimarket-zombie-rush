@@ -13,6 +13,12 @@ const PRESETS_PER_CHARACTER := 5
 const LOBBY_SECONDS := 60.0
 const PREP_SECONDS := 60.0
 const LOADING_SECONDS := 30.0
+# LAN discovery (same Wi-Fi): client broadcasts FIND, host replies with its
+# game port. No code/IP typed by the player. Internet matchmaking is a
+# separate block (Dot/Angelo 2026-12-22).
+const DISCOVERY_MAGIC := "MINIMARKET_ZOMBIE_RUSH_LAN_V1"
+const DISCOVERY_PORT := 24568
+const GAME_PORT := 24567
 # IDs only over the wire; art/presets are Dot's track. Same skeleton/stats.
 const CHARACTERS: Array[String] = ["tactical", "rescue", "police", "medic", "military"]
 
@@ -37,6 +43,39 @@ static func valid_character(character: String) -> bool:
 
 static func valid_preset(preset: int) -> bool:
 	return preset >= 0 and preset < PRESETS_PER_CHARACTER
+
+static func discovery_request() -> PackedByteArray:
+	return JSON.stringify({"magic": DISCOVERY_MAGIC, "kind": "find"}).to_utf8_buffer()
+
+static func discovery_reply(port: int, seat_count: int, phase_name: String) -> PackedByteArray:
+	return JSON.stringify({
+		"magic": DISCOVERY_MAGIC, "kind": "host", "port": port,
+		"seats": seat_count, "phase": phase_name,
+	}).to_utf8_buffer()
+
+## Returns {} for anything that is not a valid packet of ours. A host reply
+## is only joinable while its lobby is open with a free seat.
+static func parse_discovery(bytes: PackedByteArray) -> Dictionary:
+	if bytes.is_empty() or bytes.size() > 512:
+		return {}
+	var parsed: Variant = JSON.parse_string(bytes.get_string_from_utf8())
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return {}
+	var data: Dictionary = parsed
+	if String(data.get("magic", "")) != DISCOVERY_MAGIC:
+		return {}
+	var kind := String(data.get("kind", ""))
+	if kind == "find":
+		return {"kind": "find"}
+	if kind != "host":
+		return {}
+	var port := int(data.get("port", 0))
+	var seat_count := int(data.get("seats", -1))
+	if port < 1024 or port > 65535 or seat_count < 0 or seat_count >= MAX_SEATS:
+		return {}
+	if String(data.get("phase", "")) != "lobby":
+		return {}
+	return {"kind": "host", "port": port, "seats": seat_count, "phase": "lobby"}
 
 func seat_of(peer: int) -> Dictionary:
 	for s in seats:
