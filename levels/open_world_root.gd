@@ -127,6 +127,8 @@ const HoundSpawn:=preload("res://levels/open_world_firehound_spawn.gd")
 const HoundHit:=preload("res://levels/open_world_firehound_hit.gd")
 const HoundWeather:=preload("res://levels/open_world_firehound_weather.gd")
 var firehound_weather:Node
+const BossSkin:=preload("res://levels/open_world_boss_skin.gd")
+const BossMotion:=preload("res://levels/open_world_boss_motion.gd")
 const BossSpawn:=preload("res://levels/open_world_boss_spawn.gd")
 const BossArt:=preload("res://levels/reference_rooftop_brute_art.gd")
 const STREET_BOSS_HP:=28
@@ -183,6 +185,7 @@ func update_horde(dt:float)->void:
 		boss.set_meta("hp",STREET_BOSS_HP)
 		boss.scale=Vector3.ONE*STREET_BOSS_SCALE
 		BossArt.equip(self,boss)
+		if BossSkin.equip(boss): BossMotion.tick(boss,0.)
 		wave_queue.pop_front()
 		horde_delay=HORDE_PACKET_DELAY
 		announce("BOSS  •  THE FOREMAN",2.0)
@@ -226,6 +229,7 @@ func process_wave(dt:float)->void:
 	super.process_wave(dt)
 	for actor in wave_actors:
 		if is_instance_valid(actor) and actor.has_meta(&"crawler"): CrawlerArt.pose(actor)
+		elif is_instance_valid(actor) and actor.has_meta(&"boss_player"): BossMotion.tick(actor,dt)
 
 func zombie_voice(actor:Node3D,event:String,delay:=0.0)->void:
 	if not is_instance_valid(actor) or actor.has_meta("firehound"): return
@@ -234,6 +238,7 @@ func zombie_voice(actor:Node3D,event:String,delay:=0.0)->void:
 func collapse_limbs(fallen:Node3D,fall:Tween)->void:
 	if not fallen.has_meta("firehound"):
 		super.collapse_limbs(fallen,fall)
+		if fallen.has_meta(&"boss_player"): BossMotion.death(fallen,fall)
 
 func blood_hit(actor:Node3D,where:Vector3,lethal:bool)->void:
 	super.blood_hit(actor,where,lethal)
