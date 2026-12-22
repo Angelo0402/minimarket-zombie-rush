@@ -65,7 +65,7 @@ static func equip(actor: Node3D) -> bool:
 	mount.add_child(src)
 	for old in previous:
 		old.hide()
-	STYLE.apply(src,slot)
+	STYLE.apply(src,slot,actor.get_meta(&"kind","")=="runner")
 	actor.set_meta(&"walker_visual",mount)
 	actor.set_meta(&"walker_mesh",mesh)
 	actor.set_meta(&"walker_rig",rig)
