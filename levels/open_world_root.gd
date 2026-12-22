@@ -2,12 +2,48 @@ extends "res://main.gd"
 ## Open-world-only hooks; older campaign and multiplayer keep the original game script.
 const ServiceGate:=preload("res://levels/open_world_paid_gate.gd")
 var service_gate:Node
+var armor_hud:Control
+var armor_shop:Node
+var armor_points:=0
+const ARMOR_CAP:=40
+const ARMOR_PRICE:=30
+
+func buy_solo_armor()->bool:
+	if not is_instance_valid(armor_shop) or not armor_shop.in_range() or armor_points>=ARMOR_CAP or money<ARMOR_PRICE:
+		return false
+	money-=ARMOR_PRICE
+	armor_points=ARMOR_CAP
+	refresh()
+	return true
+
+func hurt_player(amount:int,attacker:=Vector3.INF)->void:
+	if amount<=0 or health<=0: return
+	var absorbed:=mini(armor_points,amount)
+	armor_points-=absorbed
+	if amount>absorbed:
+		super.hurt_player(amount-absorbed,attacker)
+	elif absorbed>0:
+		flinch(attacker,amount)
+		if attacker.is_finite() and is_instance_valid(combat_feedback_hud):
+			combat_feedback_hud.show_hit(attacker)
+		hero_react("grunt",2)
+	if absorbed>0: refresh()
+
+func refresh()->void:
+	super.refresh()
+	if is_instance_valid(armor_hud): armor_hud.sync(armor_points,ARMOR_CAP)
+
 
 func _ready()->void:
 	super._ready()
 	if is_open_world_run() and has_node("OpenWorldNorth") and is_instance_valid(ui):
 		service_gate=ServiceGate.new()
 		service_gate.setup(self)
+		armor_shop=preload("res://levels/open_world_armor_shop.gd").new()
+		armor_shop.setup(self)
+		if is_instance_valid(night_hud):
+			armor_hud=preload("res://levels/open_world_armor_hud.gd").attach(night_hud)
+			armor_hud.sync(armor_points,ARMOR_CAP)
 		for child in get_children():
 			if child is WorldEnvironment:
 				firehound_weather=HoundWeather.new()
@@ -16,6 +52,9 @@ func _ready()->void:
 
 func _input(e:InputEvent)->void:
 	if is_instance_valid(service_gate) and service_gate.handle(e):
+		get_viewport().set_input_as_handled()
+		return
+	if is_instance_valid(armor_shop) and armor_shop.handle(e):
 		get_viewport().set_input_as_handled()
 		return
 	super._input(e)
