@@ -5,7 +5,17 @@ const IDS: Array[String] = ["tactical", "rescue", "police", "medic", "military"]
 const NAMES := {"tactical": "Tactical", "rescue": "Orange Rescue", "police": "Police",
 	"medic": "Medic", "military": "Military Tanks"}
 const BONE_COUNT := 36
+const TARGET_HEIGHT := 1.63
+## Native GLB AABB heights (measured from POSITION accessor min/max).
+## Angelo order 2026-12-22: every playable character exactly 1.63 m,
+## same in lobby and gameplay; same height as zombie10 at 1.63 m.
+const NATIVE_HEIGHTS := {"tactical": 1.685, "rescue": 1.655, "police": 1.685,
+	"medic": 1.665, "military": 1.755}
 const ANIMS: Array[String] = ["idle", "walk", "run", "strafe", "dash", "shoot", "reload", "flinch"]
+
+static func scale_for(id: String) -> float:
+	var clean := id if IDS.has(id) else IDS[0]
+	return TARGET_HEIGHT / float(NATIVE_HEIGHTS[clean])
 
 static func path_for(id: String) -> String:
 	return "res://characters/angelo/%s.glb" % (id if IDS.has(id) else IDS[0])
@@ -37,6 +47,12 @@ static func spawn(id: String) -> Node3D:
 		return null
 	root.name = "AngeloCharacter"
 	root.set_meta("character_id", id if IDS.has(id) else IDS[0])
+	# Uniform scale to exactly 1.63 m. GLB feet sit at y=-0.005 native,
+	# so lift by that amount scaled: feet land on y=0, no sink/float.
+	var s := scale_for(id)
+	root.scale = Vector3.ONE * s
+	root.position.y = 0.005 * s
+	root.set_meta("target_height", TARGET_HEIGHT)
 	var anim := _find_anim(root)
 	if anim != null:
 		for a in ANIMS:
