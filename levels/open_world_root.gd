@@ -4,10 +4,44 @@ const ServiceGate:=preload("res://levels/open_world_paid_gate.gd")
 var service_gate:Node
 var armor_hud:Control
 var armor_shop:Node
+var garage_station:Node
+var garage_upgrades:Dictionary={}
+const GARAGE_PRICE:=50
 var arsenal_rack:Node
 var armor_points:=0
 const ARMOR_CAP:=40
 const ARMOR_PRICE:=30
+
+func can_offer_garage_upgrade()->bool:
+	if not is_instance_valid(garage_station) or not garage_station.in_range(): return false
+	var key:=arcade_weapon_key()
+	if key not in ["pistol","rifle"] or (key=="rifle" and not weapon_collected): return false
+	return not garage_upgrades.has(key)
+
+func can_buy_garage_upgrade()->bool:
+	return can_offer_garage_upgrade() and money>=GARAGE_PRICE
+
+func buy_garage_upgrade()->bool:
+	if not can_buy_garage_upgrade(): return false
+	var key:=arcade_weapon_key()
+	money-=GARAGE_PRICE
+	garage_upgrades[key]=true
+	sync_weapon()
+	refresh()
+	return true
+
+func sync_weapon()->void:
+	super.sync_weapon()
+	if not garage_upgrades.is_empty():
+		preload("res://levels/open_world_upgrade_look.gd").sync(self,garage_upgrades)
+
+func launch_shot(muzzle:Vector3,rifle_shot:bool,mode:String="")->void:
+	var previous:=shots_in_flight.size()
+	super.launch_shot(muzzle,rifle_shot,mode)
+	if mode.is_empty() and shots_in_flight.size()==previous+1:
+		var shot:Dictionary=shots_in_flight[previous]
+		if garage_upgrades.has(shot["weapon_key"]):
+			shot["damage"]=int(shot["damage"])+1
 
 func buy_solo_armor()->bool:
 	if not is_instance_valid(armor_shop) or not armor_shop.in_range() or armor_points>=ARMOR_CAP or money<ARMOR_PRICE:
@@ -44,6 +78,8 @@ func _ready()->void:
 		armor_shop.setup(self)
 		arsenal_rack=preload("res://levels/open_world_arsenal_rack.gd").new()
 		arsenal_rack.setup(self)
+		garage_station=preload("res://levels/open_world_upgrade_station.gd").new()
+		garage_station.setup(self)
 		if is_instance_valid(night_hud):
 			armor_hud=preload("res://levels/open_world_armor_hud.gd").attach(night_hud)
 			armor_hud.sync(armor_points,ARMOR_CAP)
@@ -61,6 +97,9 @@ func _input(e:InputEvent)->void:
 		get_viewport().set_input_as_handled()
 		return
 	if is_instance_valid(arsenal_rack) and arsenal_rack.handle(e):
+		get_viewport().set_input_as_handled()
+		return
+	if is_instance_valid(garage_station) and garage_station.handle(e):
 		get_viewport().set_input_as_handled()
 		return
 	super._input(e)
