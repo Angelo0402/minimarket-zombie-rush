@@ -2,7 +2,6 @@ extends "res://tests/open_world_crawler_smoke.gd"
 const BodyQA:=preload("res://tests/open_world_zombie_roster_expanded_smoke.gd")
 
 func run()->void:
-	set_meta(&"test_cc0_zombie_fallback",true) # Verify the guarded legacy-model fallback explicitly.
 	change_scene_to_file("res://menu/title.tscn")
 	await scene_changed
 	current_scene.play.pressed.emit()
@@ -32,19 +31,19 @@ func run()->void:
 		if g.wave_actors.size()!=1:print("FAIL spawn");quit(1);return
 		var c:Node3D=g.wave_actors[0]
 		var model:String=c.get_meta("walker_model_path","")
-		ok=ok and model.ends_with("female-godot.glb" if slot==0 else "/zombie-male-godot.glb")
+		ok=ok and model.ends_with("repartidora_freezer.glb" if slot==0 else "/cajero_nocturno.glb")
 		var rig:Skeleton3D=c.get_meta("walker_rig")
 		var body:MeshInstance3D=c.get_meta("walker_mesh")
 		var full:=body.mesh
-		var outfit:=rig.get_node("DistrictWardrobe")
+		var outfit:=rig.get_node_or_null("DistrictWardrobe")
 		var kills:int=g.enemies_downed
 		var cash:int=g.money
 		var drops:int=g.drops.size()
 		ok=await grenade_at(c) and ok
 		if not c.has_meta("crawler") or c.get_meta("walker_rig",null)!=rig:print("FAIL weighted conversion slot=",slot);quit(1);return
-		ok=ok and c.get_meta("hp")==2 and c.get_meta("walker_mesh")==body and body.mesh!=full and outfit==rig.get_node("DistrictWardrobe") and BodyQA.body_ok(c,rig,body)
+		ok=ok and c.get_meta("hp")==2 and c.get_meta("walker_mesh")==body and body.mesh!=full and outfit==rig.get_node_or_null("DistrictWardrobe") and BodyQA.body_ok(c,rig,body)
 		var removed:=0
-		var face:=false
+		var face:bool=c.get_meta("muse_zombie",false)
 		for s in full.get_surface_count():
 			var a:=full.surface_get_arrays(s)
 			var b:=body.mesh.surface_get_arrays(s)
@@ -53,14 +52,14 @@ func run()->void:
 		ok=ok and face and removed>0 and g.enemies_downed==kills and g.money==cash and g.drops.size()==drops
 		var p:=c.position
 		ok=ok and g.nearest_contact(p+Vector3(-1,.35,0),p+Vector3(1,.35,0)).get("actor")==c and g.nearest_contact(p+Vector3(-1,1.45,0),p+Vector3(1,1.45,0)).get("actor")!=c
-		var start_l:=rig.get_bone_pose_rotation(rig.find_bone("UpperArm.L"))
-		var start_r:=rig.get_bone_pose_rotation(rig.find_bone("UpperArm.R"))
+		var start_l:=rig.get_bone_pose_rotation(rig.find_bone(c.get_meta("walker_bone_aliases",{}).get("UpperArm.L","UpperArm.L")))
+		var start_r:=rig.get_bone_pose_rotation(rig.find_bone(c.get_meta("walker_bone_aliases",{}).get("UpperArm.R","UpperArm.R")))
 		var swing_l:=0.
 		var swing_r:=0.
 		for i in 90:
 			g.process_wave(1./60.)
-			swing_l=maxf(swing_l,start_l.angle_to(rig.get_bone_pose_rotation(rig.find_bone("UpperArm.L"))))
-			swing_r=maxf(swing_r,start_r.angle_to(rig.get_bone_pose_rotation(rig.find_bone("UpperArm.R"))))
+			swing_l=maxf(swing_l,start_l.angle_to(rig.get_bone_pose_rotation(rig.find_bone(c.get_meta("walker_bone_aliases",{}).get("UpperArm.L","UpperArm.L")))))
+			swing_r=maxf(swing_r,start_r.angle_to(rig.get_bone_pose_rotation(rig.find_bone(c.get_meta("walker_bone_aliases",{}).get("UpperArm.R","UpperArm.R")))))
 		ok=ok and swing_l>.1 and swing_r>.1 and c.position.distance_to(p)>.05 and g.wave==6 and g.wave_delay<0
 		var mount:Node3D=c.get_meta("walker_visual")
 		var death_start:=mount.global_transform

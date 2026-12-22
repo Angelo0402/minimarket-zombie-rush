@@ -184,7 +184,7 @@ func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false,force_
 	if kind not in ["walker","runner","brute"] or is_roof_boss or not is_open_world_run() or district!=1 or night_district or wave_actors.size()!=before+1: return
 	var actor:Node3D=wave_actors.back()
 	if actor.has_meta(&"firehound") or actor.has_meta(&"roof_boss") or actor.has_meta(&"street_boss"): return
-	var allow_muse:=not get_tree().has_meta(&"test_cc0_zombie_fallback")
+	var allow_muse:=true # old CC0 fallback slots deleted 2026-12-22
 	if kind=="brute":
 		# Do not equip a generic walker on failure: keep the original industrial brute.
 		if allow_muse and actor.has_meta(&"d1_heavy_vest") and preload("res://levels/open_world_muse_zombie_skin.gd").equip(actor,true):

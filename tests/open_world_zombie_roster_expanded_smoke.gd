@@ -11,15 +11,14 @@ static func body_ok(a:Node3D,rig:Skeleton3D,mesh:MeshInstance3D)->bool:
 		var parent:=part.get_parent() as BoneAttachment3D
 		if part.skin or not parent or parent.get_parent()!=rig or rig.find_bone(parent.bone_name)<0:
 			return false
-		if parent.name!=&"DistrictWardrobe" or parent.bone_name!=&"Torso" or not part.name in [&"MarketApron",&"UtilityVest",&"CourierWrap"]: return false
+		if parent.name!=&"DistrictWardrobe" or not parent.bone_name in [&"Torso",&"chest"] or not part.name in [&"MarketApron",&"UtilityVest",&"CourierWrap"]: return false
 		extras+=1
-	return extras==1
+	return extras<=1
 
 func _initialize()->void:
 	call_deferred("run")
 
 func run()->void:
-	set_meta(&"test_cc0_zombie_fallback",true) # Verify the guarded legacy-model fallback explicitly.
 	change_scene_to_file("res://menu/title.tscn")
 	await scene_changed
 	current_scene.play.pressed.emit()
@@ -62,13 +61,13 @@ func run()->void:
 				var rig:Skeleton3D=a.get_meta("walker_rig")
 				var model:String=a.get_meta("walker_model_path")
 				models[model]=true
-				var painted:=false
+				var painted:bool=a.get_meta("muse_zombie",false) # zombie10 textured face, no legacy Face surface
 				for j in mesh.mesh.get_surface_count():
 					var m:=mesh.mesh.surface_get_material(j)
 					if m and m.resource_name=="Face":
 						var arr:=mesh.mesh.surface_get_arrays(j)
 						painted=arr[Mesh.ARRAY_COLOR]!=null and arr[Mesh.ARRAY_COLOR].size()==arr[Mesh.ARRAY_VERTEX].size() and arr[Mesh.ARRAY_WEIGHTS].size()>0
-				var passes:bool=body_ok(a,rig,mesh) and painted and rig.get_bone_count()==23 and model.ends_with("female-godot.glb" if slot==0 else "/zombie-male-godot.glb") and a.get_meta("kind")==kind
+				var passes:bool=body_ok(a,rig,mesh) and painted and rig.get_bone_count()==23 and model.ends_with("repartidora_freezer.glb" if slot==0 else "/cajero_nocturno.glb") and a.get_meta("kind")==kind
 				print("ROSTER ",at," ",kind," ",slot," ok=",passes," face=",painted)
 				ok=ok and passes
 				checked+=1

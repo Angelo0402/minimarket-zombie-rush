@@ -22,7 +22,6 @@ func changed(rig:Skeleton3D, reference:Array[Quaternion])->int:
 	return n
 
 func run()->void:
-	set_meta(&"test_cc0_zombie_fallback",true) # Verify the guarded legacy-model fallback explicitly.
 	change_scene_to_file("res://menu/title.tscn")
 	await scene_changed
 	current_scene.play.pressed.emit()
@@ -54,7 +53,7 @@ func run()->void:
 	for node in a.find_children("*","MeshInstance3D",true,false):
 		if node.is_visible_in_tree(): visible_meshes+=1
 	checks.single_weighted_mesh=preload("res://tests/open_world_zombie_roster_expanded_smoke.gd").body_ok(a,rig,mesh) and mesh.skin!=null and mesh.get_node(mesh.skeleton)==rig and rig.get_bone_count()==23
-	checks.first_female=String(a.get_meta("walker_model_path")).ends_with("female-godot.glb")
+	checks.first_female=String(a.get_meta("walker_model_path")).ends_with("repartidora_freezer.glb")
 	var start:=a.position
 	var pose:=snapshot(rig)
 	var walk_joints:=0
@@ -96,7 +95,7 @@ func run()->void:
 	checks.second_walker=g.wave_actors.size()==1
 	if not checks.second_walker: finish();return
 	var b:Node3D=g.wave_actors[0]
-	checks.second_male=String(b.get_meta("walker_model_path","")).ends_with("/zombie-male-godot.glb")
+	checks.second_male=String(b.get_meta("walker_model_path","")).ends_with("/cajero_nocturno.glb")
 	if not checks.second_male: finish();return
 	var old_mount:Node3D=b.get_meta("walker_visual")
 	var pre_kills:int=g.enemies_downed

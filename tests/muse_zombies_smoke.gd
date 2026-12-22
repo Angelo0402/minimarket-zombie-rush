@@ -1,8 +1,8 @@
 extends SceneTree
-## Muse original zombies contract: GLB loads, 23 bones, 6 clips, sane height.
+## Muse original zombies contract: GLB loads, 23 bones, 14 clips, sane height.
 const PATHS := ["res://art/zombies/muse/cajero_nocturno.glb",
 	"res://art/zombies/muse/repartidora_freezer.glb"]
-const CLIPS := ["Idle", "Walk", "Run", "Attack", "Hit", "Death"]
+const CLIPS := ["Idle", "Walk", "Run", "Attack", "Hit", "Death", "Crawl", "Rise", "Grab", "Barricade", "Scream", "Crawler", "WindowClimb", "GroundRise"]
 
 func _initialize() -> void:
 	run.call_deferred()
@@ -64,7 +64,7 @@ func run() -> void:
 			player.play("Attack"); player.seek(13.0 / 24.0, true)
 			hand_z = skel.get_bone_global_pose(skel.find_bone("hand_L")).origin.z
 			player.stop()
-		var good := bones == 23 and clips.size() == 6 and height > 1.2 and height < 1.9 \
+		var good := bones == 23 and clips.size() == 14 and height > 1.2 and height < 1.9 \
 			and meshes <= 2 and surfaces <= 2 and seam < 0.02 and hand_z < -0.35
 		ok = ok and good
 		print("MUSE_ZOMBIE ", path.get_file(), " bones=", bones, " clips=", clips,

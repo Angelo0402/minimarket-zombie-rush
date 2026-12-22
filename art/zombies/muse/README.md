@@ -40,3 +40,18 @@ heavy variants) works unchanged. No `main.gd` / `open_world_*` edits.
 - `tests/muse_zombies_smoke.gd` — 23 bones, 6 clips, sane height.
 - `tests/muse_zombies_capture.gd` — real gameplay capture (GIF for Angelo).
 - Galaxy 60 fps still pending on Angelo's phone; VM does not prove FPS.
+
+## 2026-12-22 animaciones aprobadas + rodillas (PRUEBA)
+
+Angelo approved Crawl/Rise/Grab/Barricade/Scream and the gameplay set
+(walker/runner/crawler/window/ground/attack/hit/death), then ordered:
+loose not stiff, no T-pose, knee articulation. The 6 core clips are the
+loose+knee versions (shin flex verified in Blender: Walk max ~99-103 deg
+thigh/shin angle, Run ~102-104, Idle 29-45, Attack 33-51, Hit 29-54,
+Death 29-79; Crawl 27-49, Rise 15-101). GLBs now carry 14 clips:
+Idle/Walk/Run/Attack/Hit/Death/Crawl/Rise/Grab/Barricade/Scream/
+Crawler/WindowClimb/GroundRise, 23 bones, 1 draw, ~0.74 MB each.
+Gameplay code still drives Idle/Walk/Run/Attack/Hit/Death by name;
+the extra clips are in the GLB for Dot's entry/barricade wiring.
+Old Quaternius male/female GLBs deleted at Angelo's order; walker/boss
+fallbacks repointed to zombie10, no fallback model remains.

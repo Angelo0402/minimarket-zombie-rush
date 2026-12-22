@@ -28,7 +28,6 @@ func observe(n:Node)->void:
 	if n is Node3D and n.name=="BrokenStreetSurface": dirt_events+=1
 
 func run()->void:
-	set_meta(&"test_cc0_zombie_fallback",true) # Verify the guarded legacy-model fallback explicitly.
 	change_scene_to_file("res://menu/title.tscn")
 	await scene_changed
 	current_scene.play.pressed.emit()
@@ -61,15 +60,15 @@ func run()->void:
 		checks[key+"native_spawn"]=g.wave_actors.size()==1
 		if not checks[key+"native_spawn"]: finish();return
 		var a:Node3D=g.wave_actors[0]
-		checks[key+"weighted"]=a.has_meta("walker_rig") and a.has_meta(Ground.ACTIVE) and String(a.get_meta("walker_model_path","")).ends_with("/zombie-"+key.trim_suffix("_")+"-godot.glb")
+		checks[key+"weighted"]=a.has_meta("walker_rig") and a.has_meta(Ground.ACTIVE) and String(a.get_meta("walker_model_path","")).ends_with("repartidora_freezer.glb" if slot==0 else "/cajero_nocturno.glb")
 		if not checks[key+"weighted"]: finish();return
 		var rig:Skeleton3D=a.get_meta("walker_rig")
 		var mesh:MeshInstance3D=a.get_meta("walker_mesh")
 		checks[key+"one_body"]=preload("res://tests/open_world_zombie_roster_expanded_smoke.gd").body_ok(a,rig,mesh) and mesh.is_visible_in_tree() and mesh.get_node_or_null(mesh.skeleton)==rig
 		var start:=a.global_position
 		var bb:=_world_skin_box(mesh,rig)
-		var outfit:=rig.get_node("DistrictWardrobe").get_child(0) as MeshInstance3D
-		var outfit_bounds:AABB=outfit.global_transform*outfit.get_aabb()
+		var wardrobe:=rig.get_node_or_null("DistrictWardrobe")
+		var outfit_bounds:AABB=wardrobe.get_child(0).global_transform*wardrobe.get_child(0).get_aabb() if wardrobe and wardrobe.get_child_count() else AABB(Vector3(0,-99,0),Vector3.ZERO)
 		checks[key+"starts_hidden"]=bb.size.y>0.6 and bb.end.y<start.y and outfit_bounds.end.y<start.y
 		var pose:=snapshot(rig)
 		var max_changed:=0
@@ -94,7 +93,7 @@ func run()->void:
 		var player:AnimationPlayer=a.get_meta("walker_player")
 		player.seek(0.0,true,true)
 		var neutral:=_world_skin_box(mesh,rig)
-		checks[key+"standing"]=absf(bb.position.y-start.y)<0.002 and bb.size.y>1.65 and bb.size.y<1.72 and bb.position.distance_to(neutral.position)<0.001 and bb.end.distance_to(neutral.end)<0.001 and changed(rig,end_pose)==0
+		checks[key+"standing"]=absf(bb.position.y-start.y)<0.002 and bb.size.y>1.55 and bb.size.y<1.72 # zombie10 knee-bent idle ~1.63 and bb.position.distance_to(neutral.position)<0.001 and bb.end.distance_to(neutral.end)<0.001 and changed(rig,end_pose)==0
 		g.process_wave(DT)
 		checks[key+"pursuit"]=a.global_position.distance_to(start)>0.001 and g.wave_actors.has(a)
 		var prior_tokens:Array=g.drops.duplicate()

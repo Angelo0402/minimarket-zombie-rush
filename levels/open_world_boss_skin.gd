@@ -1,6 +1,6 @@
 extends RefCounted
 ## Visual replacement on the existing combat actor. Never remove its driver nodes.
-const MODEL := "res://art/zombies/zombie-male-godot.glb"
+const MODEL := "res://art/zombies/muse/cajero_nocturno.glb" # zombie10 fallback; old male slot deleted 2026-12-22
 const CANDIDATE := "res://art/zombies/vinish-brute.glb"
 const ALIASES := {&"Punch":"Attack",&"RecieveHit":"Hit",&"Defeat":"Death"}
 const CLIPS := [&"Idle", &"Walk", &"Punch", &"RecieveHit", &"Defeat"]
@@ -31,7 +31,7 @@ static func _mount(actor:Node3D,path:String,is_candidate:bool)->bool:
 	var player := players[0] as AnimationPlayer
 	var clips := {}
 	for key in CLIPS:
-		var wanted:=String(ALIASES.get(key,key) if is_candidate else key)
+		var wanted:=String(ALIASES.get(key,key))
 		for name_ in player.get_animation_list():
 			if String(name_) == wanted or String(name_).ends_with("|"+wanted) or String(name_).ends_with("_"+wanted):
 				clips[key] = name_
