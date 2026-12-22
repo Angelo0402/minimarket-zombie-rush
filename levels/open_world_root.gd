@@ -41,6 +41,11 @@ const HoundSpawn:=preload("res://levels/open_world_firehound_spawn.gd")
 const HoundHit:=preload("res://levels/open_world_firehound_hit.gd")
 const HoundWeather:=preload("res://levels/open_world_firehound_weather.gd")
 var firehound_weather:Node
+const BossSpawn:=preload("res://levels/open_world_boss_spawn.gd")
+const BossArt:=preload("res://levels/reference_rooftop_brute_art.gd")
+const STREET_BOSS_HP:=28
+const STREET_BOSS_SCALE:=1.75
+var street_boss_scheduled_round:=-1
 const DOG_COUNTS:={5:8,10:12,15:16}
 const DOG_HP:={5:4,10:5,15:6}
 
@@ -48,9 +53,15 @@ func is_hound_round()->bool:
 	return is_open_world_run() and DOG_COUNTS.has(wave)
 
 func start_wave()->void:
+	if is_open_world_run() and wave==11 and street_boss_scheduled_round==wave:
+		return # A duplicate start cannot discard the reserved boss or reopen the wave.
 	if not is_hound_round():
 		if is_instance_valid(firehound_weather): firehound_weather.finish()
 		super.start_wave()
+		if is_open_world_run() and wave==11 and street_boss_scheduled_round!=wave:
+			street_boss_scheduled_round=wave
+			wave_queue.push_front("street_boss")
+			announce("ROUND 11  •  BOSS INCOMING")
 		return
 	grenades=2
 	wave_queue.clear()
@@ -64,6 +75,25 @@ func start_wave()->void:
 	announce("ROUND %d  •  FIREHOUNDS"%wave)
 
 func update_horde(dt:float)->void:
+	if is_open_world_run() and wave==11 and not wave_queue.is_empty() and wave_queue[0]=="street_boss":
+		horde_delay=maxf(0.,horde_delay-dt)
+		if horde_delay>0. or wave_actors.size()>=HORDE_CAP: return
+		var boss_site:=BossSpawn.select(self)
+		if not boss_site.is_finite():
+			horde_delay=.35
+			return
+		super.spawn_wave_actor("brute",boss_site,horde_spawned%3,false,false)
+		var boss:Node3D=wave_actors.back()
+		boss.name="StreetBoss"
+		boss.set_meta("street_boss",true)
+		boss.set_meta("street_boss_spawn",boss_site)
+		boss.set_meta("hp",STREET_BOSS_HP)
+		boss.scale=Vector3.ONE*STREET_BOSS_SCALE
+		BossArt.equip(self,boss)
+		wave_queue.pop_front()
+		horde_delay=HORDE_PACKET_DELAY
+		announce("BOSS  •  THE FOREMAN",2.0)
+		return
 	if not is_hound_round():
 		super.update_horde(dt)
 		return
