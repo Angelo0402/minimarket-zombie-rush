@@ -9,6 +9,7 @@ static func tick(a:Node3D,dt:float)->void:
 	var prev:Vector2=a.get_meta(&"boss_last_position",here)
 	var distance:=here.distance_to(prev)
 	a.set_meta(&"boss_last_position",here)
+	if _fire_pose(a): return
 	var attack:=float(a.get_meta(&"attack",-1.0))
 	var stagger:=float(a.get_meta(&"vfx_stagger_age",1.0))
 	if attack>=0.0:
@@ -26,6 +27,50 @@ static func tick(a:Node3D,dt:float)->void:
 		phase=fposmod(phase+(distance/1.65 if moving else dt/length),1.)
 		a.set_meta(&"boss_cycle",phase)
 		pose(a,key,phase)
+
+# Pose progression is supplied by combat authority, including pause and cancellation.
+static func _fire_pose(a:Node3D)->bool:
+	var state:=String(a.get_meta(&"boss_fire_phase","idle"))
+	if state not in ["charge","release","recovery"]: return false
+	var t:=clampf(float(a.get_meta(&"boss_fire_progress",0.0)),0.,1.)
+	var clips:Dictionary=a.get_meta(&"boss_clips")
+	if state=="charge":
+		if not clips.has(&"FireCharge"):
+			var p:AnimationPlayer=a.get_meta(&"boss_player")
+			clips[&"FireCharge"]=clips[&"Punch"]
+			for anim in p.get_animation_list():
+				if String(anim).ends_with("Scream"):
+					clips[&"FireCharge"]=anim
+					break
+		pose(a,&"FireCharge",lerpf(.04,.52,minf(t/.72,1.)))
+		# Ease the roar into the authored throw windup before the ball leaves the palm.
+		if t>.72:
+			var rig:Skeleton3D=a.get_meta(&"boss_rig")
+			var from:Array[Transform3D]=[]
+			for i in rig.get_bone_count(): from.append(rig.get_bone_pose(i))
+			pose(a,&"Punch",.24)
+			var weight:=smoothstep(.72,1.,t)
+			for i in rig.get_bone_count():
+				rig.set_bone_pose(i,from[i].interpolate_with(rig.get_bone_pose(i),weight))
+	elif state=="release":
+		pose(a,&"Punch",lerpf(.24,.59,t))
+	else:
+		pose(a,&"Punch",lerpf(.59,.995,t))
+	return true
+
+static func hand_position(a:Node3D)->Vector3:
+	var rig:=a.get_meta(&"boss_rig",null) as Skeleton3D if a.has_meta(&"boss_rig") else null
+	if rig!=null:
+		var idx:=int(a.get_meta(&"boss_fire_hand",-2))
+		if idx==-2:
+			idx=-1
+			for i in rig.get_bone_count():
+				if String(rig.get_bone_name(i)).to_lower().replace("_","").ends_with("righthand"):
+					idx=i
+					break
+			a.set_meta(&"boss_fire_hand",idx)
+		if idx>=0: return rig.to_global(rig.get_bone_global_pose(idx).origin)
+	return a.to_global(Vector3(.38,1.25,0.))
 
 static func pose(a:Node3D,key:StringName,phase:float)->void:
 	var p:AnimationPlayer=a.get_meta(&"boss_player")

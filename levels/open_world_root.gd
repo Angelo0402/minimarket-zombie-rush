@@ -128,6 +128,7 @@ const HoundHit:=preload("res://levels/open_world_firehound_hit.gd")
 const HoundWeather:=preload("res://levels/open_world_firehound_weather.gd")
 var firehound_weather:Node
 const BossSkin:=preload("res://levels/open_world_boss_skin.gd")
+const BossFire:=preload("res://levels/open_world_boss_fire.gd")
 const BossMotion:=preload("res://levels/open_world_boss_motion.gd")
 const BossSpawn:=preload("res://levels/open_world_boss_spawn.gd")
 const BossArt:=preload("res://levels/reference_rooftop_brute_art.gd")
@@ -234,22 +235,41 @@ func update_horde(dt:float)->void:
 	wave_queue.pop_front()
 	horde_delay=HORDE_PACKET_DELAY
 
+# The base loop skips process_wave in the lift. Discard a live cast on transfer
+# rather than leaving an armed fireball on the street until the player returns.
+func _process(dt:float)->void:
+	if changing_map or resetting_run or chapter_transfer_active or (is_instance_valid(tower_lift) and (tower_lift.riding or at_tower_landing())):
+		for actor in wave_actors:
+			if is_instance_valid(actor) and actor.get_meta(&"street_boss",false) and (BossFire.planted(actor) or actor.has_meta(&"boss_fire_ball") or actor.has_meta(&"boss_fire_impact")):
+				BossFire.clear(actor)
+	super._process(dt)
+
 func process_wave(dt:float)->void:
 	if is_instance_valid(firehound_weather):
 		if is_hound_round() and wave_queue.is_empty() and wave_actors.is_empty():
 			firehound_weather.finish()
 		firehound_weather.tick(dt)
+	# Native brute melee owns the swing clock. Hold it only during a planted cast.
+	for actor in wave_actors:
+		if is_instance_valid(actor) and actor.get_meta(&"street_boss",false) and BossFire.planted(actor):
+			actor.set_meta(&"swing",maxf(float(actor.get_meta(&"swing",0.)),dt+0.001))
 	super.process_wave(dt)
 	for actor in wave_actors:
 		if is_instance_valid(actor) and actor.has_meta(&"crawler"): CrawlerArt.pose(actor)
 		elif is_instance_valid(actor) and actor.has_meta(&"walker_player"): WalkerMotion.tick(actor,dt)
-		elif is_instance_valid(actor) and actor.has_meta(&"boss_player"): BossMotion.tick(actor,dt)
+		elif is_instance_valid(actor) and actor.get_meta(&"street_boss",false):
+			BossFire.tick(self,actor,dt)
+			if health<=0:
+				if not resetting_run: restart_run()
+				return
+			if actor.has_meta(&"boss_player"): BossMotion.tick(actor,dt)
 
 func zombie_voice(actor:Node3D,event:String,delay:=0.0)->void:
 	if not is_instance_valid(actor) or actor.has_meta("firehound"): return
 	super.zombie_voice(actor,event,delay)
 
 func collapse_limbs(fallen:Node3D,fall:Tween)->void:
+	if fallen.get_meta(&"street_boss",false): BossFire.clear(fallen)
 	if not fallen.has_meta("firehound"):
 		if fallen.has_meta(&"walker_player"): WalkerMotion.death(fallen,fall)
 		super.collapse_limbs(fallen,fall)
@@ -331,7 +351,7 @@ func hit_wave_enemy(actor:Node3D,where:Vector3,damage:int,travel:=Vector3.ZERO,w
 		if clear:
 			hurt_player(2,death_pos)
 			if health<=0:
-				restart_run()
+				if not resetting_run: restart_run()
 	refresh()
 
 func spawn_ammo_drop(loc:Vector3)->void:
@@ -345,6 +365,7 @@ func spawn_ammo_drop(loc:Vector3)->void:
 
 const YardChase:=preload("res://levels/open_world_service_yard_route.gd")
 func step_around_cars(actor:Node3D,heading:Vector3,distance:float,goal:=Vector3.INF)->void:
+	if actor.get_meta(&"street_boss",false) and BossFire.planted(actor): return
 	var waypoint:=Vector3.INF
 	if is_instance_valid(player) and not at_tower_landing() and goal.is_equal_approx(player.position):
 		waypoint=YardChase.boss_portal(actor.position,player.position) if actor.get_meta(&"street_boss",false) else YardChase.portal(actor.position,player.position)

@@ -43,6 +43,10 @@ func run()->void:
 	var gap:=site.distance_to(player.position)
 	var hidden:=site.x>=16. and site.z>=129 and site.z<=144 and gap>=10 and gap<=24 and Visibility.hidden(cam,cam.get_frustum(),cam.global_position-cam.global_basis.z*3.,site,g.d1_opaque_spawn_cover,1.55,3.90)
 	var id:=boss.get_instance_id()
+	# Isolate the pre-existing pursuit and 23-point melee contract.
+	# Clear any naturally started cast before staging isolated pursuit/melee.
+	g.BossFire.clear(boss)
+	boss.set_meta(&"boss_fire_cooldown",9999.)
 	var sweep:=true
 	var directions:Array[bool]=[]
 	var max_step:=0.

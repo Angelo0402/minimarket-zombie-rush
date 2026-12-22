@@ -33,6 +33,9 @@ func run()->void:
 	var camera:Camera3D=g.camera
 	var gap:float=site.distance_to(g.player.position)
 	var hidden:bool=gap>=10. and gap<=24. and site.z>=64.5 and Visibility.hidden(camera,camera.get_frustum(),camera.global_position-camera.global_basis.z*3.,site,g.d1_opaque_spawn_cover,1.55,3.90)
+	# Clear any naturally started cast before staging isolated pursuit/melee.
+	g.BossFire.clear(boss)
+	boss.set_meta(&"boss_fire_cooldown",9999.)
 	var start:Vector3=boss.position
 	g.horde_delay=99.
 	for i in 60: g.process_wave(1./60.)

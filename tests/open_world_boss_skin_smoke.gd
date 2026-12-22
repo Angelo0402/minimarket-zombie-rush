@@ -42,6 +42,9 @@ func run_case(yard:bool)->bool:
 		for a in g.wave_actors.duplicate():
 			if a.has_meta("street_boss"):
 				if not ids.has(a.get_instance_id()):
+					# Clear any naturally started cast before staging isolated pursuit/melee.
+					g.BossFire.clear(a)
+					a.set_meta(&"boss_fire_cooldown",9999.)
 					ids[a.get_instance_id()]=true
 					var ok:bool=a.get_meta("hp")==28 and a.scale.y>=1.7
 					art_ok=a.get_node_or_null("CharacterSkeleton/Visual_Head")!=null and not a.has_meta("roof_boss")
