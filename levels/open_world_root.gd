@@ -171,17 +171,24 @@ func start_wave()->void:
 	announce("ROUND %d  •  FIREHOUNDS"%wave)
 
 const WalkerSkin:=preload("res://levels/open_world_walker_skin.gd")
+const WalkerGround:=preload("res://levels/open_world_walker_ground_pose.gd")
 const WalkerMotion:=preload("res://levels/open_world_walker_motion.gd")
 
 func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false,force_ground:=false)->void:
 	var before:=wave_actors.size()
 	super.spawn_wave_actor(kind,where,i,is_roof_boss,force_ground)
-	# The north/yard director already chose an unseen upright site. Keep boarded
-	# and emerging actors' original full-body rigs for their entire lifetime.
-	if kind!="walker" or is_roof_boss or force_ground or not is_open_world_run() or district!=1 or night_district or where.z<64.5 or wave_actors.size()!=before+1: return
+	# Only north-road ordinary walkers opt into the replacement presentation.
+	if kind!="walker" or is_roof_boss or not is_open_world_run() or district!=1 or night_district or where.z<64.5 or wave_actors.size()!=before+1: return
 	var actor:Node3D=wave_actors.back()
-	if actor.has_meta(GroundEmergence.ACTIVE) or (is_instance_valid(d1_boarded_entry) and d1_boarded_entry.actor==actor): return
-	if WalkerSkin.equip(actor): WalkerMotion.tick(actor,0.0)
+	if is_instance_valid(d1_boarded_entry) and d1_boarded_entry.actor==actor: return
+	if actor.has_meta(GroundEmergence.ACTIVE):
+		var was_visible:=actor.visible
+		actor.hide()
+		if WalkerSkin.equip(actor):
+			actor.set_meta(&"walker_ground_presenting",true)
+		actor.visible=was_visible
+	elif WalkerSkin.equip(actor):
+		WalkerMotion.tick(actor,0.0)
 
 func update_horde(dt:float)->void:
 	if is_open_world_run() and wave==11 and not wave_queue.is_empty() and wave_queue[0]=="street_boss":
@@ -256,7 +263,15 @@ func process_wave(dt:float)->void:
 	super.process_wave(dt)
 	for actor in wave_actors:
 		if is_instance_valid(actor) and actor.has_meta(&"crawler"): CrawlerArt.pose(actor)
-		elif is_instance_valid(actor) and actor.has_meta(&"walker_player"): WalkerMotion.tick(actor,dt)
+		elif is_instance_valid(actor) and actor.has_meta(&"walker_player"):
+			if actor.has_meta(&"walker_ground_presenting"):
+				if actor.has_meta(GroundEmergence.ACTIVE):
+					WalkerGround.apply(actor,clampf(float(actor.get_meta(GroundEmergence.ACTIVE))/GroundEmergence.DURATION,0.,1.))
+				else:
+					WalkerGround.apply(actor,1.0)
+					actor.remove_meta(&"walker_ground_presenting")
+			else:
+				WalkerMotion.tick(actor,dt)
 		elif is_instance_valid(actor) and actor.get_meta(&"street_boss",false):
 			BossFire.tick(self,actor,dt)
 			if health<=0:

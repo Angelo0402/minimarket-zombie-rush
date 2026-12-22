@@ -4,11 +4,27 @@ const ACTIVE := &"d1_ground_elapsed"
 const DURATION := 1.12
 const DEPTH := 1.93
 static var rubble_mesh: BoxMesh
+static var asphalt_chip: ArrayMesh
 static var earth_material: StandardMaterial3D
 
 static func begin(actor: Node3D) -> void:
 	actor.set_meta(ACTIVE, 0.0)
 	_pose(actor, 0.0)
+
+# A low, irregular five-sided chip; one shared mesh, no physics or lights.
+static func _chip() -> ArrayMesh:
+	if asphalt_chip != null: return asphalt_chip
+	var rim := [Vector3(-.5,0,-.25),Vector3(-.18,0,.48),Vector3(.42,0,.27),Vector3(.5,0,-.21),Vector3(.04,0,-.48)]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in rim.size():
+		var a:Vector3=rim[i]
+		var b:Vector3=rim[(i+1)%rim.size()]
+		for point:Vector3 in [a,Vector3(.05,.52,-.04),b,a,b,Vector3(-.05,-.34,.02)]:
+			st.add_vertex(point)
+	st.generate_normals()
+	asphalt_chip=st.commit()
+	return asphalt_chip
 
 static func _disturb_street(actor: Node3D) -> void:
 	if rubble_mesh == null:
@@ -23,7 +39,7 @@ static func _disturb_street(actor: Node3D) -> void:
 	floor_break.global_position = actor.global_position
 	for i in 7:
 		var fragment := MeshInstance3D.new()
-		fragment.mesh = rubble_mesh
+		fragment.mesh = _chip() if actor.has_meta(&"walker_visual") else rubble_mesh
 		fragment.material_override = earth_material
 		fragment.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var angle := float(i) * 2.39996

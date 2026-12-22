@@ -4,6 +4,7 @@ const FEMALE := "res://art/zombies/zombie-female-godot.glb"
 const MALE := "res://art/zombies/zombie-male-godot.glb"
 const STYLE := preload("res://levels/open_world_walker_style.gd")
 const BOUNDS := preload("res://levels/open_world_boss_skin.gd")
+const GroundPose := preload("res://levels/open_world_walker_ground_pose.gd")
 const KEYS := [&"Idle", &"Walk", &"Punch", &"RecieveHit", &"Defeat"]
 
 static func equip(actor: Node3D) -> bool:
@@ -65,7 +66,6 @@ static func equip(actor: Node3D) -> bool:
 	for old in previous:
 		old.hide()
 	STYLE.apply(src,slot)
-	mount.show()
 	actor.set_meta(&"walker_visual",mount)
 	actor.set_meta(&"walker_mesh",mesh)
 	actor.set_meta(&"walker_rig",rig)
@@ -76,6 +76,10 @@ static func equip(actor: Node3D) -> bool:
 	actor.set_meta(&"walker_previous_visibility",previous)
 	player.play(clips[&"Idle"])
 	player.advance(0.0)
+	# Seed the submerged pose before the weighted model can render a frame.
+	if actor.has_meta(&"d1_ground_elapsed"):
+		GroundPose.apply(actor, 0.0)
+	mount.show()
 	return true
 
 static func restore(actor:Node3D)->void:
