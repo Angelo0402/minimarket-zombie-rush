@@ -117,7 +117,7 @@ func run()->void:
 		await process_frame
 		if g.fx.blasts>blasts: break
 	checks.same_actor_crawler=g.fx.blasts==blasts+1 and g.wave_actors.has(b) and b.has_meta("crawler") and b.get_meta("hp")==2 and g.enemies_downed==pre_kills
-	checks.crawler_fallback=not b.has_meta("walker_visual") and (not is_instance_valid(old_mount) or not old_mount.is_visible_in_tree()) and b.get_node("CharacterSkeleton").is_visible_in_tree() and not b.get_node("CharacterSkeleton/Visual_Leg_L").is_visible_in_tree() and not b.get_node("CharacterSkeleton/Visual_Leg_R").is_visible_in_tree()
+	checks.crawler_weighted=b.get_meta("walker_visual",null)==old_mount and old_mount.is_visible_in_tree() and not b.get_node("CharacterSkeleton").is_visible_in_tree() and preload("res://tests/open_world_zombie_roster_expanded_smoke.gd").body_ok(b,b.get_meta("walker_rig"),b.get_meta("walker_mesh"))
 	for old in g.wave_actors: old.queue_free()
 	g.wave_actors.clear()
 	g.wave_queue.assign(["runner"])

@@ -120,6 +120,8 @@ func constrain_move(old:Vector3,target:Vector3)->Vector3:
 
 # Solo dog-only rounds. The same base director owns cap, reward,
 # contact timing and wave completion; no secondary list of live enemies.
+const CrawlerMesh:=preload("res://levels/open_world_weighted_crawler_mesh.gd")
+const CrawlerPose:=preload("res://levels/open_world_weighted_crawler_pose.gd")
 const CrawlerArt:=preload("res://levels/open_world_crawler_art.gd")
 var last_crawler_blast:=-1
 const HoundArt:=preload("res://dog_round_visual.gd")
@@ -273,7 +275,9 @@ func process_wave(dt:float)->void:
 			actor.set_meta(&"swing",maxf(float(actor.get_meta(&"swing",0.)),dt+0.001))
 	super.process_wave(dt)
 	for actor in wave_actors:
-		if is_instance_valid(actor) and actor.has_meta(&"crawler"): CrawlerArt.pose(actor)
+		if is_instance_valid(actor) and actor.has_meta(&"crawler"):
+			CrawlerArt.pose(actor)
+			if actor.has_meta(&"weighted_crawler"): CrawlerPose.tick(actor,dt)
 		elif is_instance_valid(actor) and actor.has_meta(&"walker_player"):
 			if actor.has_meta(&"walker_window_presenting"):
 				if is_instance_valid(d1_boarded_entry) and d1_boarded_entry.actor==actor:
@@ -303,7 +307,8 @@ func zombie_voice(actor:Node3D,event:String,delay:=0.0)->void:
 func collapse_limbs(fallen:Node3D,fall:Tween)->void:
 	if fallen.get_meta(&"street_boss",false): BossFire.clear(fallen)
 	if not fallen.has_meta("firehound"):
-		if fallen.has_meta(&"walker_player"): WalkerMotion.death(fallen,fall)
+		if fallen.has_meta(&"weighted_crawler"): CrawlerPose.death(fallen,fall)
+		elif fallen.has_meta(&"walker_player"): WalkerMotion.death(fallen,fall)
 		super.collapse_limbs(fallen,fall)
 		if fallen.has_meta(&"boss_player"): BossMotion.death(fallen,fall)
 
@@ -358,7 +363,18 @@ func hit_grenade_enemy(actor:Node3D,where:Vector3,damage:int,travel:=Vector3.ZER
 		actor.set_meta("hp",2)
 		actor.set_meta("speed",.48)
 		ZombieAttackTimeline.cancel(actor)
-		WalkerSkin.restore(actor)
+		var kept:=false
+		if actor.has_meta(&"walker_mesh") and actor.has_meta(&"walker_rig"):
+			var mesh:MeshInstance3D=actor.get_meta(&"walker_mesh")
+			var rig:Skeleton3D=actor.get_meta(&"walker_rig")
+			var upper:ArrayMesh=CrawlerMesh.cut(mesh,rig)
+			if upper:
+				mesh.mesh=upper
+				kept=CrawlerPose.setup(actor)
+		if kept:
+			actor.set_meta(&"weighted_crawler",true)
+		else:
+			WalkerSkin.restore(actor)
 		CrawlerArt.equip(actor)
 		return
 	hit_wave_enemy(actor,where,damage,travel)
