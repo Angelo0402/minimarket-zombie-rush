@@ -282,3 +282,19 @@ func spawn_ammo_drop(loc:Vector3)->void:
 		else: ammo_callback_receipts[loc]=receipts
 		if dog: return
 	super.spawn_ammo_drop(loc)
+
+const YardChase:=preload("res://levels/open_world_service_yard_route.gd")
+func step_around_cars(actor:Node3D,heading:Vector3,distance:float,goal:=Vector3.INF)->void:
+	var waypoint:=Vector3.INF
+	if is_instance_valid(player) and not at_tower_landing() and goal.is_equal_approx(player.position) and not actor.get_meta(&"street_boss",false):
+		waypoint=YardChase.portal(actor.position,player.position)
+	var stage:=0
+	if waypoint.is_finite():
+		stage=1+YardChase.region(actor.position)*3+YardChase.region(player.position)
+	if stage!=int(actor.get_meta(&"yard_chase_stage",0)):
+		if actor.has_meta(EnemyCover.NEXT_CORNER): actor.remove_meta(EnemyCover.NEXT_CORNER)
+		actor.set_meta(&"yard_chase_stage",stage)
+	if waypoint.is_finite():
+		super.step_around_cars(actor,(waypoint-actor.position).normalized(),distance,waypoint)
+	else:
+		super.step_around_cars(actor,heading,distance,goal)

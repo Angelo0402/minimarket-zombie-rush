@@ -1,5 +1,6 @@
 extends RefCounted
 ## North street, in world coordinates. No changes to the round director.
+const YARD = preload("res://levels/open_world_service_yard.gd")
 const EXTENSION = preload("res://levels/open_world_north_extension.gd")
 const TOWER = preload("res://levels/open_world_tower_lobby.gd")
 const WET = preload("res://levels/north_street_wet.gd")
@@ -23,6 +24,7 @@ static func _solids()->Array[AABB]:
 	for l in LOTS: a.append(_lot_box(l))
 	a.append_array(TOWER.solids())
 	a.append_array(EXTENSION.solids())
+	a.append_array(YARD.solids())
 	# Small outdoor fixtures; feet and projectiles use the same footprints.
 	for z in [70.,82.,94.,106.]:
 		for d in [-1.,1.]:
@@ -93,12 +95,14 @@ static func build(g:Node3D)->void:
 		batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(batch)
 	EXTENSION.build(g,root)
+	YARD.build(g,root)
 	WET.build(root)
 	TOWER.build(g)
 
 static func _free(p:Vector3)->bool:
 	if p.z<62.55: return true
-	if p.z>163.65 or absf(p.x)>(2.45 if p.z<64.5 else 15.65): return false
+	var yard := p.x>=15.3 and p.x<=33.65 and p.z>=129.32 and p.z<=143.68
+	if p.z>163.65 or (not yard and absf(p.x)>(2.45 if p.z<64.5 else 15.65)): return false
 	for v in _solids():
 		if v.position.y>p.y+1.75 or v.end.y<p.y: continue
 		if p.x>v.position.x-.32 and p.x<v.end.x+.32 and p.z>v.position.z-.32 and p.z<v.end.z+.32: return false

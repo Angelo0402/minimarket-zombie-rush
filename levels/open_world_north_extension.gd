@@ -10,13 +10,15 @@ static func solids() -> Array[AABB]:
 	# Courtyard street wall has a three-metre opening; interior stays walkable.
 	for zrange in [Vector2(129, 133.5), Vector2(136.5, 144)]:
 		result.append(AABB(Vector3(8.4, 0, zrange.x), Vector3(0.25, 2, zrange.y-zrange.x)))
-	result.append(AABB(Vector3(15.75, 0, 129), Vector3(0.25, 3.4, 15)))
+	for span in [Vector2(129,133.5),Vector2(136.5,144)]:
+		result.append(AABB(Vector3(15.75,0,span.x),Vector3(.25,3.4,span.y-span.x)))
 	result.append(AABB(Vector3(-16, 0, 164.1), Vector3(32, 1.4, 0.35)))
 	for x in [-5.95,5.95]:
 		for z in [118,130,142,154]:
 			result.append(AABB(Vector3(x-0.09,0,z-0.09),Vector3(0.18,3.3,0.18)))
-	for x in [-16.0,15.9]:
-		result.append(AABB(Vector3(x,0,112),Vector3(0.1,1.15,52.1)))
+	result.append(AABB(Vector3(-16,0,112),Vector3(.1,1.15,52.1)))
+	for span in [Vector2(112,133.5),Vector2(136.5,164.1)]:
+		result.append(AABB(Vector3(15.9,0,span.x),Vector3(.1,1.15,span.y-span.x)))
 	return result
 
 static func _box(groups: Dictionary, key: String, center: Vector3, size: Vector3) -> void:
@@ -51,10 +53,11 @@ static func build(_g, root: Node3D) -> void:
 		for j in range(3):
 			_box(groups,"glass",Vector3(x-side*0.018,1.52,z-2.1+j*2.1),Vector3(0.036,2.38,1.82))
 		# Towers and their window bands sit outside the playable bounds.
+		var skyline_x := 39.0 if side>0 and absf(z-136.5)<12 else 20.5
 		var h := 8.0+(i*7%11)
-		_box(groups,"night",Vector3(side*20.5,h*0.5,z),Vector3(6,h,6.8))
+		_box(groups,"night",Vector3(side*skyline_x,h*0.5,z),Vector3(6,h,6.8))
 		for j in range(3):
-			_box(groups,accent,Vector3(side*17.47,h-1.5-j*1.7,z+0.5),Vector3(0.045,0.13,3.2))
+			_box(groups,accent,Vector3(side*(skyline_x-3.03),h-1.5-j*1.7,z+0.5),Vector3(0.045,0.13,3.2))
 	for x in [-5.95,5.95]:
 		for z in [118,130,142,154]:
 			var tip := signf(x)*4.35

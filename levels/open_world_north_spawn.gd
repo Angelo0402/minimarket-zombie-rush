@@ -4,6 +4,24 @@ extends RefCounted
 const Visibility = preload("res://levels/d1_spawn_visibility.gd")
 const NONE := {"site": Vector3.INF, "ground": false}
 
+# Only use these sites while the player is inside the new yard. A street-side
+# player never silently recruits an actor on the other side of the cut-through.
+static func inside_yard(p:Vector3)->bool:
+	return p.x>=16.0 and p.x<=34.0 and p.z>=129.0 and p.z<=144.0 and absf(p.y)<2.0
+
+static func yard_sites()->Array[Vector3]:
+	var sites:Array[Vector3]=[]
+	for x:float in [18.0,21.0,24.0,27.0,30.0,32.0]:
+		for z:float in [131.5,135.0,138.5,141.5]:
+			sites.append(Vector3(x,0,z))
+	return sites
+
+static func yard_clear(g:Node3D, site:Vector3, radius:float, height:float)->bool:
+	var hull:=AABB(site+Vector3(-radius,.08,-radius),Vector3(radius*2,height-.08,radius*2))
+	for body:AABB in g.get("map_boxes"):
+		if hull.intersects(body): return false
+	return true
+
 static func select(g: Node3D) -> Dictionary:
 	var player := g.get("player") as Node3D
 	var cam := g.get("camera") as Camera3D
@@ -17,16 +35,23 @@ static func select(g: Node3D) -> Dictionary:
 	var opaque: Array[AABB] = []
 	var hidden_sites: Array[Vector3] = []
 	var emergence_sites: Array[Vector3] = []
-	for iz in range(25):
-		for ix in range(5):
-			var site := Vector3((ix - 2) * 2.25, 0, 65.5 + iz * 4.0)
-			var d := Vector2(site.x - p.x, site.z - p.z).length_squared()
-			if d < 36.0 or d > 576.0 or not g.call("horde_site_clear", site):
-				continue
-			emergence_sites.append(site)
-			# Union of two overlapping standing boxes covers taller silhouettes.
-			if Visibility.hidden(cam, planes, inside, site, opaque) and Visibility.hidden(cam, planes, inside, site + Vector3.UP * 1.4, opaque):
-				hidden_sites.append(site)
+	var sites:Array[Vector3]=[]
+	var local_yard:=inside_yard(p)
+	if local_yard:
+		sites=yard_sites()
+	else:
+		for iz in range(25):
+			for ix in range(5):
+				sites.append(Vector3((ix-2)*2.25,0,65.5+iz*4.0))
+	for site in sites:
+		if local_yard and not yard_clear(g,site,1.15,3.4): continue
+		var d := Vector2(site.x - p.x, site.z - p.z).length_squared()
+		if d < 36.0 or d > 576.0 or not g.call("horde_site_clear", site):
+			continue
+		emergence_sites.append(site)
+		# Union of two overlapping standing boxes covers taller silhouettes.
+		if (Visibility.hidden(cam, planes, inside, site, opaque,1.15,3.4) if local_yard else (Visibility.hidden(cam, planes, inside, site, opaque) and Visibility.hidden(cam, planes, inside, site + Vector3.UP * 1.4, opaque))):
+			hidden_sites.append(site)
 	if not hidden_sites.is_empty():
 		return {"site": hidden_sites.pick_random(), "ground": false}
 	if not emergence_sites.is_empty():
