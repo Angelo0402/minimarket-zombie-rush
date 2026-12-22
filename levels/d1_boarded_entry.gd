@@ -79,7 +79,14 @@ func tear_board() -> bool:
 	if not super.tear_board():
 		board.queue_free()
 		return false
+	# Only the disposable visual copy sheds its fasteners. The authoritative
+	# board and its four repair cues stay under the barricade's control.
 	var fall := create_tween().set_parallel()
+	for n in board.get_children():
+		if n is Node3D and n.get_child_count() == 2 and not n is MeshInstance3D:
+			var nail := n as Node3D
+			var drift := Vector3(signf(nail.position.x)*0.12, -0.24, 0.15)
+			fall.tween_property(nail, "position", nail.position + drift, 0.29).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	fall.tween_property(board, "position", Vector3(0.25, maxf(0.06,y-0.85), -0.48), 0.32)
 	fall.tween_property(board, "rotation", Vector3(1.05, 0.22, 0.60), 0.32)
 	fall.chain().tween_callback(board.queue_free)

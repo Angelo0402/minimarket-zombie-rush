@@ -171,16 +171,25 @@ func start_wave()->void:
 	announce("ROUND %d  •  FIREHOUNDS"%wave)
 
 const WalkerSkin:=preload("res://levels/open_world_walker_skin.gd")
+const WalkerWindow:=preload("res://levels/open_world_walker_window_pose.gd")
 const WalkerGround:=preload("res://levels/open_world_walker_ground_pose.gd")
 const WalkerMotion:=preload("res://levels/open_world_walker_motion.gd")
 
 func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false,force_ground:=false)->void:
 	var before:=wave_actors.size()
 	super.spawn_wave_actor(kind,where,i,is_roof_boss,force_ground)
-	# Only north-road ordinary walkers opt into the replacement presentation.
-	if kind!="walker" or is_roof_boss or not is_open_world_run() or district!=1 or night_district or where.z<64.5 or wave_actors.size()!=before+1: return
+	# Only the boarded-window actor and north-road ordinary walkers use the weighted skin.
+	if kind!="walker" or is_roof_boss or not is_open_world_run() or district!=1 or night_district or wave_actors.size()!=before+1: return
 	var actor:Node3D=wave_actors.back()
-	if is_instance_valid(d1_boarded_entry) and d1_boarded_entry.actor==actor: return
+	if is_instance_valid(d1_boarded_entry) and d1_boarded_entry.actor==actor:
+		var initial_visibility:=actor.visible
+		actor.hide()
+		if WalkerSkin.equip(actor):
+			actor.set_meta(&"walker_window_presenting",true)
+			WalkerWindow.apply(actor,d1_boarded_entry,0.0)
+		actor.visible=initial_visibility
+		return
+	if where.z<64.5: return
 	if actor.has_meta(GroundEmergence.ACTIVE):
 		var was_visible:=actor.visible
 		actor.hide()
@@ -264,7 +273,13 @@ func process_wave(dt:float)->void:
 	for actor in wave_actors:
 		if is_instance_valid(actor) and actor.has_meta(&"crawler"): CrawlerArt.pose(actor)
 		elif is_instance_valid(actor) and actor.has_meta(&"walker_player"):
-			if actor.has_meta(&"walker_ground_presenting"):
+			if actor.has_meta(&"walker_window_presenting"):
+				if is_instance_valid(d1_boarded_entry) and d1_boarded_entry.actor==actor:
+					WalkerWindow.apply(actor,d1_boarded_entry,dt)
+				else:
+					WalkerWindow.release(actor)
+					actor.remove_meta(&"walker_window_presenting")
+			elif actor.has_meta(&"walker_ground_presenting"):
 				if actor.has_meta(GroundEmergence.ACTIVE):
 					WalkerGround.apply(actor,clampf(float(actor.get_meta(GroundEmergence.ACTIVE))/GroundEmergence.DURATION,0.,1.))
 				else:
