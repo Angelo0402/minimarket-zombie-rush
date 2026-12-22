@@ -164,9 +164,29 @@ static func animate(actor:Node3D,stride:float,attack:float,recoil:float,dt:float
 		var sync: Callable = dog.get_meta(&"weighted_sync")
 		if sync.is_valid():
 			sync.call()
+			# Two overlapping swept contours per plume: shared geometry, opaque 
+			# emissive core, no lights, transparency sorting or extra particles.
+			if not fire.has_meta(&"layered_flames"):
+				fire.set_meta(&"layered_flames",true)
+				for j in fire.get_child_count():
+					var plume := fire.get_child(j) as MeshInstance3D
+					plume.position = Vector3((-.055 if j%2==0 else .059),.11+.023*j,-.39+.156*j)
+					var core := _mount(plume,"HotCore",ember_mesh)
+					core.scale = Vector3(.62,.68,.77)
+					core.position = Vector3(.23,-.14,.12)
+					if not materials.has("coal_core"):
+						var m := StandardMaterial3D.new()
+						m.albedo_color=Color("#ffd775")
+						m.emission_enabled=true
+						m.emission=Color("#ffad3b")
+						m.emission_energy_multiplier=1.8
+						materials["coal_core"]=m
+					core.material_override=materials["coal_core"]
 			for j in fire.get_child_count():
 				var tongue := fire.get_child(j) as Node3D
-				tongue.rotation.z = -.16 + .07*j + .07*sin(age*6.0 + j)*move
+				var wave := sin(age*8.1+j*2.3)
+				tongue.scale=Vector3(.11+.022*sin(j*2.),(.26+.09*sin(j*1.9))*(1.+.13*wave+.20*ember_lift),.17)
+				tongue.rotation=Vector3(-.44-.17*move+.09*wave,0,.11*sin(age*6.0+j))
 
 static func defeat(game:Node3D,actor:Node3D,animate_collapse:=true)->void:
 	var dog := _visual(actor)

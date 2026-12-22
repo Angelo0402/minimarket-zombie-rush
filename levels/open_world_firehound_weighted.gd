@@ -47,6 +47,7 @@ static func equip(dog:Node3D)->bool:
 	dog.set_meta(&"hound_mesh",mesh)
 	dog.set_meta(&"hound_drivers",drivers)
 	dog.set_meta(&"weighted_sync",sync.bind(dog))
+	preload("res://levels/open_world_firehound_face.gd").apply(dog)
 	sync(dog)
 	return true
 
