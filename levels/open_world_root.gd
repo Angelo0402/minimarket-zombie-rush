@@ -169,6 +169,19 @@ func start_wave()->void:
 	if is_instance_valid(firehound_weather): firehound_weather.begin(wave)
 	announce("ROUND %d  •  FIREHOUNDS"%wave)
 
+const WalkerSkin:=preload("res://levels/open_world_walker_skin.gd")
+const WalkerMotion:=preload("res://levels/open_world_walker_motion.gd")
+
+func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false,force_ground:=false)->void:
+	var before:=wave_actors.size()
+	super.spawn_wave_actor(kind,where,i,is_roof_boss,force_ground)
+	# The north/yard director already chose an unseen upright site. Keep boarded
+	# and emerging actors' original full-body rigs for their entire lifetime.
+	if kind!="walker" or is_roof_boss or force_ground or not is_open_world_run() or district!=1 or night_district or where.z<64.5 or wave_actors.size()!=before+1: return
+	var actor:Node3D=wave_actors.back()
+	if actor.has_meta(GroundEmergence.ACTIVE) or (is_instance_valid(d1_boarded_entry) and d1_boarded_entry.actor==actor): return
+	if WalkerSkin.equip(actor): WalkerMotion.tick(actor,0.0)
+
 func update_horde(dt:float)->void:
 	if is_open_world_run() and wave==11 and not wave_queue.is_empty() and wave_queue[0]=="street_boss":
 		horde_delay=maxf(0.,horde_delay-dt)
@@ -229,6 +242,7 @@ func process_wave(dt:float)->void:
 	super.process_wave(dt)
 	for actor in wave_actors:
 		if is_instance_valid(actor) and actor.has_meta(&"crawler"): CrawlerArt.pose(actor)
+		elif is_instance_valid(actor) and actor.has_meta(&"walker_player"): WalkerMotion.tick(actor,dt)
 		elif is_instance_valid(actor) and actor.has_meta(&"boss_player"): BossMotion.tick(actor,dt)
 
 func zombie_voice(actor:Node3D,event:String,delay:=0.0)->void:
@@ -237,6 +251,7 @@ func zombie_voice(actor:Node3D,event:String,delay:=0.0)->void:
 
 func collapse_limbs(fallen:Node3D,fall:Tween)->void:
 	if not fallen.has_meta("firehound"):
+		if fallen.has_meta(&"walker_player"): WalkerMotion.death(fallen,fall)
 		super.collapse_limbs(fallen,fall)
 		if fallen.has_meta(&"boss_player"): BossMotion.death(fallen,fall)
 
@@ -291,6 +306,7 @@ func hit_grenade_enemy(actor:Node3D,where:Vector3,damage:int,travel:=Vector3.ZER
 		actor.set_meta("hp",2)
 		actor.set_meta("speed",.48)
 		ZombieAttackTimeline.cancel(actor)
+		WalkerSkin.restore(actor)
 		CrawlerArt.equip(actor)
 		return
 	hit_wave_enemy(actor,where,damage,travel)
