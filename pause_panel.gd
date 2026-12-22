@@ -104,6 +104,11 @@ func _ready() -> void:
 	wardrobe_button.add_theme_font_size_override("font_size",23)
 	stack.add_child(wardrobe_button)
 	wardrobe_button.pressed.connect(open_wardrobe)
+	var credit_label:=Label.new()
+	credit_label.text="Weapon models: 00amza (CC BY 4.0)"
+	credit_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	credit_label.add_theme_font_size_override("font_size",15)
+	stack.add_child(credit_label)
 	if OS.is_debug_build():
 		fps_toggle=CheckButton.new()
 		fps_toggle.text="Show FPS (Debug)"

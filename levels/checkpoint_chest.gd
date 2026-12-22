@@ -82,14 +82,14 @@ func interact()->void:
 	border.cull_mode=BaseMaterial3D.CULL_FRONT
 	border.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 	border.albedo_color=TINTS[rarity]
-	for node in mesh.get_children():
-		if node is MeshInstance3D:
-			var outline:=MeshInstance3D.new()
-			outline.mesh=node.mesh
-			outline.material_override=border
-			outline.position=node.position
-			outline.scale=Vector3.ONE*1.16
-			mesh.add_child(outline)
+	for node in mesh.find_children("*","MeshInstance3D",true,false):
+		var piece:=node as MeshInstance3D
+		var outline:=MeshInstance3D.new()
+		outline.mesh=piece.mesh
+		outline.material_override=border
+		outline.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		outline.scale=Vector3.ONE*1.08
+		piece.add_child(outline)
 	var l:=OmniLight3D.new()
 	l.omni_range=2.7
 	l.light_color=TINTS[rarity]

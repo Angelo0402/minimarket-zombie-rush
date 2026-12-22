@@ -71,7 +71,7 @@ func run()->void:
 	results["cycle"]=results["cycle"] and g.special_weapon=="smg"
 	var mounts:=true
 	for kind in IDS:
-		mounts=mounts and g.special_meshes[kind].get_parent() is BoneAttachment3D and g.special_meshes[kind].get_child_count()>=4
+		mounts=mounts and g.special_meshes[kind].get_parent() is BoneAttachment3D and g.special_meshes[kind].find_children("*","MeshInstance3D",true,false).size()>=1
 	results["held_four"]=mounts
 	g.set_camera_mode(true)
 	g.player.position=Vector3(0,0,20)

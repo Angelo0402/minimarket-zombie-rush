@@ -8,12 +8,11 @@ static func sync(host:Node3D, owned:Dictionary)->void:
 		if not is_instance_valid(mount):
 			continue
 		var upgraded := bool(owned.get(key, false))
-		# make_weapon builds the receiver, grip and forward cap in that order.
-		# Keep the dark grip and any character/attachment nodes untouched.
-		for i:int in [0, 2]:
-			if i >= mount.get_child_count():
-				continue
-			var piece := mount.get_child(i) as MeshInstance3D
+		# Pack weapons are a single GLB mesh under the mount; tint every
+		# mesh piece of the held weapon, nothing else.
+		var pieces := mount.find_children("*", "MeshInstance3D", true, false)
+		for i:int in range(pieces.size()):
+			var piece := pieces[i] as MeshInstance3D
 			if piece == null or piece.mesh == null:
 				continue
 			if upgraded and not piece.has_meta(FINISH):

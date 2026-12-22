@@ -1638,18 +1638,11 @@ func build_street() -> void:
 	lamp(Vector3(0,3.1,9.6),Color("#5bdaff"),1.55,5.3)
 
 func make_weapon(parent:Node3D, start:Vector3, long:bool) -> Node3D:
+	# Approved pack visuals (CC BY 00amza); same mount/IDs/stats as before.
 	var root:=Node3D.new()
 	root.position=start
 	parent.add_child(root)
-	var blue:=mat(Color("#235ece"))
-	var orange:=mat(Color("#ffac37"),0.55,0.10)
-	var metal:=mat(Color("#26324f"),0.42)
-	box(root,Vector3.ZERO,Vector3(0.17,0.15,0.63 if long else 0.27),blue)
-	box(root,Vector3(0,-0.106,0.08),Vector3(0.145,0.16,0.13),metal)
-	box(root,Vector3(0,0,-0.31 if long else -0.14),Vector3(0.15,0.13,0.10),orange)
-	if long:
-		box(root,Vector3(0,0,0.33),Vector3(0.15,0.15,0.22),metal)
-		box(root,Vector3(0,0.1,-0.03),Vector3(0.12,0.065,0.13),orange)
+	ArsenalModels.build(self,root,"rifle" if long else "pistol")
 	return root
 
 func place_rifle() -> void:
@@ -1920,7 +1913,7 @@ func emit_round(mode:String,rifle_shot:bool)->void:
 	var player_sound:=prism_sound if mode in ["ray_pistol","echo_resonator"] else flame_sound if mode=="flame" else rifle_sound if rifle_shot or mode=="minigun" or (Arsenal.CATALOG.has(mode) and mode!="smg") else fire_sound
 	player_sound.pitch_scale=(1.09 if mode=="minigun" else 0.985)+float(ammo%4)*0.009
 	player_sound.play()
-	var muzzle_z:float=-0.83 if not mode.is_empty() else -0.70 if rifle_shot else -0.49
+	var muzzle_z:float=-0.83 if not mode.is_empty() else -1.03 if rifle_shot else -0.63
 	light_flash.position=player.position+Basis(Vector3.UP,yaw)*Vector3(0.43,1.03,muzzle_z)
 	var center:=player.position+Vector3.UP*1.03
 	var tip:=light_flash.position
