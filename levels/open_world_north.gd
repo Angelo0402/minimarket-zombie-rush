@@ -1,5 +1,6 @@
 extends RefCounted
 ## North street, in world coordinates. No changes to the round director.
+const EXTENSION = preload("res://levels/open_world_north_extension.gd")
 const TOWER = preload("res://levels/open_world_tower_lobby.gd")
 const WET = preload("res://levels/north_street_wet.gd")
 const COLORS = ["#30363e","#62646a","#a18b77","#334652","#795650","#233540","#3c707a","#efa35d","#72cad1","#c4b897","#62615a","#333037"]
@@ -21,6 +22,7 @@ static func _solids()->Array[AABB]:
 	var a:Array[AABB]=[]
 	for l in LOTS: a.append(_lot_box(l))
 	a.append_array(TOWER.solids())
+	a.append_array(EXTENSION.solids())
 	# Small outdoor fixtures; feet and projectiles use the same footprints.
 	for z in [70.,82.,94.,106.]:
 		for d in [-1.,1.]:
@@ -69,15 +71,6 @@ static func build(g:Node3D)->void:
 			_box(b,5,Vector3(d*5.95,1.725,z),Vector3(.32,3.45,.32))
 			_box(b,3,Vector3(d*5.35,3.45,z),Vector3(1.5,.18,.32))
 			_box(b,8 if d<0 else 7,Vector3(d*4.78,3.33,z),Vector3(.56,.09,.29))
-	# A brick retaining wall terminates this street; skyline behind conceals the map edge.
-	_box(b,4,Vector3(0,1.8,112.1),Vector3(32,3.6,.5))
-	_box(b,1,Vector3(0,3.63,112.1),Vector3(32.1,.12,.6))
-	for j in range(7):
-		var bx:=-23.+7.*j
-		var bh:=8.+float((j*7)%11)
-		_box(b,5,Vector3(bx,bh*.5,123.+j%3),Vector3(6.,bh,5.))
-		for k in range(3,int(bh),3):
-			_box(b,6,Vector3(bx,k,120.45+j%3),Vector3(3.1,.65,.13))
 	for vol in _solids(): g.map_boxes.append(vol)
 	for i in COLORS.size():
 		if b[i].is_empty(): continue
@@ -99,12 +92,13 @@ static func build(g:Node3D)->void:
 		batch.multimesh=multi
 		batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(batch)
+	EXTENSION.build(g,root)
 	WET.build(root)
 	TOWER.build(g)
 
 static func _free(p:Vector3)->bool:
 	if p.z<62.55: return true
-	if p.z>111.65 or absf(p.x)>(2.45 if p.z<64.5 else 15.65): return false
+	if p.z>163.65 or absf(p.x)>(2.45 if p.z<64.5 else 15.65): return false
 	for v in _solids():
 		if v.position.y>p.y+1.75 or v.end.y<p.y: continue
 		if p.x>v.position.x-.32 and p.x<v.end.x+.32 and p.z>v.position.z-.32 and p.z<v.end.z+.32: return false

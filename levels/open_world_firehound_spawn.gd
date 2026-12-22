@@ -20,7 +20,7 @@ static func select(g: Node3D) -> Vector3:
 			sites.append(Vector3(x, 0, z))
 	for waypoint: Vector2 in Block.WAYPOINTS:
 		sites.append(Vector3(waypoint.x, 0, waypoint.y))
-	for iz in range(12):
+	for iz in range(25):
 		for x: float in [-4.5, 0.0, 4.5]:
 			sites.append(Vector3(x, 0, 65.5 + iz * 4.0))
 	var planes := cam.get_frustum()

@@ -55,7 +55,7 @@ func run() -> void:
 			Ground.step(a,1.0/60.0)
 		animated = animated and is_instance_valid(a) and not a.has_meta(Ground.ACTIVE) and is_zero_approx(a.get_node("Body").position.y)
 	stage(g)
-	g.map_boxes.append(AABB(Vector3(-30,-4,63),Vector3(60,12,50)))
+	g.map_boxes.append(AABB(Vector3(-30,-4,63),Vector3(60,12,110)))
 	for i in 5: g.update_horde(1)
 	var held:bool = g.wave_queue.size()==1 and g.wave_actors.is_empty()
 	g.map_boxes.pop_back()

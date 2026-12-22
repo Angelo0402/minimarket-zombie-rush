@@ -33,6 +33,6 @@ func run()->void:
 		g.process_wave(1.0/60.0)
 		if pursuer.position.z>65.0: break
 	var crossed_enemy:=pursuer.position.z>65.0
-	var ok:bool=crossed_enemy and g.is_open_world_run() and furthest>109 and furthest<113 and back and wall.z<64 and current_scene==g and wave==g.wave and not is_instance_valid(g.gate)
+	var ok:bool=crossed_enemy and g.is_open_world_run() and furthest>125 and furthest<127 and back and wall.z<64 and current_scene==g and wave==g.wave and not is_instance_valid(g.gate)
 	print("NORTH production collision: far=",furthest," back=",back," blocked_at=",wall.z," same_wave=",wave==g.wave," enemy_z=",pursuer.position.z," pass=",ok)
 	quit(0 if ok else 1)

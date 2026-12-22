@@ -10,14 +10,14 @@ static func select(g: Node3D) -> Dictionary:
 	if not is_instance_valid(player) or not is_instance_valid(cam) or not cam.is_inside_tree():
 		return NONE.duplicate()
 	var p := player.global_position
-	if p.z < 64.5 or p.z > 111.65:
+	if p.z < 64.5 or p.z > 163.65:
 		return NONE.duplicate()
 	var planes := cam.get_frustum()
 	var inside := cam.global_position - cam.global_basis.z * 3.0
 	var opaque: Array[AABB] = []
 	var hidden_sites: Array[Vector3] = []
 	var emergence_sites: Array[Vector3] = []
-	for iz in range(12):
+	for iz in range(25):
 		for ix in range(5):
 			var site := Vector3((ix - 2) * 2.25, 0, 65.5 + iz * 4.0)
 			var d := Vector2(site.x - p.x, site.z - p.z).length_squared()
