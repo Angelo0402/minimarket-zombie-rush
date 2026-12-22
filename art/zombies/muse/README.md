@@ -71,3 +71,19 @@ loose+knee numbers identical. After: toes +0.106 z, Attack pelvis
 back, Crawl/Crawler head +Z feet -Z prone. No `main.gd`/`open_world_*`
 edits. Note: both GLBs are byte-identical at e77f162 (tints lost in the
 14-clip build) -- pre-existing, not changed here.
+
+## 2026-12-22 legs fix: "Y las piernas" (PRUEBA)
+
+Angelo saw the backfix GIF and asked about the legs. Measured FK over
+skinned foot vertices: Idle foot minY -0.070 (skin calibrates ground
+from Idle), Walk -0.116, Run -0.079, Attack -0.083 -- Walk buried up to
+85% of the foot ~70% of the cycle, pelvis retargeted too low for the
+0.823 m leg. Fix `tools/fix_zombie10_legs.py` (idempotent): pelvis Y
+Walk +0.055, Run +0.035, Attack +0.020; Idle/Hit/Death untouched.
+Knee rotations unchanged (Walk flex 4-93 deg). Gait skate: code stride
+1.35/1.68 vs authored cycle Walk ~1.14 m / Run ~1.41 m (x0.91 = 1.28,
+heavy 1.58); `open_world_walker_motion.gd` now uses measured strides
+for muse zombies and never resets phase on clip change; phase seeded
+per actor in `open_world_muse_zombie_skin.gd`. Gate:
+`tests/zombie10_legs_smoke.gd` + lateral legs capture
+`tests/zombie10_legs_capture.gd`.

@@ -35,11 +35,17 @@ static func tick(a:Node3D,dt:float)->void:
 		var moving:=distance>0.0001 and distance<maxf(0.25,dt*8.0)
 		var key:=&"Walk" if moving else &"Idle"
 		if muse and runner and moving: key=&"Run"
-		var phase:=float(a.get_meta(&"walker_cycle",0.0)) if a.get_meta(&"walker_clip",&"")==key else 0.0
+		# Phase never resets on clip change: Idle->Walk keeps the alternating
+		# step instead of restarting on the same foot every time.
+		var phase:=float(a.get_meta(&"walker_cycle",0.0))
 		var player:AnimationPlayer=a.get_meta(&"walker_player")
 		var clips:Dictionary=a.get_meta(&"walker_clips")
 		var length:=maxf(0.001,player.get_animation(clips[key]).length)
+		# Zombie10 authored cycle measured by FK: Walk ~1.14 m, Run ~1.41 m
+		# (x0.91 runner scale = 1.28), heavy x1.54x0.90 = 1.58. The old
+		# 1.35/1.68 strides ran the phase slow and skated the stance foot.
 		var stride:=1.65 if heavy else (1.68 if runner else 1.35)
+		if muse: stride=1.58 if heavy else (1.28 if runner else 1.14)
 		phase=fposmod(phase+(distance/stride if moving else dt/length),1.)
 		a.set_meta(&"walker_cycle",phase)
 		pose(a,key,phase)

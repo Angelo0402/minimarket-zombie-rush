@@ -67,6 +67,8 @@ static func equip(a:Node3D,heavy:=false)->bool:
 	for pair in [["walker_visual",mount],["walker_mesh",mesh],["walker_rig",rig],["walker_player",player],["walker_clips",CLIPS],["walker_model_path",path],["walker_previous_visibility",prev],["walker_bone_aliases",ALIASES],["muse_zombie",true],["walker_idle_bounds",AABB(Vector3(-box.size.x*.5,0,-box.size.z*.5)*scale_factor*mount.scale,box.size*scale_factor*mount.scale)]]: a.set_meta(pair[0],pair[1])
 	player.play("Idle")
 	player.advance(0.)
+	# Seed gait phase per actor so the horde does not step in lockstep.
+	if not a.has_meta("walker_cycle"): a.set_meta("walker_cycle",fposmod(float(a.get_meta("alarm_slot",0))*0.37,1.0))
 	if a.has_meta("d1_ground_elapsed"):preload("res://levels/open_world_walker_ground_pose.gd").apply(a,0.)
 	mount.show()
 	return true
