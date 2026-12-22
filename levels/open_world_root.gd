@@ -178,7 +178,7 @@ const WalkerMotion:=preload("res://levels/open_world_walker_motion.gd")
 func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false,force_ground:=false)->void:
 	var before:=wave_actors.size()
 	super.spawn_wave_actor(kind,where,i,is_roof_boss,force_ground)
-	# Keep weighted runner presentation local to North Street and the Service Yard.
+	# All ordinary solo D1 humanoids share the validated presentation.
 	if kind not in ["walker","runner"] or is_roof_boss or not is_open_world_run() or district!=1 or night_district or wave_actors.size()!=before+1: return
 	var actor:Node3D=wave_actors.back()
 	if actor.has_meta(&"firehound"): return
@@ -190,7 +190,6 @@ func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false,force_
 			WalkerWindow.apply(actor,d1_boarded_entry,0.0)
 		actor.visible=initial_visibility
 		return
-	if where.z<64.5: return
 	if actor.has_meta(GroundEmergence.ACTIVE):
 		var was_visible:=actor.visible
 		actor.hide()

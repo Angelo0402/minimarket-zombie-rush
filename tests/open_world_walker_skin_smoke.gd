@@ -52,7 +52,7 @@ func run()->void:
 	var visible_meshes:=0
 	for node in a.find_children("*","MeshInstance3D",true,false):
 		if node.is_visible_in_tree(): visible_meshes+=1
-	checks.single_weighted_mesh=visible_meshes==1 and mesh.skin!=null and mesh.get_node(mesh.skeleton)==rig and rig.get_bone_count()==23
+	checks.single_weighted_mesh=preload("res://tests/open_world_zombie_roster_expanded_smoke.gd").body_ok(a,rig,mesh) and mesh.skin!=null and mesh.get_node(mesh.skeleton)==rig and rig.get_bone_count()==23
 	checks.first_female=String(a.get_meta("walker_model_path")).ends_with("female-godot.glb")
 	var start:=a.position
 	var pose:=snapshot(rig)

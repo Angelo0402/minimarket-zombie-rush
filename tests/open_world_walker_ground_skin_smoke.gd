@@ -64,13 +64,12 @@ func run()->void:
 		if not checks[key+"weighted"]: finish();return
 		var rig:Skeleton3D=a.get_meta("walker_rig")
 		var mesh:MeshInstance3D=a.get_meta("walker_mesh")
-		var visible:=0
-		for m in a.find_children("*","MeshInstance3D",true,false):
-			if m.is_visible_in_tree(): visible+=1
-		checks[key+"one_body"]=visible==1 and mesh.is_visible_in_tree() and mesh.get_node_or_null(mesh.skeleton)==rig
+		checks[key+"one_body"]=preload("res://tests/open_world_zombie_roster_expanded_smoke.gd").body_ok(a,rig,mesh) and mesh.is_visible_in_tree() and mesh.get_node_or_null(mesh.skeleton)==rig
 		var start:=a.global_position
 		var bb:=_world_skin_box(mesh,rig)
-		checks[key+"starts_hidden"]=bb.size.y>0.6 and bb.end.y<start.y
+		var outfit:=rig.get_node("DistrictWardrobe").get_child(0) as MeshInstance3D
+		var outfit_bounds:AABB=outfit.global_transform*outfit.get_aabb()
+		checks[key+"starts_hidden"]=bb.size.y>0.6 and bb.end.y<start.y and outfit_bounds.end.y<start.y
 		var pose:=snapshot(rig)
 		var max_changed:=0
 		var hp:int=a.get_meta("hp")
