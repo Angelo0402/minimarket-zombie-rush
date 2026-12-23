@@ -1,6 +1,7 @@
 extends RefCounted
 ## The lift changes active encounter location, never wave ownership. Live actors
 ## retain identity, HP, kill credit and queue; all movement is hidden by the lift.
+const NorthSpawn:=preload("res://levels/open_world_north_spawn.gd")
 const Landing:=preload("res://levels/open_world_tower_landing.gd")
 const Ground:=preload("res://levels/d1_ground_emergence.gd")
 const Visibility:=preload("res://levels/d1_spawn_visibility.gd")
@@ -25,6 +26,15 @@ const ARCADE_SITES:Array[Vector3]=[
 ]
 const AISLE_ORIGIN:=Vector2(55.5,74.5)
 static var aisle_grid:AStarGrid2D
+static var boiler_grid:AStarGrid2D
+const BOILER_SITES:Array[Vector3]=[
+	Vector3(88,0,73),Vector3(96,0,75),Vector3(92.5,0,78),Vector3(89,0,81),
+	Vector3(96,0,84),Vector3(92.5,0,87),Vector3(88.5,0,90),Vector3(96,0,94),
+	Vector3(92.5,0,94),Vector3(88.5,0,95),Vector3(96,0,90),Vector3(92.5,0,73)
+]
+static func _sites(floor_id:int)->Array[Vector3]:
+	if floor_id==6:return BOILER_SITES
+	return ARCADE_SITES if floor_id==2 else ROOM_SITES
 const STREET_SITES:Array[Vector3]=[
 	Vector3(0,0,78),Vector3(-3.4,0,81),Vector3(3.1,0,85),Vector3(-3.4,0,89),
 	Vector3(0,0,93),Vector3(3.2,0,96),Vector3(-3.5,0,95),Vector3(0,0,70),
@@ -64,13 +74,13 @@ static func select_room(g:Node3D,allow_ground:bool)->Dictionary:
 	var ground:=Vector3.INF
 	var cam:Camera3D=g.camera
 	var cover:=solids(g)
-	var sites:Array[Vector3]=ARCADE_SITES if _floor(g)==2 else ROOM_SITES
+	var sites:=_sites(_floor(g))
 	for i in sites.size():
 		var site:=sites[(i+g.horde_spawned)%sites.size()]
 		if not free_room(g,site,3.6):continue
 		if allow_ground and _floor(g)==2 and site.is_equal_approx(HATCH):
 			return {"site":site,"ground":true}
-		if not is_instance_valid(cam) or Visibility.hidden(cam,cam.get_frustum(),cam.global_position-cam.global_basis.z*3.0,site,cover):
+		if is_instance_valid(cam) and Visibility.hidden(cam,cam.get_frustum(),cam.global_position-cam.global_basis.z*3.0,site,cover):
 			return {"site":site,"ground":false}
 		if allow_ground and not ground.is_finite():ground=site
 	return {"site":ground,"ground":ground.is_finite()}
@@ -81,6 +91,19 @@ static func entrance(g:Node3D,site:Vector3)->void:
 	var hatch:=get_hatch(g)
 	if site.is_equal_approx(HATCH) and is_instance_valid(hatch):hatch.open_lid()
 static func tick(g:Node3D)->void:
+	# A temporarily full boiler/yard must not strand the last encounter owner.
+	for actor:Node3D in g.wave_actors:
+		if not is_instance_valid(actor) or not actor.has_meta(&"boiler_transfer_retry"):continue
+		if float(g.tick)<float(actor.get_meta(&"boiler_transfer_retry")):continue
+		actor.set_meta(&"boiler_transfer_retry",float(g.tick)+0.45)
+		var current:=_floor(g)
+		if current!=1 and current!=6:continue
+		if current==1 and g.player.position.z<64.5:
+			var fallback:=_nearby_street_retry(g,actor)
+			if fallback.is_finite():_relocate(g,actor,current,fallback)
+			continue
+		var site:=_boiler_yard_site(g,actor) if current==1 else _room_site(g,actor)
+		if site.is_finite():_relocate(g,actor,current,site)
 	if _floor(g)!=2:return
 	var hatch:=get_hatch(g)
 	if not is_instance_valid(hatch):return
@@ -111,10 +134,34 @@ static func _street_site(g:Node3D,actor:Node3D)->Vector3:
 		if not g.horde_site_clear(site):continue
 		return site
 	return Vector3.INF
+static func _boiler_yard_site(g:Node3D,actor:Node3D)->Vector3:
+	var entry:=NorthSpawn.select(g)
+	if entry.site.is_finite() and (not entry.ground or _can_emerge(actor) or _under_curtain(g)):return entry.site
+	return Vector3.INF
+static func _under_curtain(g:Node3D)->bool:
+	return is_instance_valid(g.tower_lift) and g.tower_lift.riding and g.tower_lift.curtain.visible and g.tower_lift.curtain.modulate.a>=.99
+static func _hidden_from_player(g:Node3D,site:Vector3,cover:Array[AABB])->bool:
+	var cam:Camera3D=g.camera
+	return is_instance_valid(cam) and cam.is_inside_tree() and Visibility.hidden(cam,cam.get_frustum(),cam.global_position-cam.global_basis.z*3.,site,cover,1.15,3.4)
+static func _nearby_street_retry(g:Node3D,actor:Node3D)->Vector3:
+	# If the player left North Street while all local sites were full, try
+	# nearby reachable street ground, not the tower's far-away return list.
+	var cover:Array[AABB]=[]
+	for radius:float in [6.,9.,12.]:
+		for k in 16:
+			var dir:=Vector2.RIGHT.rotated(k*TAU/16.)
+			var site:=Vector3(g.player.position.x+radius*dir.x,0,g.player.position.z+radius*dir.y)
+			if not g.horde_site_clear(site) or not NorthSpawn.yard_clear(g,site,1.15,3.4):continue
+			if _can_emerge(actor) or _hidden_from_player(g,site,cover):return site
+	return Vector3.INF
+static func _can_emerge(actor:Node3D)->bool:
+	return not actor.get_meta(&"firehound",false) and not actor.get_meta(&"crawler",false) and actor.has_node("Body")
 static func _room_site(g:Node3D,actor:Node3D)->Vector3:
-	var sites:Array[Vector3]=ARCADE_SITES if _floor(g)==2 else ROOM_SITES
+	var sites:=_sites(_floor(g))
 	for site in sites:
-		if free_room(g,site,3.6,actor):return site
+		if not free_room(g,site,3.6,actor):continue
+		if _floor(g)==6 and not _under_curtain(g) and not _can_emerge(actor) and not _hidden_from_player(g,site,solids(g)):continue
+		return site
 	return Vector3.INF
 static func transfer(g:Node3D,upstairs:bool)->void:
 	transfer_floor(g,1 if upstairs else 2,2 if upstairs else 1)
@@ -124,32 +171,38 @@ static func transfer_floor(g:Node3D,old_floor:int,new_floor:int)->void:
 	for actor:Node3D in g.wave_actors:
 		if not is_instance_valid(actor):continue
 		if actor_floor(actor)==new_floor:
+			if actor.has_meta(&"boiler_transfer_retry"):actor.remove_meta(&"boiler_transfer_retry")
 			_restore_visible(actor)
 			continue
 		if actor.get_meta(&"street_boss",false):
 			_park_visual(actor)
 			continue
-		var site:=_room_site(g,actor) if upstairs else _street_site(g,actor)
+		var site:=_room_site(g,actor) if upstairs else (_boiler_yard_site(g,actor) if old_floor==6 else _street_site(g,actor))
 		if not site.is_finite():
 			# Normal cap is five actors and there are ten clear room sites;
 			# never force an invalid/colliding destination if room is full.
 			_park_visual(actor)
+			if old_floor==6 or new_floor==6:actor.set_meta(&"boiler_transfer_retry",float(g.tick)+.45)
 			continue
-		_finish_entry(g,actor)
-		_restore_visible(actor)
-		actor.set_meta(FLOOR_META,new_floor)
-		actor.set_meta(LOCAL_META,upstairs)
-		actor.position=site
-		actor.rotation.y=atan2(g.player.position.x-site.x,g.player.position.z-site.z)
-		if not actor.get_meta(&"firehound",false) and not actor.get_meta(&"crawler",false) and actor.has_node("Body"):
-			Ground.begin(actor)
-			if actor.has_meta(&"walker_player"):
-				actor.set_meta(&"walker_ground_presenting",true)
-				WalkerGround.apply(actor,0.0)
-			if upstairs:entrance(g,site)
+		_relocate(g,actor,new_floor,site)
 	if old_floor==2:
 		var hatch:=get_hatch(g)
 		if is_instance_valid(hatch):hatch.reset_closed()
+static func _relocate(g:Node3D,actor:Node3D,new_floor:int,site:Vector3)->void:
+	var upstairs:=new_floor>1
+	if actor.has_meta(&"boiler_transfer_retry"):actor.remove_meta(&"boiler_transfer_retry")
+	_finish_entry(g,actor)
+	_restore_visible(actor)
+	actor.set_meta(FLOOR_META,new_floor)
+	actor.set_meta(LOCAL_META,upstairs)
+	actor.position=site
+	actor.rotation.y=atan2(g.player.position.x-site.x,g.player.position.z-site.z)
+	if _can_emerge(actor):
+		Ground.begin(actor)
+		if actor.has_meta(&"walker_player"):
+			actor.set_meta(&"walker_ground_presenting",true)
+			WalkerGround.apply(actor,0.0)
+		if upstairs:entrance(g,site)
 # Upper rooms share staging coordinates. An inactive actor must not be rendered
 # there just because the active model occupies the same physical space.
 static func _park_visual(actor:Node3D)->void:
@@ -163,23 +216,27 @@ static func _restore_visible(actor:Node3D)->void:
 # Used only when a full step slides against a cabinet or an active detour exists.
 # The grid is shared, static, and made only once from the movement clearance,
 # not the smaller visible model. No diagonal corner-cutting between machines.
-static func _grid()->AStarGrid2D:
-	if aisle_grid!=null:return aisle_grid
-	aisle_grid=AStarGrid2D.new()
-	aisle_grid.region=Rect2i(0,0,30,41)
-	aisle_grid.cell_size=Vector2(.5,.5)
-	aisle_grid.offset=AISLE_ORIGIN
-	aisle_grid.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	aisle_grid.update()
-	for x in 30:
-		for z in 41:
+static func _grid(g:Node3D)->AStarGrid2D:
+	var boiler:=_floor(g)==6
+	if boiler and boiler_grid!=null:return boiler_grid
+	if not boiler and aisle_grid!=null:return aisle_grid
+	var grid:=AStarGrid2D.new()
+	grid.region=Rect2i(0,0,26,54) if boiler else Rect2i(0,0,30,41)
+	grid.cell_size=Vector2(.5,.5)
+	grid.offset=Vector2(86.5,71) if boiler else AISLE_ORIGIN
+	grid.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	grid.update()
+	for x in grid.region.size.x:
+		for z in grid.region.size.y:
 			var cell:=Vector2i(x,z)
-			var at:=aisle_grid.get_point_position(cell)
-			aisle_grid.set_point_solid(cell,not Landing.valid(Vector3(at.x,0,at.y)))
-	return aisle_grid
+			var at:=grid.get_point_position(cell)
+			grid.set_point_solid(cell,not g.tower_floor_valid(Vector3(at.x,0,at.y)))
+	if boiler:boiler_grid=grid
+	else:aisle_grid=grid
+	return grid
 
-static func _cell(grid:AStarGrid2D,p:Vector3)->Vector2i:
-	var center:=Vector2i(((Vector2(p.x,p.z)-AISLE_ORIGIN)*2.).round())
+static func _cell(g:Node3D,grid:AStarGrid2D,p:Vector3)->Vector2i:
+	var center:=Vector2i(((Vector2(p.x,p.z)-grid.offset)*2.).round())
 	var best:=Vector2i(-1,-1)
 	var dist:=INF
 	for x in range(-1,2):
@@ -189,7 +246,7 @@ static func _cell(grid:AStarGrid2D,p:Vector3)->Vector2i:
 			var at:=grid.get_point_position(cell)
 			var q:=Vector3(at.x,p.y,at.y)
 			var d:=p.distance_squared_to(q)
-			if d<dist and Landing.constrain(p,q).distance_squared_to(q)<.00001:
+			if d<dist and g.constrain_move(p,q).distance_squared_to(q)<.00001:
 				best=cell
 				dist=d
 	return best
@@ -206,9 +263,9 @@ static func _arcade_step(g:Node3D,actor:Node3D,heading:Vector3,distance:float,go
 		if float(actor.get_meta(&"arcade_retry",0.0))>float(g.tick):
 			actor.position=partial
 			return
-		var grid:=_grid()
-		var start:=_cell(grid,origin)
-		var finish:=_cell(grid,goal)
+		var grid:=_grid(g)
+		var start:=_cell(g,grid,origin)
+		var finish:=_cell(g,grid,goal)
 		if start.x<0 or finish.x<0:
 			actor.set_meta(&"arcade_retry",float(g.tick)+.18)
 			actor.position=partial
@@ -230,7 +287,7 @@ static func _arcade_step(g:Node3D,actor:Node3D,heading:Vector3,distance:float,go
 
 static func advance_actor(g:Node3D,actor:Node3D,heading:Vector3,distance:float,goal:Vector3)->void:
 	if distance<=0.0001:return
-	if _floor(g)==2 and goal.is_finite():
+	if _floor(g) in [2,6] and goal.is_finite():
 		_arcade_step(g,actor,heading,distance,goal)
 		return
 	var origin:=actor.position

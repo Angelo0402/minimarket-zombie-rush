@@ -597,6 +597,9 @@ func _ready() -> void:
 		tower_floor_nodes[2]=tower_landing
 		for floor_id in range(3,6):
 			tower_floor_nodes[floor_id]=TowerUpperFloors.build(self,floor_id)
+		BoilerEntry.build(self)
+		boiler_sector=BoilerSector.build(self)
+		tower_floor_nodes[6]=boiler_sector
 		tower_lift=TowerLift.new()
 		tower_lift.setup(self)
 	build_audio()
@@ -756,6 +759,9 @@ const TowerLanding=preload("res://levels/open_world_tower_landing.gd")
 const TowerLift=preload("res://levels/open_world_tower_lift.gd")
 const TowerUpperFloors=preload("res://levels/open_world_tower_upper_floors.gd")
 const TowerCombat=preload("res://levels/open_world_tower_combat.gd")
+const BoilerEntry=preload("res://levels/open_world_boiler_entry.gd")
+const BoilerSector=preload("res://levels/open_world_boiler_sector.gd")
+var boiler_sector:Node3D
 var tower_lift:Node
 var tower_landing:Node3D
 var tower_floor_nodes:Dictionary={}
@@ -786,9 +792,11 @@ func tower_reward_on_floor(callback:Callable,origin:int)->void:
 	tower_callback_floor=0
 
 func tower_floor_solids()->Array[AABB]:
+	if tower_floor_id()==6:return BoilerSector.solids()
 	return TowerUpperFloors.solids(tower_floor_id()) if tower_floor_id()>2 else TowerCombat.solids()
 
 func tower_floor_valid(p:Vector3)->bool:
+	if tower_floor_id()==6:return BoilerSector.valid(p)
 	return TowerUpperFloors.valid(p,tower_floor_id()) if tower_floor_id()>2 else TowerLanding.valid(p)
 
 func at_tower_landing()->bool:
@@ -1848,6 +1856,7 @@ func is_in_north_tower(p:Vector3) -> bool:
 
 func constrain_move(old: Vector3, target: Vector3) -> Vector3:
 	if at_tower_landing() and old.x>50.0:
+		if tower_floor_id()==6:return BoilerSector.constrain(old,target)
 		return TowerUpperFloors.constrain(old,target,tower_floor_id()) if tower_floor_id()>2 else TowerLanding.constrain(old,target)
 	var out:=target
 	if is_instance_valid(mystery_box) and not day_chapter_active:
@@ -2778,7 +2787,7 @@ func process_wave(dt: float) -> void:
 			var before_step:=actor.position
 			step_around_cars(actor,velocity.normalized(),velocity.length()*dt*(0.34 if recoil>0.06 else 1.0), actor.position+steer)
 			var travel:=actor.position-before_step
-			var facing:=travel if tower_floor_id()==2 and travel.length_squared()>0.0000001 else heading
+			var facing:=travel if tower_floor_id() in [2,6] and travel.length_squared()>0.0000001 else heading
 			actor.rotation.y=lerp_angle(actor.rotation.y,atan2(facing.x,facing.z),minf(dt*15.0,1.0))
 			stride=0.32 if recoil>0.06 else 1.0
 		var pose_left:=float(actor.get_meta(&"arcade_pose_left",0.0))

@@ -2,6 +2,11 @@ extends Node
 ## Presentation/transport only. The game keeps ownership of its live run.
 const STREET := Vector3(14.5,0,84)
 const ARCADE := Vector3(57.2,0,84)
+const BOILER_ID:=6
+const YARD_PANEL:=Rect2(24.30,140.95,2.40,2.65)
+const BOILER_PANEL:=Rect2(91.30,94.65,2.40,1.95)
+const YARD_RETURN:=Vector3(25.5,0,141.35)
+const BOILER_ENTRY:=Vector3(92.5,0,95.8)
 const Combat:=preload("res://levels/open_world_tower_combat.gd")
 # Interaction regions follow the visible door panels, not just the arrival points.
 const STREET_PANEL := Rect2(13.30,82.60,2.15,2.80)
@@ -55,7 +60,16 @@ func setup(g:Node3D)->void:
 func in_range()->bool:
 	return is_instance_valid(game) and is_instance_valid(game.player) and not riding and not game.intro_playing and not game.changing_map and not game.resetting_run and not get_tree().paused and game.health>0 and _at_panel()
 
+func _at_portal()->bool:
+	if not is_instance_valid(game) or not is_instance_valid(game.player):return false
+	var p:Vector3=game.player.position
+	if absf(p.y)>=1.2:return false
+	var point:=Vector2(p.x,p.z)
+	return (floor==1 and YARD_PANEL.has_point(point)) or (floor==BOILER_ID and BOILER_PANEL.has_point(point))
+
 func _at_panel()->bool:
+	if _at_portal():return true
+	if floor==BOILER_ID:return false
 	var p:Vector3=game.player.position
 	var panel:Rect2=ARCADE_PANEL if upstairs else STREET_PANEL
 	return absf(p.y)<1.2 and panel.has_point(Vector2(p.x,p.z))
@@ -66,7 +80,15 @@ func _process(_dt:float)->void:
 	if show_action and not action.visible:
 		action.move_to_front()
 	action.visible=show_action
-	action.text="ELEVATOR  •  FLOOR %d"%floor
+	var is_portal:=show_action and _at_portal()
+	var half_width:=134. if is_portal else 95.
+	if action.offset_right!=half_width:
+		action.offset_left=-half_width
+		action.offset_right=half_width
+	if is_portal:
+		action.text="EXIT  •  SERVICE YARD" if floor==BOILER_ID else "ENTER  •  BOILER TUNNELS"
+	else:
+		action.text="ELEVATOR  •  FLOOR %d"%floor
 
 func _setup_selector(ui:Node)->void:
 	ui.add_child(selector)
@@ -98,6 +120,7 @@ func _setup_selector(ui:Node)->void:
 
 func open_selector()->bool:
 	if selecting or not in_range(): return false
+	if _at_portal():return request_portal()
 	selecting=true
 	game.reset_controls()
 	if is_instance_valid(game.fx): game.fx.end_flame()
@@ -121,10 +144,17 @@ func cancel_selector()->void:
 	game.reset_controls()
 
 func request()->bool:
-	return request_floor(1 if upstairs else 2)
+	return request_portal() if _at_portal() else request_floor(1 if upstairs else 2)
+
+func request_portal()->bool:
+	if selecting or not in_range() or not _at_portal():return false
+	return _begin_trip(1 if floor==BOILER_ID else BOILER_ID)
 
 func request_floor(dest:int)->bool:
-	if dest<1 or dest>5 or dest==floor or not in_range(): return false
+	if dest<1 or dest>5 or dest==floor or not in_range() or _at_portal() or floor==BOILER_ID:return false
+	return _begin_trip(dest)
+
+func _begin_trip(dest:int)->bool:
 	cancel_selector()
 	riding=true
 	trip+=1
@@ -133,7 +163,9 @@ func request_floor(dest:int)->bool:
 	if is_instance_valid(game.fx): game.fx.end_flame()
 	if is_instance_valid(game.flame_sound): game.flame_sound.stop()
 	action.hide()
-	caption.text="%d  •  %s"%[dest,NAMES[dest]]
+	if dest==BOILER_ID:caption.text="BOILER TUNNELS"
+	elif floor==BOILER_ID:caption.text="SERVICE YARD"
+	else:caption.text="%d  •  %s"%[dest,NAMES[dest]]
 	curtain.modulate.a=0
 	curtain.show()
 	var tween:=create_tween()
@@ -147,9 +179,11 @@ func request_floor(dest:int)->bool:
 func _arrive(origin:Variant,dest:int=-1,token:int=-1)->void:
 	if not riding or trip!=token or floor!=origin: return
 	floor=dest
-	game.player.position=ARCADE if upstairs else STREET
+	if dest==BOILER_ID:game.player.position=BOILER_ENTRY
+	elif origin==BOILER_ID:game.player.position=YARD_RETURN
+	else:game.player.position=ARCADE if upstairs else STREET
 	game.show_tower_floor(floor)
-	game.yaw=-PI*0.5 if upstairs else PI*0.5
+	game.yaw=0.0 if dest==BOILER_ID or origin==BOILER_ID else (-PI*.5 if upstairs else PI*.5)
 	game.player.rotation.y=game.yaw
 	game.move_camera()
 	Combat.transfer_floor(game,origin,dest)
