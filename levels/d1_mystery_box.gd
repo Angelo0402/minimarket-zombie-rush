@@ -94,7 +94,7 @@ func setup(host:Node3D)->void:
 	reveal_audio=_player(_audio(2,0.47))
 
 func near()->bool:
-	return is_instance_valid(game.player) and not game.changing_map and not game.intro_playing and not game.resetting_run and not game.day_chapter_active and not get_tree().paused and game.player.position.z>HERE.z+0.52 and game.player.position.distance_to(HERE)<2.10
+	return game.health > 0 and is_instance_valid(game.player) and not game.changing_map and not game.intro_playing and not game.resetting_run and not game.day_chapter_active and not get_tree().paused and game.player.position.z>HERE.z+0.52 and game.player.position.distance_to(HERE)<2.10
 
 func handle(e:InputEvent)->bool:
 	# Own only a contextual Y press and its release, never a global controller binding.

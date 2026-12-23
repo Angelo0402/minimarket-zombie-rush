@@ -50,7 +50,7 @@ func _process(_dt: float) -> void:
 	repair_button.disabled = busy
 
 func in_range() -> bool:
-	return is_instance_valid(game.player) and not game.intro_playing and not game.changing_map and not game.resetting_run and not game.day_chapter_active and not get_tree().paused and game.player.position.z < CENTER.z and game.player.position.distance_to(CENTER) < 1.85
+	return game.health > 0 and is_instance_valid(game.player) and not game.intro_playing and not game.changing_map and not game.resetting_run and not game.day_chapter_active and not get_tree().paused and game.player.position.z < CENTER.z and game.player.position.distance_to(CENTER) < 1.85
 
 func try_repair() -> bool:
 	return in_range() and repair(1)

@@ -1823,7 +1823,7 @@ func constrain_move(old: Vector3, target: Vector3) -> Vector3:
 func throw_grenade()->void:
 	if is_instance_valid(tower_lift) and tower_lift.riding:
 		return
-	if grenades<=0 or chapter_transfer_active or intro_playing or changing_map or resetting_run or get_tree().paused or not is_instance_valid(fx):
+	if health<=0 or grenades<=0 or chapter_transfer_active or intro_playing or changing_map or resetting_run or get_tree().paused or not is_instance_valid(fx):
 		return
 	grenades-=1
 	var forward:=Basis(Vector3.UP,yaw)*Vector3.FORWARD

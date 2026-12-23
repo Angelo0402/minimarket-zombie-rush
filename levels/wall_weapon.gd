@@ -42,7 +42,7 @@ func owned()->bool:
 	return game.upgrades.has(key)
 
 func in_range()->bool:
-	return game.player.position.distance_to(position+Vector3(0,0,0.6))<2.3
+	return game.health > 0 and game.player.position.distance_to(position+Vector3(0,0,0.6))<2.3
 
 func _process(_dt:float)->void:
 	var show:bool=in_range() and not game.intro_playing
