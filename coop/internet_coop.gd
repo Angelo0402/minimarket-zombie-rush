@@ -46,15 +46,18 @@ func _ready() -> void:
 		elif a.begins_with("--out="): out_path = a.trim_prefix("--out=")
 		elif a.begins_with("--capture-dir="): capture_dir = a.trim_prefix("--capture-dir=")
 		elif a.begins_with("--room="): auto = true; _join_code(a.trim_prefix("--room="))
+		elif a == "--capture-local":
+			auto=true; matched=true; is_host=true; my_peer=1; room="PRUEBA"; status="HOST room PRUEBA"
+			_spawn_player(2,"operator_black",Vector3(0.6,0,3.2)); _spawn_wave()
 	_refresh()
 
 func _build_world() -> void:
-	cam = Camera3D.new(); cam.position = Vector3(0,7.5,10.5)
+	cam = Camera3D.new(); cam.position = Vector3(0,5.2,8.2)
 	cam.look_at_from_position(cam.position, Vector3(0,0.8,-0.5)); add_child(cam)
-	var moon := DirectionalLight3D.new(); moon.rotation_degrees = Vector3(-55,-25,0); moon.light_energy = 0.45; add_child(moon)
+	var moon := DirectionalLight3D.new(); moon.rotation_degrees = Vector3(-55,-25,0); moon.light_energy = 0.8; add_child(moon)
 	var env := WorldEnvironment.new(); var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR; e.background_color = Color(0.015,0.025,0.06)
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(0.32,0.38,0.52)
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(0.55,0.62,0.78)
 	e.fog_enabled = true; e.fog_light_color = Color(0.04,0.05,0.09); env.environment = e; add_child(env)
 	_box(Vector3(16,0.2,12),Vector3(0,-0.1,0),Color(0.13,0.14,0.17)) # wet tile floor
 	_box(Vector3(16,3.4,0.4),Vector3(0,1.7,-6),Color(0.16,0.18,0.22)) # back wall
