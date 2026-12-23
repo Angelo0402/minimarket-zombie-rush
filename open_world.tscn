@@ -1,9 +1,18 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="PackedScene" path="res://main.tscn" id="1"]
 
 [ext_resource type="Script" path="res://levels/open_world_root.gd" id="2"]
 
+[ext_resource type="AudioStream" path="res://audio/music/haunted_floor_3_loop.ogg" id="3"]
+
 [node name="Minimarket" instance=ExtResource("1")]
 script = ExtResource("2")
 endless_open_world = true
+
+[node name="GameplayMusic" type="AudioStreamPlayer" parent="."]
+process_mode = 1
+stream = ExtResource("3")
+volume_db = -20.0
+autoplay = true
+bus = &"Master"
