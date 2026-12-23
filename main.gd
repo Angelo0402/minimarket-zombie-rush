@@ -189,6 +189,8 @@ var rifle_drop: Node3D
 var rifle_pickup_notice_until:=-1.0
 var rifle_mesh: Node3D
 var pistol_mesh: Node3D
+const OperatorGrip = preload("res://characters/operator/operator_grip.gd")
+var operator_grip: OperatorGrip
 var rifle_sound: AudioStreamPlayer
 var health := 100
 var money := 0
@@ -952,6 +954,9 @@ func character(actor: Node3D, zombie: bool, kind: String="walker") -> void:
 			if actor.has_meta(&"organic_hero_candidate"):
 				actor.remove_meta(&"organic_hero_candidate")
 			_hide_procedural_meshes(actor, angelo_root)
+			if angelo_chars.is_operator(angelo_root.get_meta("character_id")):
+				operator_grip=OperatorGrip.new()
+				operator_grip.install(angelo_chars.skeleton_of(angelo_root),angelo_chars._find_anim(angelo_root),pistol_mesh,rifle_mesh,special_meshes)
 	# Keep combat/root scale unchanged: this only changes the walker silhouette.
 	if zombie and kind == "walker" and not actor.get_meta("roof_boss", false) and not actor.get_meta(&"night_elite", false):
 		rig.scale = Vector3.ONE * 0.88
@@ -1526,6 +1531,8 @@ func _process(dt: float) -> void:
 			shoot_mouse or shoot_touch >= 0 or gamepad.trigger,
 			float(player.get_meta("hero_reload_pose_left", 0.0)) > 0.0,
 			is_instance_valid(flinch_tween) and flinch_tween.is_running())
+		if is_instance_valid(operator_grip):
+			operator_grip.step(dt,float(player.get_meta("hero_reload_pose_left",0.0)))
 	move_camera(dt)
 	muzzle_sprite.tick(dt)
 	if at_tower_landing():
@@ -1667,6 +1674,8 @@ func equip(want_rifle: bool) -> void:
 	sync_weapon()
 
 func sync_weapon() -> void:
+	if is_instance_valid(operator_grip):
+		operator_grip.select(special_weapon if not special_weapon.is_empty() else "rifle" if using_rifle else "pistol")
 	pistol_mesh.visible=not using_rifle and special_weapon.is_empty()
 	rifle_mesh.visible=using_rifle
 	for key in special_meshes:
@@ -1864,6 +1873,8 @@ func advance_arsenal_burst(dt:float)->void:
 		emit_round("burst_rifle",false)
 
 func fire() -> void:
+	if is_instance_valid(operator_grip) and operator_grip.kind=="pistol" and float(player.get_meta("hero_reload_pose_left",0.0))>0.0:
+		return
 	if at_tower_landing() or (is_instance_valid(tower_lift) and tower_lift.riding):
 		return
 	if chapter_transfer_active:
@@ -1924,6 +1935,9 @@ func emit_round(mode:String,rifle_shot:bool)->void:
 	var safe_depth:=maxf(0.0,center.distance_to(block.point)-0.025)
 	light_flash.position=tip if block.kind==0 else center+(tip-center).normalized()*safe_depth
 	var visual_mount:Node3D=(special_meshes.get(mode) as Node3D) if not mode.is_empty() else rifle_mesh if rifle_shot else pistol_mesh
+	if is_instance_valid(operator_grip):
+		operator_grip.kick=0.0
+		visual_mount=null # Operator recoil drives the wrist, never a second kick on the weapon.
 	muzzle_sprite.trigger(light_flash.global_position,player,yaw,visual_mount)
 	if mode=="echo_resonator":
 		var cursor:=get_viewport().get_visible_rect().size*0.5
