@@ -478,6 +478,12 @@ func _ready() -> void:
 		if wave_mode and not night_district:
 			d1_boarded_entry = D1BoardedEntry.new()
 			d1_boarded_entry.setup(self)
+			d1_windows.append(d1_boarded_entry)
+			if is_open_world_run():
+				WindowStockroom.build(self)
+				var right_window:=D1BoardedEntry.new()
+				right_window.setup(self,7.8,true)
+				d1_windows.append(right_window)
 		if wave_mode:
 			minimarket_slice=preload("res://levels/minimarket_slice.gd").new()
 			minimarket_slice.build(self)
@@ -546,7 +552,8 @@ func _ready() -> void:
 		place_rifle()
 		wall_weapon=WallWeapon.new()
 		wall_weapon.game=self
-		wall_weapon.position=Vector3(3.9,0,9.58)
+		wall_weapon.position=Vector3(3.9,0,12.02) if is_open_world_run() else Vector3(3.9,0,9.58)
+		wall_weapon.front_only=is_open_world_run()
 		add_child(wall_weapon)
 	camera=Camera3D.new()
 	camera.fov=65
@@ -654,7 +661,8 @@ func setup_checkpoint()->void:
 	if district==1 and not is_instance_valid(wall_weapon):
 		wall_weapon=WallWeapon.new()
 		wall_weapon.game=self
-		wall_weapon.position=Vector3(3.9,0,9.58)
+		wall_weapon.position=Vector3(3.9,0,12.02) if is_open_world_run() else Vector3(3.9,0,9.58)
+		wall_weapon.front_only=is_open_world_run()
 		add_child(wall_weapon)
 
 func save_checkpoint(claimed:bool)->void:
@@ -829,11 +837,13 @@ var riverfront_aid:Node3D
 var riverfront_mission:Node3D
 
 const D1BoardedEntry := preload("res://levels/d1_boarded_entry.gd")
+const WindowStockroom := preload("res://levels/open_world_window_stockroom.gd")
 const GroundEmergence := preload("res://levels/d1_ground_emergence.gd")
 var ground_routed_wave := -1
 const D1SpawnVisibility := preload("res://levels/d1_spawn_visibility.gd")
 var d1_opaque_spawn_cover: Array[AABB] = []
 var d1_boarded_entry: Node3D
+var d1_windows:Array[Node3D]=[]
 
 func build_room() -> void:
 	var tile_a:=mat(Color("#58677a"),0.23,0.0,0.27)
@@ -860,6 +870,11 @@ func build_room() -> void:
 				box(self,Vector3((span.x+span.y)*0.5,1.9,DOOR_Z),Vector3(span.y-span.x,3.8,0.25),wall)
 			box(self,Vector3(-3.9,0.15,DOOR_Z),Vector3(1.92,0.30,0.25),wall)
 			box(self,Vector3(-3.9,3.10,DOOR_Z),Vector3(1.92,1.40,0.25),wall)
+		elif side==1 and is_open_world_run() and wave_mode and not night_district:
+			for span in [Vector2(1.43,2.94),Vector2(4.86,7.21)]:
+				box(self,Vector3((span.x+span.y)*.5,1.9,DOOR_Z),Vector3(span.y-span.x,3.8,.25),wall)
+			box(self,Vector3(3.9,.15,DOOR_Z),Vector3(1.92,.30,.25),wall)
+			box(self,Vector3(3.9,3.10,DOOR_Z),Vector3(1.92,1.40,.25),wall)
 		else:
 			box(self,Vector3(x,1.9,DOOR_Z),Vector3(5.78,3.8,0.25),wall)
 	box(self,Vector3(0,3.44,DOOR_Z),Vector3(2.85,0.72,0.28),steel)
@@ -1284,13 +1299,14 @@ func _input(e: InputEvent) -> void:
 			return
 		if (e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed and tower_lift.in_range() and tower_lift.action.get_global_rect().has_point(e.position):
 			return # Keep existing button as sole input owner.
-	if is_instance_valid(d1_boarded_entry):
-		if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_E and d1_boarded_entry.try_repair():
+	for window in d1_windows:
+		if not is_instance_valid(window):continue
+		if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_E and window.try_repair():
 			get_viewport().set_input_as_handled()
 			return
 		if e is InputEventScreenTouch or e is InputEventMouseButton:
-			if e.pressed and d1_boarded_entry.pointer_blocks(e.position):
-				return # Leave the UI click for REPAIR, not the aim/fire handlers.
+			if e.pressed and window.pointer_blocks(e.position):
+				return # Each visible REPAIR button owns its own window.
 	if chapter_transfer_active:
 		get_viewport().set_input_as_handled()
 		return
@@ -1701,7 +1717,7 @@ func build_street() -> void:
 	for side in [-1,1]:
 		var x:=float(side)
 		box(self,Vector3(x*6.75,1.46,DOOR_Z+0.18),Vector3(0.47,2.00,0.08),glass)
-		if side == 1 or not wave_mode or night_district:
+		if (side == 1 and not is_open_world_run()) or not wave_mode or night_district:
 			box(self,Vector3(x*3.9,1.48,DOOR_Z+0.16),Vector3(4.20,1.42,0.09),glass)
 		box(self,Vector3(x*5.6,1.93,12.48),Vector3(0.16,3.85,0.17),post)
 		box(self,Vector3(x*5.45,3.67,12.48),Vector3(0.58,0.23,0.42),warm)
@@ -1877,6 +1893,8 @@ func constrain_move(old: Vector3, target: Vector3) -> Vector3:
 				out=old
 	if district==6:
 		return preload("res://levels/neon_arcade.gd").constrain_move(self,old,out)
+	if is_open_world_run() and district==1 and d1_windows.size()>1:
+		out=WindowStockroom.constrain(old,out)
 	if minimarket_slice!=null:
 		return minimarket_slice.constrain(old,out)
 	return out
@@ -2273,11 +2291,23 @@ func start_wave() -> void:
 	announce("ROUND %d%s" % [wave,suffix])
 
 func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false,force_ground:=false)->void:
+	var north_site:=is_open_world_run() and where.z>=64.5
+	var window:Node3D=null
+	if not north_site and not is_roof_boss:
+		window=d1_choose_window(kind) if is_open_world_run() else (d1_boarded_entry if is_instance_valid(d1_boarded_entry) and d1_boarded_entry.can_route(kind) else null)
+	var route:=is_instance_valid(window)
+	if is_open_world_run() and d1_windows.size()>1 and not route and WindowStockroom.contains(where):
+		var safe:=d1_reinforcement_site(Vector3.INF,true,kind)
+		if not safe.site.is_finite():
+			# A source-room site is reserved for its window route only.
+			wave_queue.append(kind)
+			horde_delay=.35
+			return
+		where=safe.site
+		force_ground=bool(safe.ground)
 	var actor:=Node3D.new()
 	add_child(actor)
-	var north_site:=is_open_world_run() and where.z>=64.5
-	var route: bool = not north_site and not is_roof_boss and is_instance_valid(d1_boarded_entry) and (d1_local_window_route(kind) if is_open_world_run() else d1_boarded_entry.can_route(kind))
-	actor.position=D1BoardedEntry.START if route else where
+	actor.position=window.start_site if route else where
 	actor.scale=Vector3.ONE*(RooftopBoss.SCALE if is_roof_boss else 1.54 if kind=="brute" else 0.91 if kind=="runner" else 1.0)
 	if is_roof_boss:
 		actor.set_meta("roof_boss",true)
@@ -2306,10 +2336,10 @@ func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false,force_
 	wave_actors.append(actor)
 	horde_spawned+=1
 	if route:
-		d1_boarded_entry.assign_route(actor)
-		# The actual redirected location, not the discarded original candidate,
-		# decides whether the already-approved ground entry must precede boards.
-		if is_open_world_run() and (force_ground or not d1_site_hidden(D1BoardedEntry.START,kind)):
+		window.assign_route(actor)
+		# If the protected authored window source is visible, use the already
+		# approved emergence before board activity; never instant materialize.
+		if is_open_world_run() and (force_ground or not d1_site_hidden(window.start_site,kind)):
 			GroundEmergence.begin(actor)
 	elif force_ground and (north_site or (is_open_world_run() and kind in ["walker","runner","brute"] and d1_plaza_ground_site(where))):
 		GroundEmergence.begin(actor)
@@ -2324,7 +2354,17 @@ func spawn_unseen(where:Vector3)->bool:
 	# Director rule: never pop in view. Behind camera or far lateral.
 	if not is_instance_valid(camera): return true
 	return camera.is_position_behind(where+Vector3.UP) or where.distance_to(player.position)>14.0
+func window_spawn_clear(where:Vector3)->bool:
+	if where.distance_to(player.position)<4.0:return false
+	for actor in wave_actors:
+		if is_instance_valid(actor) and actor.position.distance_to(where)<1.75:return false
+	return d1_standing_hull_clear(where,.44,1.85)
+
+func window_stockroom_blocked(where:Vector3,radius:float=.44)->bool:
+	return is_open_world_run() and d1_windows.size()>1 and WindowStockroom.FOOTPRINT.grow(radius).has_point(Vector2(where.x,where.z))
+
 func horde_site_clear(where:Vector3)->bool:
+	if window_stockroom_blocked(where):return false
 	if where.distance_to(player.position)<4.0:
 		return false
 	if where.distance_to(constrain_move(where,where))>0.04:
@@ -2356,8 +2396,23 @@ const D1_WEST_ENTRY_SITES: Array[Vector3] = [Vector3(-19.15,0,13.5),Vector3(-19.
 func d1_ground_site(point: Vector3) -> bool:
 	return point.is_finite() and ((point.z >= 10.0 and point.z <= 19.0 and absf(point.x) <= 5.0) or (is_open_world_run() and D1_WEST_ENTRY_SITES.has(point)))
 
+func d1_window_route_for_actor(actor:Node3D)->Node3D:
+	for window in d1_windows:
+		if is_instance_valid(window) and window.actor==actor:return window
+	return null
+
+func d1_choose_window(kind:String)->Node3D:
+	if player.position.z>=30.0 or player.position.x<WestServiceLane.DIVIDER_X or at_tower_landing():return null
+	for i in d1_windows.size():
+		var window:=d1_windows[i]
+		# The second source room is a local minimarket encounter. Outside
+		# players keep the original open-world ground/window behavior.
+		if i>0 and player.position.z>=8.5:continue
+		if is_instance_valid(window) and window.start_site.distance_squared_to(player.position)<=576.0 and window.can_route(kind):return window
+	return null
+
 func d1_local_window_route(kind:String)->bool:
-	return player.position.z<30.0 and player.position.x>=WestServiceLane.DIVIDER_X and not at_tower_landing() and D1BoardedEntry.START.distance_squared_to(player.position)<=576.0 and is_instance_valid(d1_boarded_entry) and d1_boarded_entry.can_route(kind)
+	return is_instance_valid(d1_choose_window(kind))
 
 func d1_site_hidden(point:Vector3,kind:String)->bool:
 	if not is_instance_valid(camera):return false
@@ -2379,6 +2434,7 @@ func d1_reinforcement_site(preferred: Vector3, allow_visible_entry: bool, kind: 
 	var reference := camera.global_position - camera.global_basis.z * 3.0
 	var ground := Vector3.INF
 	for entry in candidates:
+		if is_open_world_run() and d1_windows.size()>1 and player.position.z<8.5 and entry.z<9.35:continue # no generic interior pop
 		if not horde_site_clear(entry) or (is_open_world_run() and entry.distance_squared_to(player.position)>576.0):
 			continue
 		var shape_scale:=1.54 if kind=="brute" else 1.0
@@ -2568,7 +2624,8 @@ func process_wave(dt: float) -> void:
 		if not tower_actor_active(actor):continue
 		if GroundEmergence.step(actor,dt):
 			continue
-		if not at_tower_landing() and is_instance_valid(d1_boarded_entry) and d1_boarded_entry.step(actor,dt):
+		var window:=d1_window_route_for_actor(actor) if not at_tower_landing() else null
+		if is_instance_valid(window) and window.step(actor,dt):
 			continue
 		var recoil:=move_toward(float(actor.get_meta("recoil")),0.0,dt*2.1)
 		actor.set_meta("recoil",recoil)

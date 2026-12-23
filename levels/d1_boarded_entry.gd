@@ -18,11 +18,27 @@ var age := 0.0
 var beat := 0.0
 var repair_button: Button
 var repair_sequence := false
+var repair_tween:Tween
+var pending_board:=-1
 
-func setup(g: Node3D) -> void:
+var center_site:=CENTER
+var start_site:=START
+var outside_site:=OUTSIDE
+var inside_site:=INSIDE
+var board_block:=BOARD_BLOCK
+var service_room:=false
+
+func setup(g: Node3D,offset_x:float=0.0,is_service_room:bool=false) -> void:
+	var offset:=Vector3.RIGHT*offset_x
+	center_site=CENTER+offset
+	start_site=START+offset
+	outside_site=OUTSIDE+offset
+	inside_site=INSIDE+offset
+	board_block=AABB(BOARD_BLOCK.position+offset,BOARD_BLOCK.size)
+	service_room=is_service_room
 	game = g
-	name = "D1BoardedEntry"
-	position = CENTER
+	name = "D1ServiceBoardedEntry" if service_room else "D1BoardedEntry"
+	position = center_site
 	g.add_child(self)
 	board_nailed.connect(_grant_cash)
 	board_torn.connect(_sync_block)
@@ -62,8 +78,50 @@ func _notification(what: int) -> void:
 func _cancel_sequence() -> void:
 	repair_sequence = false
 	release_lease(1)
-	if busy and boards < board_nodes.size():
-		board_nodes[boards].hide()
+	if repair_tween and repair_tween.is_valid():
+		repair_tween.kill()
+	repair_tween=null
+	if pending_board>=0:
+		_sync_board(pending_board)
+		if hammer_player: hammer_player.stop()
+	pending_board=-1
+	busy=false
+
+## Same four authored strikes and payout as co-op; solo can cancel its tween.
+func repair(peer:int)->bool:
+	if busy or not try_acquire(peer): return false
+	busy=true; _build()
+	var i:=boards; var board:=board_nodes[i]
+	pending_board=i
+	board.visible=true; board.position=Vector3(0,0.04,0.65); board.rotation=Vector3(-PI*0.5,0,0)
+	for n in nail_nodes[i]: n.visible=false; n.position.z=0.20
+	var tilt:=0.03 if i%2==0 else -0.03
+	var t:=create_tween().bind_node(self)
+	repair_tween=t
+	t.tween_property(board,"position",Vector3(0,_slot_y(i),0.06),0.50).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	t.parallel().tween_property(board,"rotation",Vector3(0,0,tilt),0.50).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	t.tween_property(board,"position:z",0.045,0.07)
+	t.tween_callback(func()->void:
+		if hammer_player: hammer_player.play())
+	for k in 4:
+		var nail:Node3D=nail_nodes[i][k]
+		t.tween_callback(nail.show)
+		t.tween_property(nail,"position:z",0.038,0.07).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		t.tween_callback(func()->void: nail_cue_count+=1; nail_hit.emit(k))
+		t.parallel().tween_property(board,"rotation:z",tilt+(0.01 if k%2==0 else -0.01),0.05)
+		t.tween_property(board,"rotation:z",tilt,0.06)
+		if k<3: t.tween_interval(0.05)
+	t.tween_callback(func()->void:
+		var r:=commit(peer); busy=false
+		pending_board=-1
+		repair_tween=null
+		if r.ok:
+			cash_cue_count+=1
+			if cash_player: cash_player.play()
+			board_nailed.emit(peer)
+		else:
+			_sync_board(i))
+	return true
 
 func set_crossing(value: bool) -> void:
 	if value and repair_sequence:
@@ -77,7 +135,7 @@ func commit(peer: int) -> Dictionary:
 	return super.commit(peer)
 
 func in_range() -> bool:
-	return game.health > 0 and is_instance_valid(game.player) and not game.intro_playing and not game.changing_map and not game.resetting_run and not game.day_chapter_active and not get_tree().paused and game.player.position.z < CENTER.z and game.player.position.distance_to(CENTER) < 1.85
+	return game.health > 0 and is_instance_valid(game.player) and not game.intro_playing and not game.changing_map and not game.resetting_run and not game.day_chapter_active and not get_tree().paused and game.player.position.z < center_site.z and game.player.position.distance_to(center_site) < 1.85
 
 func try_repair() -> bool:
 	if repair_sequence or crossing or not in_range() or not repair(1):
@@ -93,12 +151,12 @@ func _grant_cash(peer: int) -> void:
 	if peer == 1:
 		game.money += REPAIR_PAY
 		if is_instance_valid(game.combat_feedback_hud):
-			game.combat_feedback_hud.show_cash_popup(CENTER + Vector3.UP * 1.35, REPAIR_PAY)
+			game.combat_feedback_hud.show_cash_popup(center_site + Vector3.UP * 1.35, REPAIR_PAY)
 
 func _sync_block() -> void:
-	game.map_boxes.erase(BOARD_BLOCK)
+	game.map_boxes.erase(board_block)
 	if boards > 0:
-		game.map_boxes.append(BOARD_BLOCK)
+		game.map_boxes.append(board_block)
 
 func tear_board() -> bool:
 	if boards <= 0:
@@ -123,7 +181,7 @@ func tear_board() -> bool:
 	return true
 
 func can_route(kind: String) -> bool:
-	return kind == "walker" and not is_instance_valid(actor) and game.wave != routed_wave and game.horde_site_clear(START)
+	return kind == "walker" and not is_instance_valid(actor) and game.wave != routed_wave and (game.window_spawn_clear(start_site) if service_room else game.horde_site_clear(start_site))
 
 func assign_route(enemy: Node3D) -> void:
 	actor = enemy
@@ -143,14 +201,14 @@ func step(enemy: Node3D, dt: float) -> bool:
 	if enemy != actor:
 		return false
 	age += dt
-	if age > 10.0 and phase == 0 and not crossing:
+	if not service_room and age > 10.0 and phase == 0 and not crossing and enemy.position.distance_to(outside_site)>0.012:
 		release_route()
 		return false
 	var recoil := move_toward(float(enemy.get_meta("recoil")), 0.0, dt * 2.1)
 	enemy.set_meta("recoil", recoil)
-	if phase == 0 and enemy.position.distance_to(OUTSIDE) > 0.012:
-		var next := enemy.position.move_toward(OUTSIDE, float(enemy.get_meta("speed")) * dt)
-		var allowed: Vector3 = game.constrain_move(enemy.position, next)
+	if phase == 0 and enemy.position.distance_to(outside_site) > 0.012:
+		var next := enemy.position.move_toward(outside_site, float(enemy.get_meta("speed")) * dt)
+		var allowed: Vector3 = next if service_room else game.constrain_move(enemy.position, next)
 		if not Cover.first_solid(game, enemy.position, allowed).has_volume():
 			enemy.position = allowed
 		Motion.animate(enemy, "walker", 0.78, -1.0, recoil, dt)
@@ -171,11 +229,11 @@ func step(enemy: Node3D, dt: float) -> bool:
 		set_crossing(true)
 	beat += dt
 	var t := clampf(beat / CLIMB_TIME, 0.0, 1.0)
-	enemy.position = OUTSIDE.lerp(INSIDE, smoothstep(0.0, 1.0, t)) + Vector3.UP * (sin(t * PI) * 0.32)
+	enemy.position = outside_site.lerp(inside_site, smoothstep(0.0, 1.0, t)) + Vector3.UP * (sin(t * PI) * 0.32)
 	Motion.animate(enemy, "walker", 0.0, -1.0, recoil, dt)
 	pose_window_climb(enemy, t)
 	if t >= 1.0:
-		enemy.position = INSIDE
+		enemy.position = inside_site
 		release_route()
 	return true
 

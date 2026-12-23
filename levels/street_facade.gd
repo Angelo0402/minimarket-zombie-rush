@@ -11,6 +11,7 @@ const NORMALS:=[Vector3.BACK,Vector3.FORWARD,Vector3.RIGHT,Vector3.LEFT,Vector3.
 
 var solid:=SurfaceTool.new()
 var glass:=SurfaceTool.new()
+var stockroom_active:=false
 var host:Node3D
 var concrete:=Color("#687080")
 var charcoal:=Color("#263044")
@@ -149,14 +150,15 @@ func build(game:Node3D)->void:
 	solid.begin(Mesh.PRIMITIVE_TRIANGLES)
 	glass.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var z:float=game.DOOR_Z
+	stockroom_active=game.is_open_world_run() and game.wave_mode and not game.night_district
 	for sign in [-1.0,1.0]:
-		if sign > 0.0 or not game.wave_mode or game.night_district:
+		if (sign > 0.0 and not stockroom_active) or not game.wave_mode or game.night_district:
 			market_window(3.9*sign,z,sign)
 		else:
 			for offset in [-0.99, 0.99]:
-				block(Vector3(-3.9 + offset,1.35,z+0.16),Vector3(0.10,2.1,0.18),steel)
+				block(Vector3(3.9*sign + offset,1.35,z+0.16),Vector3(0.10,2.1,0.18),steel)
 			for y in [0.30,2.40]:
-				block(Vector3(-3.9,y,z+0.16),Vector3(2.06,0.10,0.26),steel)
+				block(Vector3(3.9*sign,y,z+0.16),Vector3(2.06,0.10,0.26),steel)
 		var middle:float=sign*4.36
 		block(Vector3(middle,0.39,z+0.129),Vector3(5.71,0.11,0.043),seam)
 		block(Vector3(middle,0.68,z+0.144),Vector3(5.71,0.078,0.076),steel)
@@ -219,11 +221,12 @@ func front_age(door:float)->void:
 			var x:=sign*(3.12+n*0.72)
 			var z:=11.76+sin(n*2.13)*0.21
 			block(Vector3(x,0.018,z),Vector3(0.08+n*0.008,0.004,0.055),warm_paper if n%3==0 else steel,Vector3.ZERO,n*1.4)
-		var wx:=sign*4.26
-		block(Vector3(wx,2.76,door+0.177),Vector3(2.47,0.27,0.062),charcoal)
-		block(Vector3(wx,2.76,door+0.215),Vector3(2.35,0.205,0.013),faded_teal if sign<0 else warm_paper)
+		var wx:=3.90 if stockroom_active and sign>0.0 else sign*4.26
+		var sign_z:=11.95 if stockroom_active and sign>0.0 else door
+		block(Vector3(wx,2.76,sign_z+0.177),Vector3(2.47,0.27,0.062),charcoal)
+		block(Vector3(wx,2.76,sign_z+0.215),Vector3(2.35,0.205,0.013),faded_teal if sign<0 else warm_paper)
 		var label:=Label3D.new()
-		label.position=Vector3(wx,2.76,door+0.228)
+		label.position=Vector3(wx,2.76,sign_z+0.228)
 		label.text="COLD DRINKS" if sign<0 else "LOCAL GOODS"
 		label.font_size=38
 		label.pixel_size=0.0043

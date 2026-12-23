@@ -88,8 +88,8 @@ static func tick(g:Node3D)->void:
 		if is_instance_valid(actor) and actor_floor(actor)==2 and actor.position.distance_to(HATCH)<.7 and actor.has_meta(Ground.ACTIVE):return
 	hatch.fold_lid()
 static func _finish_entry(g:Node3D,actor:Node3D)->void:
-	if is_instance_valid(g.d1_boarded_entry) and g.d1_boarded_entry.actor==actor:
-		g.d1_boarded_entry.release_route()
+	var route=g.d1_window_route_for_actor(actor)
+	if is_instance_valid(route):route.release_route()
 	if actor.has_meta(&"walker_window_presenting"):
 		WalkerWindow.release(actor)
 		actor.remove_meta(&"walker_window_presenting")

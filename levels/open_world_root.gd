@@ -197,7 +197,8 @@ func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false,force_
 				WalkerGround.apply(actor,0.)
 			else:WalkerMotion.tick(actor,0.)
 		return
-	if kind=="walker" and is_instance_valid(d1_boarded_entry) and d1_boarded_entry.actor==actor:
+	var window_route=d1_window_route_for_actor(actor)
+	if kind=="walker" and is_instance_valid(window_route):
 		var initial_visibility:=actor.visible
 		actor.hide()
 		if WalkerSkin.equip(actor,allow_muse):
@@ -205,7 +206,7 @@ func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false,force_
 			if actor.has_meta(GroundEmergence.ACTIVE):
 				actor.set_meta(&"walker_ground_presenting",true)
 				WalkerGround.apply(actor,0.)
-			else:WalkerWindow.apply(actor,d1_boarded_entry,0.0)
+			else:WalkerWindow.apply(actor,window_route,0.0)
 		actor.visible=initial_visibility
 		return
 	if actor.has_meta(GroundEmergence.ACTIVE):
@@ -332,8 +333,9 @@ func process_wave(dt:float)->void:
 					WalkerGround.apply(actor,1.0)
 					actor.remove_meta(&"walker_ground_presenting")
 			elif actor.has_meta(&"walker_window_presenting"):
-				if is_instance_valid(d1_boarded_entry) and d1_boarded_entry.actor==actor:
-					WalkerWindow.apply(actor,d1_boarded_entry,dt)
+				var route=d1_window_route_for_actor(actor)
+				if is_instance_valid(route):
+					WalkerWindow.apply(actor,route,dt)
 				else:
 					WalkerWindow.release(actor)
 					actor.remove_meta(&"walker_window_presenting")
@@ -358,6 +360,11 @@ func zombie_voice(actor:Node3D,event:String,delay:=0.0)->void:
 	super.zombie_voice(actor,event,delay)
 
 func collapse_limbs(fallen:Node3D,fall:Tween)->void:
+	var route=d1_window_route_for_actor(fallen)
+	if is_instance_valid(route):route.release_route()
+	if fallen.has_meta(&"walker_window_presenting"):
+		WalkerWindow.release(fallen)
+		fallen.remove_meta(&"walker_window_presenting")
 	if fallen.get_meta(&"street_boss",false): BossFire.clear(fallen)
 	if not fallen.has_meta("firehound"):
 		if fallen.has_meta(&"weighted_crawler"): CrawlerPose.death(fallen,fall)
@@ -413,7 +420,7 @@ func hit_grenade_enemy(actor:Node3D,where:Vector3,damage:int,travel:=Vector3.ZER
 	var live:=damage>0 and is_instance_valid(actor) and wave_actors.has(actor) and not actor.has_meta(GroundEmergence.ACTIVE)
 	var lethal:bool=live and int(actor.get_meta("hp"))<=damage
 	# Reserve at most one eligible conversion per actual blast; do not count a kill.
-	if lethal and is_open_world_run() and wave>5 and int(fx.blasts)!=last_crawler_blast and actor.get_meta("kind","") in ["walker","runner"] and not actor.has_meta(&"firehound") and not actor.has_meta(&"crawler") and (not is_instance_valid(d1_boarded_entry) or d1_boarded_entry.actor!=actor):
+	if lethal and is_open_world_run() and wave>5 and int(fx.blasts)!=last_crawler_blast and actor.get_meta("kind","") in ["walker","runner"] and not actor.has_meta(&"firehound") and not actor.has_meta(&"crawler") and not is_instance_valid(d1_window_route_for_actor(actor)):
 		last_crawler_blast=int(fx.blasts)
 		actor.set_meta(&"crawler",true)
 		actor.set_meta("hp",2)

@@ -4,8 +4,9 @@ const Motion := preload("res://levels/open_world_walker_motion.gd")
 
 static func apply(actor: Node3D, route, dt: float) -> void:
 	if not actor.has_meta(&"walker_player") or actor.get_meta(&"walker_dead",false): return
+	if not is_instance_valid(route) or route.actor!=actor:return
 	if route.phase == 0:
-		if actor.position.distance_to(route.OUTSIDE) > .012:
+		if actor.position.distance_to(route.outside_site) > .012:
 			Motion.tick(actor,dt)
 		elif not route.busy:
 			Motion.pose(actor,&"Punch",clampf(route.beat / route.BOARD_HIT,0.,1.))

@@ -32,6 +32,7 @@ static func select(g: Node3D) -> Vector3:
 	var cover: Array[AABB] = g.get("d1_opaque_spawn_cover")
 	var safe: Array[Vector3] = []
 	for site in sites:
+		if g.has_method("window_stockroom_blocked") and g.window_stockroom_blocked(site,1.10):continue
 		if local_yard and not Yard.yard_clear(g,site,1.10,1.35): continue
 		var dist := site.distance_squared_to(p)
 		if dist < 49.0 or dist > 576.0 or not g.call("horde_site_clear", site):
