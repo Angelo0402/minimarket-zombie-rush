@@ -31,7 +31,11 @@ func run_case(yard:bool)->bool:
 	var intact:bool=g.wave==11 and current_scene==g and g.player==player and g.player.position==at and g.district==1 and not g.changing_map
 	var reserved:Array=g.wave_queue.duplicate()
 	g.start_wave()
-	var repeat_ok:bool=g.wave_queue==reserved and g.wave==11
+	var repeat_ok:bool=g.wave_queue==reserved and g.wave==11 and reserved.count("street_custodian")==1
+	# This inherited Foreman-only regression isolates its own encounter after
+	# checking the second boss reservation. The full dual-boss test validates
+	# the unmodified production queue and both deaths.
+	g.wave_queue.erase("street_custodian")
 	var ids:Dictionary={}
 	var durable:=false
 	var one_kill:=false

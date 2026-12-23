@@ -45,7 +45,7 @@ func run()->void:
 	if not await ride(lift) or lift.upstairs:return fail("exit dog round")
 	if not g.wave_actors.has(dog) or dog.get_instance_id()!=id or dog.get_meta(&"tower_arcade_actor",false):return fail("dog lost on return")
 	# Boss must not be spawned in a 3.2m ceiling room. The return stays
-	# available and the same single queued boss resumes in the street.
+	# available and the both queued bosses resume in the street.
 	clear_test_wave(g)
 	g.wave=11
 	g.street_boss_scheduled_round=-1
@@ -53,7 +53,7 @@ func run()->void:
 	g.player.position=Vector3(14.5,0,84)
 	if not await ride(lift) or not lift.upstairs:return fail("ascend boss")
 	for i in 120:await process_frame
-	if g.wave_queue.count("street_boss")!=1:return fail("boss reservation lost upstairs")
+	if g.wave_queue.count("street_boss")!=1 or g.wave_queue.count("street_custodian")!=1:return fail("both boss reservations lost upstairs")
 	for a in g.wave_actors:
 		if a.get_meta("street_boss",false):return fail("boss clipped upstairs")
 	g.player.position=Vector3(55.55,0,84)

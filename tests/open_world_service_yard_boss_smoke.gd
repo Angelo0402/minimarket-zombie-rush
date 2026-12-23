@@ -76,7 +76,7 @@ func run()->void:
 	for i in 12000:
 		for a in g.wave_actors.duplicate():
 			if a==boss: continue
-			duplicate=duplicate or a.has_meta("street_boss")
+			duplicate=duplicate or (a.has_meta("street_boss") and not a.get_meta("custodian_boss",false))
 			g.hit_wave_enemy(a,a.position+Vector3.UP,99)
 		if g.wave_queue.is_empty() and g.wave_actors.size()==1: break
 		g.health=100

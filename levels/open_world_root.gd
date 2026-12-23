@@ -134,6 +134,9 @@ const BossFire:=preload("res://levels/open_world_boss_fire.gd")
 const BossMotion:=preload("res://levels/open_world_boss_motion.gd")
 const BossSpawn:=preload("res://levels/open_world_boss_spawn.gd")
 const BossArt:=preload("res://levels/reference_rooftop_brute_art.gd")
+const CustodianSkin:=preload("res://levels/open_world_custodian_skin.gd")
+const CustodianMotion:=preload("res://levels/open_world_custodian_motion.gd")
+const CustodianDeath:=preload("res://levels/open_world_custodian_death.gd")
 const STREET_BOSS_HP:=28
 const STREET_BOSS_SCALE:=1.75
 var street_boss_scheduled_round:=-1
@@ -158,8 +161,9 @@ func start_wave()->void:
 			wave_queue.push_front("firehound")
 		if is_open_world_run() and wave==11 and street_boss_scheduled_round!=wave:
 			street_boss_scheduled_round=wave
+			wave_queue.push_front("street_custodian")
 			wave_queue.push_front("street_boss")
-			announce("ROUND 11  •  BOSS INCOMING")
+			announce("ROUND 11  •  TWO BOSSES INCOMING")
 		return
 	grenades=2
 	wave_queue.clear()
@@ -209,10 +213,10 @@ func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false,force_
 		WalkerMotion.tick(actor,0.0)
 
 func update_horde(dt:float)->void:
-	if is_open_world_run() and wave==11 and not wave_queue.is_empty() and wave_queue[0]=="street_boss":
-		# Foreman is too tall for the landing; never wedge him in the ceiling.
+	if is_open_world_run() and wave==11 and not wave_queue.is_empty() and wave_queue[0] in ["street_boss","street_custodian"]:
+		# Both street bosses are too tall for the landing; reserve each safely.
 		if at_tower_landing():
-			if banner_left<=0.0:announce("BOSS IN STREET  •  RETURN VIA LIFT",2.0)
+			if banner_left<=0.0:announce("BOSSES IN STREET  •  RETURN VIA LIFT",2.0)
 			return
 		horde_delay=maxf(0.,horde_delay-dt)
 		if horde_delay>0. or wave_actors.size()>=HORDE_CAP: return
@@ -220,18 +224,31 @@ func update_horde(dt:float)->void:
 		if not boss_site.is_finite():
 			horde_delay=.35
 			return
+		var is_custodian:bool=wave_queue[0]=="street_custodian"
 		super.spawn_wave_actor("brute",boss_site,horde_spawned%3,false,false)
 		var boss:Node3D=wave_actors.back()
-		boss.name="StreetBoss"
+		boss.name="StreetCustodian" if is_custodian else "StreetBoss"
 		boss.set_meta("street_boss",true)
+		if is_custodian:boss.set_meta("custodian_boss",true)
 		boss.set_meta("street_boss_spawn",boss_site)
 		boss.set_meta("hp",STREET_BOSS_HP)
 		boss.scale=Vector3.ONE*STREET_BOSS_SCALE
-		BossArt.equip(self,boss)
-		if BossSkin.equip(boss): BossMotion.tick(boss,0.)
+		if is_custodian:
+			# Exact reviewed asset only. No replacement of the Foreman or ordinary enemies.
+			if CustodianSkin.equip(boss):
+				GroundEmergence.begin(boss)
+				CustodianMotion.tick(boss,0.)
+			else:
+				# Corrupt/missing resource must not stall the wave. The native brute
+				# remains a defeatable independent boss, while QA fails the art gate.
+				boss.set_meta("custodian_skin_failed",true)
+				push_error("Custodian approved GLB mount failed")
+		else:
+			BossArt.equip(self,boss)
+			if BossSkin.equip(boss): BossMotion.tick(boss,0.)
 		wave_queue.pop_front()
 		horde_delay=HORDE_PACKET_DELAY
-		announce("BOSS  •  THE FOREMAN",2.0)
+		announce("BOSS  •  THE CUSTODIAN" if is_custodian else "BOSS  •  THE FOREMAN",2.0)
 		return
 	if not is_hound_round() and not (is_mixed_hound_round() and not wave_queue.is_empty() and wave_queue[0]=="firehound"):
 		super.update_horde(dt)
@@ -307,11 +324,18 @@ func process_wave(dt:float)->void:
 			else:
 				WalkerMotion.tick(actor,dt)
 		elif is_instance_valid(actor) and actor.get_meta(&"street_boss",false):
+			if actor.get_meta(&"custodian_boss",false) and actor.has_meta(&"boss_player"):
+				if actor.has_meta(GroundEmergence.ACTIVE):
+					CustodianMotion.tick(actor,dt)
+					continue
+				CustodianMotion.prepare_fire_pose(actor,dt)
 			BossFire.tick(self,actor,dt)
 			if health<=0:
 				if not resetting_run: restart_run()
 				return
-			if actor.has_meta(&"boss_player"): BossMotion.tick(actor,dt)
+			if actor.has_meta(&"boss_player"):
+				if actor.get_meta(&"custodian_boss",false): CustodianMotion.tick(actor,dt)
+				else: BossMotion.tick(actor,dt)
 
 func zombie_voice(actor:Node3D,event:String,delay:=0.0)->void:
 	if not is_instance_valid(actor) or actor.has_meta("firehound"): return
@@ -323,7 +347,9 @@ func collapse_limbs(fallen:Node3D,fall:Tween)->void:
 		if fallen.has_meta(&"weighted_crawler"): CrawlerPose.death(fallen,fall)
 		elif fallen.has_meta(&"walker_player"): WalkerMotion.death(fallen,fall)
 		super.collapse_limbs(fallen,fall)
-		if fallen.has_meta(&"boss_player"): BossMotion.death(fallen,fall)
+		if fallen.has_meta(&"boss_player"):
+			if fallen.get_meta(&"custodian_boss",false): CustodianDeath.play(fallen,fall)
+			else: BossMotion.death(fallen,fall)
 
 func blood_hit(actor:Node3D,where:Vector3,lethal:bool)->void:
 	super.blood_hit(actor,where,lethal)

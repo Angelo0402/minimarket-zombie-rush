@@ -23,7 +23,11 @@ func run()->void:
 	var intact:bool=g.wave==11 and current_scene==g and g.player==player and g.player.position==at and g.district==1 and not g.changing_map
 	var reserved:Array=g.wave_queue.duplicate()
 	g.start_wave()
-	var repeat_ok:bool=g.wave_queue==reserved and g.wave==11
+	var repeat_ok:bool=g.wave_queue==reserved and g.wave==11 and reserved.count("street_custodian")==1
+	# This inherited Foreman-only regression isolates its own encounter after
+	# checking the second boss reservation. The full dual-boss test validates
+	# the unmodified production queue and both deaths.
+	g.wave_queue.erase("street_custodian")
 	var ids:Dictionary={}
 	var durable:=false
 	var one_kill:=false
@@ -34,6 +38,10 @@ func run()->void:
 		for a in g.wave_actors.duplicate():
 			if a.has_meta("street_boss"):
 				if not ids.has(a.get_instance_id()):
+					# Isolate melee timing from naturally active fireball, as in
+					# the existing skin and service-yard regressions.
+					g.BossFire.clear(a)
+					a.set_meta(&"boss_fire_cooldown",9999.)
 					ids[a.get_instance_id()]=true
 					var ok:bool=a.get_meta("hp")==28 and a.scale.y>=1.7
 					art_ok=a.get_node_or_null("CharacterSkeleton/Visual_Head")!=null and not a.has_meta("roof_boss")
