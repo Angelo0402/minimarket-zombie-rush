@@ -475,9 +475,9 @@ func _ready() -> void:
 	pistol_glow=arcade_glow(Color("#ffe78a"))
 	rifle_glow=arcade_glow(Color("#ff9e4f"))
 	impact_glow=arcade_glow(Color("#fbee91"))
-	blood_red=arcade_glow(Color("#fa344c"))
-	blood_dark=arcade_glow(Color("#b82640"))
-	blood_floor=mat(Color("#38171e") if night_district else Color("#8c1931"),0.58,0.035 if night_district else 0.10)
+	blood_red=mat(Color("#863d45"),.63) if is_open_world_run() else arcade_glow(Color("#fa344c"))
+	blood_dark=mat(Color("#562c36"),.72) if is_open_world_run() else arcade_glow(Color("#b82640"))
+	blood_floor=mat(Color("#46292f"),.66) if is_open_world_run() else mat(Color("#38171e") if night_district else Color("#8c1931"),0.58,0.035 if night_district else 0.10)
 	if district==1:
 		build_room()
 		build_street()
@@ -3049,7 +3049,9 @@ func build_service_lot() -> void:
 	add_child(sign)
 
 
-# Short voxel splash for enemy impacts; scenery still gives dust sparks.
+# Short splash for enemy impacts; scenery still gives dust sparks.
+const OrganicBloodFX:=preload("res://levels/organic_blood_fx.gd")
+
 func blood_hit(actor: Node3D, where: Vector3, lethal: bool) -> void:
 	blood_hits+=1
 	var burst:=Node3D.new()
@@ -3063,19 +3065,25 @@ func blood_hit(actor: Node3D, where: Vector3, lethal: bool) -> void:
 	for i in range(15 if lethal else 9):
 		var phi:=2.399*float(i)
 		var size:=0.12+float(i%3)*0.025
-		var chunk:=box(burst,side*sin(phi)*0.10,Vector3.ONE*size,blood_red if i%3!=0 else blood_dark)
+		var tint:=blood_red if i%3!=0 else blood_dark
+		var start:=side*sin(phi)*0.10
+		var chunk:=OrganicBloodFX.droplet(burst,start,Vector3(.68,1.05,.78)*size,tint,i) if is_open_world_run() else box(burst,start,Vector3.ONE*size,tint)
 		var spread: float=1.28 if lethal else 0.84
 		var goal:=(side*cos(phi)*0.62+facing*(0.28+float(i%4)*0.07)+Vector3.UP*(0.12+float(i%5)*0.105))*spread
 		tween.tween_property(chunk,"position",goal,0.23).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		tween.tween_property(chunk,"scale",Vector3.ONE*0.04,0.22).set_delay(0.14)
+		tween.tween_property(chunk,"scale",chunk.scale*0.04 if is_open_world_run() else Vector3.ONE*0.04,0.22).set_delay(0.14)
 	tween.chain().tween_callback(burst.queue_free)
-	# A blocky mark follows the character when it recoils and falls.
+	# One mark follows the character when it recoils and falls.
 	if not actor.has_node("HitStain"):
 		var stain:=Node3D.new()
 		stain.name="HitStain"
 		actor.add_child(stain)
-		box(stain,Vector3(0.10,0.96,0.178),Vector3(0.22,0.18,0.019),blood_dark)
-		box(stain,Vector3(0.01,0.86,0.183),Vector3(0.11,0.08,0.020),blood_red)
+		if is_open_world_run():
+			OrganicBloodFX.splat(stain,Vector3(.10,.96,.188),Vector2(.27,.23),blood_dark,1,true)
+			OrganicBloodFX.splat(stain,Vector3(.01,.86,.193),Vector2(.13,.11),blood_red,3,true)
+		else:
+			box(stain,Vector3(0.10,0.96,0.178),Vector3(0.22,0.18,0.019),blood_dark)
+			box(stain,Vector3(0.01,0.86,0.183),Vector3(0.11,0.08,0.020),blood_red)
 
 func blood_pool(loc: Vector3) -> void:
 	if is_instance_valid(arcade_feedback):
@@ -3089,7 +3097,12 @@ func blood_pool(loc: Vector3) -> void:
 	for i in range(5):
 		var angle:=2.399*float(i)
 		var offset:=Vector3(cos(angle)*0.34,0.0003*float(i),sin(angle)*0.28)
-		box(stain,offset,Vector3(0.59-float(i)*0.063,0.014,0.43-float(i)*0.038),blood_floor)
+		if is_open_world_run():
+			var footprint:=Vector2(.67-float(i)*.066,.51-float(i)*.042)
+			var mark:=OrganicBloodFX.splat(stain,offset,footprint,blood_floor,i+blood_hits)
+			mark.rotation.y=angle+.52*float(blood_hits%7)
+		else:
+			box(stain,offset,Vector3(0.59-float(i)*0.063,0.014,0.43-float(i)*0.038),blood_floor)
 	blood_marks.append(stain)
 	if blood_marks.size()>20:
 		blood_marks.pop_front().queue_free()
