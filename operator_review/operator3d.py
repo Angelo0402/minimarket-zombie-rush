@@ -140,16 +140,19 @@ def build(look,prop=None):
   loft(a,dark,x,0,[(1088,74,74),(1103,75,77)])
   box(a,web,(x+84*s,0,1193),(9,77,52))
   box(b,web,(x,-43,968),(96,57,109),I,.32)
-  box(w,glove,(x+s*16,27,742),(63,91,96),I,.33)
+  # Palm wraps behind the grip. Keep the centre hollow for the weapon.
+  box(w,glove,(x+s*9,9,742),(69,53,91),I,.33)
+  box(w,glove,(x+s*33,52,742),(31,55,86),Y(.09*s)@Z(.08*s),.27)
   box(w,dark,(x+s*43,39,742),(20,57,73))
   for i,name in enumerate(['index','middle','ring','little']):
    z=773-i*21;B=name+k
    tube(B,dark,(x+s*32,57,z),(x+s*32,70,z),10,6)
-   tube(B,glove,(x+s*28,49,z),(x+s*24,88-i*2,z),11)
+   reach=[108,105,100,95][i]
+   tube(B,glove,(x+s*32,49,z),(x+s*26,reach,z),10)
    B=name+'_tip'+k
-   tube(B,glove,(x+s*24,84-i*2,z),(x-s*15,88-i*2,z-3),10)
-   tube(B,glove,(x-s*13,88-i*2,z-3),(x-s*23,70-i*2,z-4),9)
-  tube('thumb'+k,glove,(x,20,763),(x-30*s,42,774),15)
-  tube('thumb'+k,glove,(x-30*s,40,774),(x-31*s,74,775),13)
+   tube(B,glove,(x+s*27,reach-2,z),(x-s*20,reach,z-3),10)
+   tube(B,glove,(x-s*18,reach,z-3),(x-s*26,reach-23,z-4),9)
+  tube('thumb'+k,glove,(x,14,763),(x-32*s,37,774),14)
+  tube('thumb'+k,glove,(x-32*s,35,774),(x-32*s,78,775),12)
  return verts,faces,weights,colors
 

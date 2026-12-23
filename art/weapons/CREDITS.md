@@ -8,3 +8,4 @@ License: https://creativecommons.org/licenses/by/4.0/
 Modifications: selection of 6 models, split to individual GLB files, fictional
 renaming (night_pistol, patrol_rifle, compact_smg, pulse_rifle, heavy_carbine,
 longshot_rifle), pivot moved to grip/bore line, textures reduced to 512 px.
+Operator preview sidearm.glb uses the same night_pistol model, split into a slide and receiver for animation.
