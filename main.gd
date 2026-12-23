@@ -2161,11 +2161,12 @@ func start_wave() -> void:
 	horde_delay=HORDE_PACKET_DELAY+0.6
 	var sites:Array[Vector3]=[Vector3(-3.8,0,11.1),Vector3(3.7,0,12.4),Vector3(0.1,0,12.7)]
 	var alternate:Array[Vector3]=[Vector3(-4.5,0,17.4),Vector3(4.6,0,17.4),Vector3(0,0,18.3)]
-	# The same safe-entry selection owns openers and reinforcements in North Street.
-	if is_open_world_run() and player.position.z>=64.5:
+	# Away from the market, queue the openers through the local director too.
+	if is_open_world_run() and player.position.z>=30.0:
 		for i in range(lineup.size()-1,-1,-1):
 			wave_queue.push_front(lineup[i])
 		horde_delay=0.35
+		horde_seen_waits=0
 		lineup=[]
 	for i in range(lineup.size()):
 		var where:=sites[i]
@@ -2188,7 +2189,7 @@ func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false,force_
 	var actor:=Node3D.new()
 	add_child(actor)
 	var north_site:=is_open_world_run() and where.z>=64.5
-	var route: bool = not north_site and not is_roof_boss and is_instance_valid(d1_boarded_entry) and d1_boarded_entry.can_route(kind)
+	var route: bool = not north_site and not (is_open_world_run() and player.position.z>=30.0) and not is_roof_boss and is_instance_valid(d1_boarded_entry) and d1_boarded_entry.can_route(kind)
 	actor.position=D1BoardedEntry.START if route else where
 	actor.scale=Vector3.ONE*(RooftopBoss.SCALE if is_roof_boss else 1.54 if kind=="brute" else 0.91 if kind=="runner" else 1.0)
 	if is_roof_boss:
@@ -2217,7 +2218,7 @@ func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false,force_
 	horde_spawned+=1
 	if route:
 		d1_boarded_entry.assign_route(actor)
-	elif north_site and force_ground:
+	elif force_ground and (north_site or (is_open_world_run() and kind in ["walker","runner","brute"] and d1_plaza_ground_site(where))):
 		GroundEmergence.begin(actor)
 	elif is_open_world_run() and force_ground and kind in ["runner","brute"] and d1_ground_site(where):
 		# Reuse the same protected, timed entry already used on North Street.
@@ -2280,6 +2281,51 @@ func d1_reinforcement_site(preferred: Vector3, allow_visible_entry: bool, kind: 
 			ground = entry
 	return {"site":ground, "ground":ground.is_finite()}
 
+# Authored walkable plazas/service roads. Never use random positions inside props.
+func d1_plaza_ground_site(point: Vector3) -> bool:
+	for waypoint in MarketBlock.WAYPOINTS:
+		if waypoint.y >= 35.45 and point.is_equal_approx(MarketBlock.point(waypoint)):
+			return true
+	return false
+
+func d1_plaza_reinforcement_site(kind: String, allow_visible_entry: bool) -> Dictionary:
+	var ground := Vector3.INF
+	if not is_instance_valid(camera):
+		return {"site":ground, "ground":false}
+	var shape_scale := 1.54 if kind=="brute" else 1.0
+	var radius := D1SpawnVisibility.HALF_WIDTH*shape_scale
+	var height := D1SpawnVisibility.HEIGHT*shape_scale
+	var planes := camera.get_frustum()
+	var reference := camera.global_position-camera.global_basis.z*3.0
+	var opaque := d1_opaque_spawn_cover
+	# The selector is bounded by the existing plaza waypoint graph.
+	for j in range(MarketBlock.WAYPOINTS.size()):
+		var point := MarketBlock.point(MarketBlock.WAYPOINTS[(horde_spawned*2+j)%MarketBlock.WAYPOINTS.size()])
+		if point.z<35.45 or point.distance_squared_to(player.position)>576.0 or not horde_site_clear(point):
+			continue
+		if MarketBlock.crosses(point,point,radius):
+			continue
+		var hull := AABB(point+Vector3(-radius,.08,-radius),Vector3(radius*2.,height-.08,radius*2.))
+		var blocked := false
+		for body in map_boxes:
+			if hull.intersects(body):
+				blocked=true
+				break
+		if blocked:
+			continue
+		for car in cars:
+			var volume: AABB=car.volume
+			if hull.intersects(volume):
+				blocked=true
+				break
+		if blocked:
+			continue
+		if D1SpawnVisibility.hidden(camera,planes,reference,point,opaque,radius,height):
+			return {"site":point,"ground":false}
+		if allow_visible_entry and not ground.is_finite():
+			ground=point
+	return {"site":ground,"ground":ground.is_finite()}
+
 func update_horde(dt:float)->void:
 	if is_instance_valid(night_combat):
 		night_combat.reinforce(self,dt)
@@ -2309,6 +2355,19 @@ func update_horde(dt:float)->void:
 			return
 		horde_seen_waits=0
 		spawn_wave_actor(kind,site,horde_spawned%3,false,entry.ground)
+		wave_queue.pop_front()
+		horde_delay=HORDE_PACKET_DELAY
+		return
+	# Southern plaza players get nearby entries, not actors at the minimarket.
+	if is_open_world_run() and player.position.z>=30.0:
+		var local_entry:=d1_plaza_reinforcement_site(kind,horde_seen_waits>=2)
+		var local_site:Vector3=local_entry.site
+		if not local_site.is_finite():
+			horde_seen_waits=mini(2,horde_seen_waits+1)
+			horde_delay=.35
+			return
+		horde_seen_waits=0
+		spawn_wave_actor(kind,local_site,horde_spawned%3,false,local_entry.ground)
 		wave_queue.pop_front()
 		horde_delay=HORDE_PACKET_DELAY
 		return
