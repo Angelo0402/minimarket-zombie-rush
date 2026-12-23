@@ -2219,6 +2219,9 @@ func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false,force_
 		d1_boarded_entry.assign_route(actor)
 	elif north_site and force_ground:
 		GroundEmergence.begin(actor)
+	elif is_open_world_run() and force_ground and kind in ["runner","brute"] and d1_ground_site(where):
+		# Reuse the same protected, timed entry already used on North Street.
+		GroundEmergence.begin(actor)
 	elif district == 1 and wave_mode and not night_district and not is_roof_boss and kind == "walker" and ((ground_routed_wave != wave and where.z >= 11.85 and where.z <= 19.0) or (force_ground and d1_ground_site(where))):
 		ground_routed_wave = wave
 		GroundEmergence.begin(actor)
@@ -2256,7 +2259,7 @@ func horde_spawn_site()->Vector3:
 func d1_ground_site(point: Vector3) -> bool:
 	return point.is_finite() and point.z >= 10.0 and point.z <= 19.0 and absf(point.x) <= 5.0
 
-func d1_reinforcement_site(preferred: Vector3, allow_visible_entry: bool) -> Dictionary:
+func d1_reinforcement_site(preferred: Vector3, allow_visible_entry: bool, kind: String="walker") -> Dictionary:
 	var candidates: Array[Vector3] = []
 	if preferred.is_finite():
 		candidates.append(preferred)
@@ -2270,7 +2273,8 @@ func d1_reinforcement_site(preferred: Vector3, allow_visible_entry: bool) -> Dic
 	for entry in candidates:
 		if not horde_site_clear(entry):
 			continue
-		if D1SpawnVisibility.hidden(camera, planes, reference, entry, d1_opaque_spawn_cover):
+		var shape_scale:=1.54 if kind=="brute" else 1.0
+		if D1SpawnVisibility.hidden(camera, planes, reference, entry, d1_opaque_spawn_cover, D1SpawnVisibility.HALF_WIDTH*shape_scale, D1SpawnVisibility.HEIGHT*shape_scale):
 			return {"site":entry, "ground":false}
 		if allow_visible_entry and not ground.is_finite() and d1_ground_site(entry):
 			ground = entry
@@ -2314,8 +2318,8 @@ func update_horde(dt:float)->void:
 	var interior: Vector3=minimarket_slice.preferred_site(self) if minimarket_slice!=null else Vector3.INF
 	var where:=interior if interior.is_finite() else preferred if directed else horde_spawn_site()
 	var ground_entry := false
-	if district == 1 and wave_mode and not night_district and kind == "walker" and is_instance_valid(camera):
-		var selected := d1_reinforcement_site(where, horde_seen_waits >= 2)
+	if district == 1 and wave_mode and not night_district and (kind == "walker" or (is_open_world_run() and kind in ["runner","brute"])) and is_instance_valid(camera):
+		var selected := d1_reinforcement_site(where, horde_seen_waits >= 2, kind)
 		where = selected.site
 		ground_entry = selected.ground
 		if not where.is_finite():
@@ -2337,7 +2341,7 @@ func update_horde(dt:float)->void:
 	horde_seen_waits=0
 	wave_queue.pop_front()
 	spawn_wave_actor(kind,where,horde_spawned%3,false,ground_entry)
-	if directed and not interior.is_finite() and banner_left<=0.0:
+	if directed and not interior.is_finite() and banner_left<=0.0 and (not is_open_world_run() or where.is_equal_approx(preferred)):
 		announce(formation.cue_for(kind),1.15)
 	horde_delay=HORDE_PACKET_DELAY
 
