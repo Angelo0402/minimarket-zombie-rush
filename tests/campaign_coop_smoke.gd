@@ -19,6 +19,17 @@ func run() -> void:
 	if not host.is_open_world_run(): fails.append("campaign scene")
 	if host.money != 500: fails.append("host start money %d" % host.money)
 	if host.wave_actors.is_empty(): fails.append("host zombies spawned")
+	# Avatar identity gate (Angelo: no blocky, Operator 1.63 lobby=game)
+	var host_look := String(host.player.get_meta("angelo_character_id", ""))
+	if not host_look.begins_with("operator_"): fails.append("host avatar not Operator: " + host_look)
+	var procedural := 0
+	for n in host.player.find_children("*", "MeshInstance3D", true, false):
+		var held := false; var up: Node = n
+		while up != null and up != host.player:
+			if up.has_meta("held_item"): held = true; break
+			up = up.get_parent()
+		if n.mesh is BoxMesh and not held and not host.player.get_meta("angelo_character").is_ancestor_of(n): procedural += 1
+	if procedural > 0: fails.append("host procedural blocky meshes %d" % procedural)
 	var zid_ok := true
 	for a in host.wave_actors:
 		if int(a.get_meta("net_id", 0)) <= 0: zid_ok = false
@@ -35,6 +46,16 @@ func run() -> void:
 	ctrl.peers[1].pos = host.player.position
 	ctrl.peers[2].pos = host.player.position + Vector3(1.2, 0, 0)
 	ctrl.wallets[1] = 500; ctrl.wallets[2] = 500
+	ctrl._update_avatar(2, 0.016)
+	var remote_node = ctrl.peers[2].node
+	if not is_instance_valid(remote_node) or String(remote_node.get_meta("character_id", "")) != "operator_black":
+		fails.append("remote avatar identity")
+	ctrl.peers[2].look = "operator_street"
+	ctrl._update_avatar(2, 0.016)
+	await process_frame
+	remote_node = ctrl.peers[2].node
+	if not is_instance_valid(remote_node) or String(remote_node.get_meta("character_id", "")) != "operator_street":
+		fails.append("remote look respawn")
 	# Remote hurt -> down -> revive held by host
 	ctrl._on_remote_hurt(2, 999, host.player.position)
 	if not bool(ctrl.peers[2].down): fails.append("guest down")

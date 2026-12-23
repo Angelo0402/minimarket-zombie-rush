@@ -68,9 +68,18 @@ static func spawn(id: String) -> Node3D:
 	if not ALL_IDS.has(id):
 		id = DEFAULT_ID
 	var packed := load(path_for(id)) as PackedScene
-	if packed == null:
-		return null
-	var root := packed.instantiate() as Node3D
+	var root: Node3D = null
+	if packed != null:
+		root = packed.instantiate() as Node3D
+	if root == null:
+		# Fresh clone / missing .godot import cache made load() fail and
+		# the game silently fell back to the blocky procedural body
+		# (Angelo 2026-12-23). Parse the raw GLB directly instead:
+		# Operator must appear identical in lobby and campaign, always.
+		var doc := GLTFDocument.new()
+		var state := GLTFState.new()
+		if doc.append_from_file(path_for(id), state) == OK:
+			root = doc.generate_scene(state) as Node3D
 	if root == null:
 		return null
 	root.name = "AngeloCharacter"

@@ -43,6 +43,7 @@ var campaign_started := false
 var last_wave := 1
 var mystery_owner := 0
 var max_players := 0
+var my_look := ""
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -168,9 +169,10 @@ func _attach_game() -> bool:
 	if is_host:
 		wallets[my_peer] = START_MONEY
 		game.money = START_MONEY
-	_ensure_peer(my_peer, Chars.selected_id())
+	my_look = Chars.selected_id()
+	_ensure_peer(my_peer, my_look)
 	peers[my_peer].seat = seat
-	_send({"t": "hello", "look": Chars.selected_id(), "campaign": true})
+	_send({"t": "hello", "look": my_look, "campaign": true})
 	status = ("HOST campaign room " + room) if is_host else ("JOINED campaign room " + room)
 	print("CAMPAIGN_COOP attached campaign host=", is_host, " peer=", my_peer)
 	return true
@@ -199,7 +201,7 @@ func _process(delta: float) -> void:
 
 func _tick_campaign(delta: float) -> void:
 	# Local peer state mirrors the real campaign player.
-	_ensure_peer(my_peer, Chars.selected_id())
+	_ensure_peer(my_peer, my_look if my_look != "" else Chars.selected_id())
 	var me: Dictionary = peers[my_peer]
 	if is_instance_valid(game.player):
 		me.pos = game.player.position
@@ -240,7 +242,7 @@ func _tick_campaign(delta: float) -> void:
 	if matched and send_t <= 0.0:
 		send_t = 0.08
 		_send({"t": "state", "pos": _v(me.pos), "yaw": me.yaw,
-			"revive_held": bool(me.revive_held), "look": Chars.selected_id()})
+			"revive_held": bool(me.revive_held), "look": my_look if my_look != "" else Chars.selected_id()})
 	snap_t -= delta
 	if is_host and matched and snap_t <= 0.0:
 		snap_t = 0.10
@@ -249,10 +251,21 @@ func _tick_campaign(delta: float) -> void:
 
 func _update_avatar(peer: int, _delta: float) -> void:
 	var p: Dictionary = peers[peer]
+	var want_look := String(p.get("look", Chars.DEFAULT_ID))
+	if is_instance_valid(p.node) and String(p.node.get_meta("character_id", "")) != want_look:
+		# Look arrived after first spawn (peer_joined race): identity must
+		# match lobby, never lock to the placeholder look.
+		p.node.queue_free(); p.node = null; peers[peer] = p
 	if not is_instance_valid(p.node):
-		var node: Node3D = Chars.spawn(String(p.get("look", "operator_black")))
-		if node == null: return
+		var node: Node3D = Chars.spawn(want_look)
+		if node == null:
+			if not bool(p.get("look_fail_logged", false)):
+				push_error("Campaign co-op remote Operator failed to load: " + want_look)
+				p.look_fail_logged = true; peers[peer] = p
+			return
 		node.name = "CoopRemote_%d" % peer
+		node.position = p.pos
+		node.rotation.y = float(p.yaw)
 		game.add_child(node)
 		p.node = node
 		peers[peer] = p
@@ -356,7 +369,7 @@ func _apply_snapshot(m: Dictionary) -> void:
 		game.announce("ROUND %d" % game.wave)
 	for item in m.get("players", []):
 		var peer := int(item.peer)
-		_ensure_peer(peer, String(item.get("look", "operator_black")))
+		_ensure_peer(peer, String(item.get("look", Chars.DEFAULT_ID)))
 		var p: Dictionary = peers[peer]
 		if peer != my_peer:
 			p.pos = _from_v(item.pos); p.yaw = float(item.yaw)
@@ -507,17 +520,17 @@ func _on_msg(m: Dictionary) -> void:
 		"matched":
 			my_peer = int(m.peer); is_host = bool(m.host); room = String(m.room); matched = true
 			print("CAMPAIGN_COOP matched peer=", my_peer, " host=", is_host, " room=", room)
-			_ensure_peer(my_peer, Chars.selected_id())
+			_ensure_peer(my_peer, my_look if my_look != "" else Chars.selected_id())
 			peers[my_peer].seat = 0 if is_host else 1
 			_start_campaign()
 		"peer_joined":
-			_ensure_peer(int(m.peer), "operator_black")
+			_ensure_peer(int(m.peer), Chars.DEFAULT_ID)
 			_send({"t": "hello", "look": Chars.selected_id(), "campaign": true})
 			if is_host: _send_snapshot()
 		"hello", "state":
 			var peer := int(m.get("from", 0))
 			if peer <= 0 or peer == my_peer: return
-			_ensure_peer(peer, String(m.get("look", "operator_black")))
+			_ensure_peer(peer, String(m.get("look", Chars.DEFAULT_ID)))
 			var p: Dictionary = peers[peer]
 			if m.has("pos"): p.pos = _from_v(m.pos)
 			if m.has("yaw"): p.yaw = float(m.yaw)

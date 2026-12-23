@@ -1103,6 +1103,11 @@ func character(actor: Node3D, zombie: bool, kind: String="walker") -> void:
 		# Angelo's 5 Blender characters (36 bones): same GLB lobby + match.
 		var angelo_chars = preload("res://characters/angelo/angelo_characters.gd")
 		var angelo_root: Node3D = angelo_chars.spawn(angelo_chars.selected_id())
+		if angelo_root == null:
+			# Never silent blocky fallback (Angelo 2026-12-23): retry the
+			# default Operator look and shout if the GLB is truly missing.
+			push_error("Operator GLB failed to load, retrying default look")
+			angelo_root = angelo_chars.spawn(angelo_chars.DEFAULT_ID)
 		if angelo_root != null:
 			actor.add_child(angelo_root)
 			actor.set_meta("angelo_character", angelo_root)
@@ -1573,10 +1578,11 @@ func move_camera(dt:float=-1.0) -> void:
 	var b:=Basis(Vector3.UP,yaw)
 	var viewport_size:=get_viewport().get_visible_rect().size
 	var aspect_scale:=clampf(viewport_size.x/maxf(1.0,viewport_size.y)/SHOULDER_REFERENCE_ASPECT,0.78,1.28)
-	var shoulder_x:=0.92 if is_open_world_run() else SHOULDER_BOOM.x
+	var shoulder_x:=1.28 if is_open_world_run() else SHOULDER_BOOM.x
 	if is_open_world_run():
 		camera.fov = lerpf(65.0,61.0,fire_focus_blend)
-	var ideal:=player.position+b*Vector3(shoulder_x*aspect_scale,SHOULDER_BOOM.y,SHOULDER_BOOM.z)
+	var boom_z:=3.55 if is_open_world_run() else SHOULDER_BOOM.z
+	var ideal:=player.position+b*Vector3(shoulder_x*aspect_scale,SHOULDER_BOOM.y,boom_z)
 	var pivot:=player.position+Vector3.UP*1.40
 	var boom:=ideal-pivot
 	var visible_boom:=boom.length()
