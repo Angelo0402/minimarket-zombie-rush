@@ -5,6 +5,44 @@ var failures:Array[String]=[]
 func check(v:bool,label:String)->void:
 	if not v: failures.append(label)
 
+# Record the renderable parts, not a transform wrapper whose child order can change.
+func part_snapshot(mount:Node3D)->Dictionary:
+	var result:Dictionary={}
+	for part:MeshInstance3D in mount.find_children("*","MeshInstance3D",true,false):
+		if part.mesh!=null:
+			result[part.get_instance_id()]=[part.mesh,part.material_override]
+	return result
+
+func check_stock(mount:Node3D, original:Dictionary, label:String)->void:
+	check(not original.is_empty() and part_snapshot(mount)==original,label+" stock geometry/materials")
+	for part:MeshInstance3D in mount.find_children("*","MeshInstance3D",true,false):
+		check(not part.has_meta("garage_original_finish"),label+" unexpected upgrade")
+
+func check_finish(mount:Node3D,other:Node3D,original:Dictionary,pistol:bool,label:String)->void:
+	var parts:=part_snapshot(mount)
+	var used:Dictionary={}
+	var visible_count:=0
+	var saw_gold:=false
+	check(mount.is_visible_in_tree() and not other.is_visible_in_tree(),label+" equipped alone")
+	check(not parts.is_empty() and parts.size()==original.size(),label+" same part count")
+	for id in parts:
+		var part:=instance_from_id(id) as MeshInstance3D
+		if not original.has(id) or original[id][0]!=part.mesh:
+			check(false,label+" geometry replaced")
+			continue
+		var finish:=part.material_override as StandardMaterial3D
+		if finish==null or finish==original[id][1] or used.has(finish):
+			check(false,label+" missing or shared upgrade material")
+			continue
+		used[finish]=true
+		if not part.is_visible_in_tree(): continue
+		visible_count+=1
+		var gold:bool=finish.albedo_color.is_equal_approx(Color("#dfab53"))
+		var cyan:bool=finish.albedo_color.is_equal_approx(Color("#52c6d2"))
+		check(cyan or (pistol and gold),label+" visible finish color")
+		saw_gold=saw_gold or gold
+	check(visible_count>0 and (not pistol or saw_gold),label+" visible signature finish")
+
 func key_e()->void:
 	var e:=InputEventKey.new()
 	e.keycode=KEY_E
@@ -26,6 +64,10 @@ func strike(s:Dictionary,target:Node3D)->int:
 
 func run()->void:
 	if not await enter(): quit(1); return
+	var pistol_stock:=part_snapshot(g.pistol_mesh)
+	var rifle_stock:=part_snapshot(g.rifle_mesh)
+	check_stock(g.pistol_mesh,pistol_stock,"pistol")
+	check_stock(g.rifle_mesh,rifle_stock,"rifle")
 	g.money=140
 	check(not g.buy_garage_upgrade(),"remote purchase")
 	g.player.position=Vector3(32,0,136.2)
@@ -55,6 +97,9 @@ func run()->void:
 	g.get_viewport().push_input(touch,true)
 	key_e()
 	check(g.money==90 and g.garage_upgrades.has("pistol"),"one touch debit")
+	check_finish(g.pistol_mesh,g.rifle_mesh,pistol_stock,true,"pistol purchase")
+	var pistol_bought:=part_snapshot(g.pistol_mesh)
+	check_stock(g.rifle_mesh,rifle_stock,"unbought rifle")
 	check(g.shots_in_flight.size()==count and old.damage==base,"old shot snapshot or accidental fire")
 	check(ammo_snapshot==[g.ammo,g.pistol_ammo,g.rifle_ammo] and g.active_weapon_rarity()==rarity and g.arcade_weapon_xp.status("pistol")==xp,"ammo, rarity or mastery mutation")
 	check(strike(old,brute)==base,"baseline projectile impact")
@@ -77,14 +122,22 @@ func run()->void:
 	check(g.money==40 and g.garage_upgrades.has("rifle"),"rifle E purchase")
 	var rifle_after:=launch(true)
 	check(rifle_after.damage==rifle_base+1,"rifle damage")
+	check_finish(g.rifle_mesh,g.pistol_mesh,rifle_stock,false,"rifle purchase")
+	var rifle_bought:=part_snapshot(g.rifle_mesh)
 	g.equip(false)
-	check(g.pistol_mesh.visible and g.pistol_mesh.get_child(0).has_meta("garage_original_finish"),"pistol finish")
+	check_finish(g.pistol_mesh,g.rifle_mesh,pistol_stock,true,"pistol re-equip")
 	g.equip(true)
-	check(g.rifle_mesh.visible and g.rifle_mesh.get_child(0).has_meta("garage_original_finish"),"rifle finish")
+	check_finish(g.rifle_mesh,g.pistol_mesh,rifle_stock,false,"rifle re-equip")
 	g.player.position=Vector3(14.5,0,84)
 	var up:bool=await ride(g.tower_lift)
 	var back:bool=await ride(g.tower_lift)
 	check(up and back and g.garage_upgrades.size()==2,"lift persistence")
+	check(part_snapshot(g.pistol_mesh)==pistol_bought and part_snapshot(g.rifle_mesh)==rifle_bought,"same exact finishes after swap and lift")
+	# The lift wall can legitimately hide the body when the camera compresses.
+	g.player.position=Vector3(28,0,136.2)
+	g.yaw=-PI/2
+	g.move_camera()
+	check_finish(g.rifle_mesh,g.pistol_mesh,rifle_stock,false,"rifle after lift")
 	var fresh:bool=await enter()
 	check(fresh and g.garage_upgrades.is_empty(),"fresh run")
 	print("Garage upgrade station failures: ",failures)

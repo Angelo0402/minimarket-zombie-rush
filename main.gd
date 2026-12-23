@@ -1339,7 +1339,7 @@ func _input(e: InputEvent) -> void:
 		return
 	if (e is InputEventMouseButton or e is InputEventScreenTouch) and e.pressed and is_instance_valid(switch_button) and switch_button.visible and switch_button.get_global_rect().has_point(e.position):
 		return
-	if not at_tower_landing() and (e is InputEventKey or e is InputEventScreenTouch or e is InputEventMouseButton) and player_dash.press(e,self,movement_world(movement_input())):
+	if (e is InputEventKey or e is InputEventScreenTouch or e is InputEventMouseButton) and player_dash.press(e,self,movement_world(movement_input())):
 		get_viewport().set_input_as_handled()
 		return
 	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode==KEY_Q:

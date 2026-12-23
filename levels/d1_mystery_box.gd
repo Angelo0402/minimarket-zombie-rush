@@ -36,6 +36,7 @@ var music_audio:AudioStreamPlayer3D
 var reveal_audio:AudioStreamPlayer3D
 var finger:=-1
 var mouse_held:=false
+var pad_owner:=-1
 
 static func tier_index(ticket:int)->int:
 	for i in UPPER.size():
@@ -53,6 +54,7 @@ func setup(host:Node3D)->void:
 	game=host
 	position=HERE
 	host.add_child(self)
+	Input.joy_connection_changed.connect(_pad_connection_changed)
 	var art:Dictionary=BoxArt.build(game,self)
 	lid=art.lid
 	rim=art.rim
@@ -95,6 +97,21 @@ func near()->bool:
 	return is_instance_valid(game.player) and not game.changing_map and not game.intro_playing and not game.resetting_run and not game.day_chapter_active and not get_tree().paused and game.player.position.z>HERE.z+0.52 and game.player.position.distance_to(HERE)<2.10
 
 func handle(e:InputEvent)->bool:
+	# Own only a contextual Y press and its release, never a global controller binding.
+	if e is InputEventJoypadButton and e.button_index==JOY_BUTTON_Y:
+		if pad_owner==e.device:
+			if not e.pressed:
+				pad_owner=-1
+			return true
+		if not e.pressed or pad_owner>=0:
+			return false
+		if not button.visible or not near() or game.health<=0 or (is_instance_valid(game.upgrade_kiosk) and game.upgrade_kiosk.opened):
+			return false
+		if state!=&"closed" and state!=&"reveal":
+			return false
+		pad_owner=e.device
+		interact()
+		return true
 	if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT:
 		var over:=button.visible and button.get_global_rect().has_point(e.position)
 		if e.device==InputEvent.DEVICE_ID_EMULATION:
@@ -128,7 +145,12 @@ func handle(e:InputEvent)->bool:
 			return true
 	return false
 
+func _pad_connection_changed(device:int,connected:bool)->void:
+	if not connected and pad_owner==device:
+		pad_owner=-1
+
 func cancel_pointer()->void:
+	pad_owner=-1
 	finger=-1
 	mouse_held=false
 	pressed_offer=&""
