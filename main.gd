@@ -51,6 +51,7 @@ var intro_playing:=false
 var chest:Node3D
 var chest_rewards: Dictionary={}
 var resetting_run:=false
+var death_left:=0.0
 
 const WAVES := [["walker","walker"],["walker","runner","runner"],["walker","runner","brute"]]
 const CAMPAIGN_OPENERS := {
@@ -310,6 +311,23 @@ func hurt_player(amount: int, attacker:=Vector3.INF) -> void:
 		if attacker.is_finite() and is_instance_valid(combat_feedback_hud):
 			combat_feedback_hud.show_hit(attacker)
 		hero_react("grunt",2)
+	elif health==0 and before>0:
+		begin_death()
+
+## Angelo 2026-12-23: al morir no pasaba nada (restart instantáneo).
+## Reproduce death_front (1.2 s, ya en los 5 GLB Operator) y aguanta
+## el restart hasta que el cuerpo cae. Sin letras grandes.
+func begin_death()->void:
+	if death_left>0.0 or resetting_run:
+		return
+	death_left=1.7
+	if is_instance_valid(flinch_tween):
+		flinch_tween.kill()
+	reset_controls()
+	if is_instance_valid(player) and player.has_meta("angelo_character"):
+		var root:Node=player.get_meta("angelo_character")
+		preload("res://characters/angelo/angelo_characters.gd").play(root,"death_front",0.08)
+	refresh()
 
 # Angelo: hit reaction, body recoils away from attacker, never absorbs silently.
 func flinch(attacker:Vector3,amount:int)->void:
@@ -701,7 +719,7 @@ func restore_run_checkpoint()->void:
 	refresh()
 
 func restart_run()->void:
-	if resetting_run:
+	if resetting_run or death_left>0.0:
 		return
 	resetting_run=true
 	reset_controls()
@@ -1570,6 +1588,16 @@ func _process(dt: float) -> void:
 		tick_chapter_travel(dt)
 		return
 	if changing_map or intro_playing or resetting_run:
+		return
+	if death_left>0.0:
+		# Solo avanza el clip de muerte (sin drive ni IK de agarre,
+		# que pondrían el cuerpo de pie otra vez) y luego restart.
+		death_left-=dt
+		if is_instance_valid(operator_grip) and is_instance_valid(operator_grip.anim):
+			operator_grip.anim.advance(dt)
+		move_camera(dt)
+		if death_left<=0.0:
+			restart_run()
 		return
 	tick+=dt
 	if is_instance_valid(night_combat):
