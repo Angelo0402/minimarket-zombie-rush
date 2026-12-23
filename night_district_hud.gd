@@ -49,6 +49,11 @@ var other_arms:Array[String]=[]
 var grenade_count:int
 var dash_fraction:int
 var hidden_by_mode:bool
+var action_buttons:Dictionary={}
+var crouched:=false
+var melee_cd:=0.0
+var reload_left:=0.0
+var aim_held:=false
 
 var layout_only:=false
 var open_wave_countdown:=0
@@ -100,6 +105,20 @@ func configure(g:Node3D,presentation_only:bool=false)->void:
 		arc_button.offset_top=-106
 		arc_button.offset_bottom=-39
 		arc_button.pressed.connect(_arc_press)
+	for spec in [["aim",-235,-350],["jump",-122,-362],["crouch",-325,-335],["reload",-410,-300],["melee",-485,-250]]:
+		var b:=Button.new()
+		b.name="Hud_"+String(spec[0])
+		b.focus_mode=Control.FOCUS_NONE
+		b.modulate.a=0.0
+		b.tooltip_text=String(spec[0]).to_upper()
+		add_child(b)
+		b.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+		b.offset_left=int(spec[1])-32; b.offset_right=int(spec[1])+32
+		b.offset_top=int(spec[2])-32; b.offset_bottom=int(spec[2])+32
+		action_buttons[spec[0]]=b
+		b.pressed.connect(_action_press.bind(String(spec[0])))
+		b.button_down.connect(func(): if spec[0]=="aim": aim_held=true)
+		b.button_up.connect(func(): if spec[0]=="aim": aim_held=false)
 	resized.connect(queue_redraw)
 	set_process(true)
 	_process(0.0)
@@ -108,8 +127,48 @@ func _arc_press()->void:
 	if is_instance_valid(game) and game.has_method("use_night_arc") and not get_tree().paused:
 		game.call("use_night_arc")
 
+func _action_press(kind:String)->void:
+	if not is_instance_valid(game) or get_tree().paused or game.health<=0 or hidden_by_mode:
+		return
+	match kind:
+		"jump":
+			if absf(game.player.position.y)<0.02:
+				var tw:=create_tween()
+				tw.tween_property(game.player,"position:y",0.55,0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+				tw.tween_property(game.player,"position:y",0.0,0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		"crouch":
+			crouched=not crouched
+			game.player.scale.y=0.78 if crouched else 1.0
+		"reload":
+			if game.special_weapon.is_empty() and not game.using_rifle and game.pistol_ammo<game.PISTOL_CAPACITY and reload_left<=0.0:
+				reload_left=0.9
+				game.fire_cd=maxf(game.fire_cd,0.9)
+				if game.player.has_meta(&"organic_hero_active") or game.player.has_meta("angelo_character"):
+					game.player.set_meta(&"hero_reload_pose_left",0.9)
+				game.pistol_ammo=game.PISTOL_CAPACITY
+				game.sync_weapon(); game.refresh()
+		"melee":
+			if melee_cd>0.0: return
+			melee_cd=0.55
+			var fwd:=Basis(Vector3.UP,game.yaw)*Vector3.FORWARD
+			var best:Node3D=null; var best_d:=1.7
+			for actor in game.wave_actors:
+				if not is_instance_valid(actor): continue
+				var delta:Vector3=actor.position-game.player.position; delta.y=0.0
+				var d:=delta.length()
+				if d<best_d and (d<0.4 or delta.normalized().dot(fwd)>0.35):
+					best=actor; best_d=d
+			if best!=null:
+				game.hit_wave_enemy(best,best.position+Vector3.UP*1.0,2,fwd,"melee")
+	queue_redraw()
+
 func pointer_blocks(at:Vector2)->bool:
-	return is_instance_valid(arc_button) and arc_button.is_visible_in_tree() and arc_button.get_global_rect().has_point(at)
+	if is_instance_valid(arc_button) and arc_button.is_visible_in_tree() and arc_button.get_global_rect().has_point(at):
+		return true
+	for b in action_buttons.values():
+		if is_instance_valid(b) and b.is_visible_in_tree() and b.get_global_rect().has_point(at):
+			return true
+	return false
 
 func _process(dt:float)->void:
 	if not is_instance_valid(game):
@@ -122,6 +181,8 @@ func _process(dt:float)->void:
 	arc_charge=int(mode.charge) if is_instance_valid(mode) else 0
 	arc_limit=int(mode.max_charge) if is_instance_valid(mode) else 0
 	var previous_tail:=_damage_left
+	melee_cd=maxf(0.0,melee_cd-dt); reload_left=maxf(0.0,reload_left-dt)
+	if aim_held: game.fire_focus_left=0.2
 	_damage_left=maxf(0.0,_damage_left-dt)
 	var live_hp:int=game.health
 	if _hp_seen and live_hp<hp and not hidden_by_mode and not game.changing_map and not game.intro_playing:
@@ -165,7 +226,7 @@ func _process(dt:float)->void:
 			open_ammo_warning="EMPTY  •  SWITCH"
 		elif weapon=="flame" and open_ammo_warning=="LOW AMMO":
 			open_ammo_warning="LOW FUEL"
-	var snapshot:Array=[score,streak,streak_band,arc_charge,arc_limit,hp,cash,ammo_count,live_count,wave_number,grenade_count,dash_fraction,speed_left_seconds,speed_fraction,rapid_active,xp_status,weapon,other_arms,hidden_by_mode,game.switch_button.visible,open_wave_countdown,open_pickup_notice,open_ammo_warning]
+	var snapshot:Array=[score,streak,streak_band,arc_charge,arc_limit,hp,cash,ammo_count,live_count,wave_number,grenade_count,dash_fraction,speed_left_seconds,speed_fraction,rapid_active,xp_status,weapon,other_arms,hidden_by_mode,game.switch_button.visible,open_wave_countdown,open_pickup_notice,open_ammo_warning,crouched,melee_cd>0.0,reload_left>0.0,aim_held,game.player.position]
 	if snapshot!=appearance or previous_tail!=_damage_left:
 		appearance=snapshot
 		queue_redraw()
@@ -254,6 +315,26 @@ func action_bounds(button:Control)->Rect2:
 	r.position-=get_global_rect().position
 	return r
 
+func circle_button(c:Vector2,r:float,label:String,tint:Color=INK,active:bool=false)->void:
+	draw_circle(c,r,Color(0.07,0.09,0.11,0.62 if not active else 0.82),true,-1,true)
+	draw_arc(c,r,0,TAU,48,Color("#53e6e0") if active else Color(1,1,1,0.82),2.5,true)
+	word(label,c.x,c.y+5,13,tint,0.5)
+
+func minimap(c:Vector2,r:float)->void:
+	draw_circle(c,r,Color(0.05,0.08,0.10,0.66),true,-1,true)
+	draw_arc(c,r,0,TAU,56,Color(1,1,1,0.75),2.0,true)
+	draw_arc(c,r*0.62,0,TAU,40,Color(0.35,0.9,0.9,0.28),1.0,true)
+	word("N",c.x,c.y-r+15,12,Color("#53e6e0"),0.5)
+	if is_instance_valid(game):
+		for actor in game.wave_actors:
+			if not is_instance_valid(actor): continue
+			var rel:=Vector2(actor.position.x-game.player.position.x,actor.position.z-game.player.position.z)
+			var pt:=c+rel.clamp(Vector2(-18,-18),Vector2(18,18))/18.0*(r-8.0)
+			draw_circle(pt,3.5,Color("#ff555e"),true,-1,true)
+	draw_circle(c,4.5,Color("#53e6e0"),true,-1,true)
+	var fwd:=Vector2(-sin(game.yaw),-cos(game.yaw)) if is_instance_valid(game) else Vector2.UP
+	draw_line(c,c+fwd*13.0,Color("#53e6e0"),2.5,true)
+
 func _draw()->void:
 	if not is_instance_valid(game) or hidden_by_mode:
 		return
@@ -292,6 +373,8 @@ func _draw()->void:
 		bolt(chip.position+Vector2(8,6),ARC_COLOR,0.55)
 		word("RAPID FIRE",chip.position.x+31,chip.position.y+21,15,ARC_COLOR)
 	var center:=size.x*0.5
+	minimap(Vector2(size.x-72,72),46)
+	rect_border(Rect2(center-170,top-8,340,86 if not layout_only else 62))
 	if not layout_only:
 		var score_text:=digits(score)
 		word(score_text,center,top+32,mini(61,floori(550.0/float(maxi(1,score_text.length())))),INK,0.5)
@@ -307,7 +390,7 @@ func _draw()->void:
 		elif open_pickup_notice:
 			word("RIFLE PICKED UP",center,top+55,17,POWER_COLOR,0.5)
 	# Gear panel lives clear of the default left thumb rest at x122.
-	var gear:=Rect2(maxf(216,left),size.y-144,206,112)
+	var gear:=Rect2(center-150,size.y-104,300,92)
 	rect_border(gear)
 	gun(gear.position+Vector2(13,18),weapon,1.25)
 	word(str(ammo_count),gear.end.x-12,gear.position.y+41,39,INK if ammo_count>0 else COMBO_COLOR,1.0)
@@ -324,6 +407,7 @@ func _draw()->void:
 		var xp_track:=Rect2(gear.position+Vector2(13,88),Vector2(180,6))
 		draw_rect(xp_track,Color("#453c2d"))
 		draw_rect(Rect2(xp_track.position,Vector2(xp_track.size.x*fraction,xp_track.size.y)),XP_COLOR)
+	health_bar(Vector2(gear.position.x+118,gear.position.y+62))
 	var slot:=Vector2(gear.position.x+14,gear.position.y+(99.0 if not xp_status.is_empty() else 75.0))
 	for key:String in other_arms:
 		gun(slot,key,0.63,NEXT_DIM)
@@ -331,35 +415,38 @@ func _draw()->void:
 	if is_instance_valid(game.throw_button):
 		var r:=action_bounds(game.throw_button)
 		var p:=r.get_center()
-		rect_border(Rect2(p-Vector2(38,21),Vector2(76,42)))
 		var tint:=INK if grenade_count>0 else TEXT_DIM
-		gren(p-Vector2(27,12),tint)
-		word(str(grenade_count),p.x+23,p.y+8,24,tint,0.5)
+		circle_button(p,36,"",tint,grenade_count>0)
+		gren(p-Vector2(18,16),tint)
+		word(str(grenade_count),p.x+16,p.y+22,20,tint,0.5)
 	if game.switch_button.visible:
 		var bounds:=action_bounds(game.switch_button)
 		var p:=bounds.get_center()
+		circle_button(p,42,"",INK,true)
 		if layout_only:
-			rect_border(bounds)
-			word("SWITCH",p.x,p.y+22,19,INK,0.5)
-			p.y-=12
-		else:
-			rect_border(Rect2(p-Vector2(31,21),Vector2(62,42)))
+			word("SWITCH",p.x,p.y+30,13,INK,0.5)
+			p.y-=10
 		draw_line(p+Vector2(-13,-4),p+Vector2(11,-4),INK,3,true)
 		draw_line(p+Vector2(13,5),p+Vector2(-11,5),INK,3,true)
 		poly(p,[Vector2(8,-10),Vector2(15,-4),Vector2(8,1)],INK)
 		poly(p,[Vector2(-8,0),Vector2(-15,5),Vector2(-8,11)],INK)
 	var dash:=action_bounds(game.player_dash.button).get_center()
-	rect_border(Rect2(dash-Vector2(34,21),Vector2(68,42)))
+	circle_button(dash,36,"",INK,dash_fraction==12)
 	var dash_tint:=INK if dash_fraction==12 else TEXT_DIM
 	poly(dash,[Vector2(-17,-7),Vector2(-11,-7),Vector2(-4,0),Vector2(-11,7),Vector2(-17,7),Vector2(-10,0)],dash_tint)
 	poly(dash,[Vector2(-5,-7),Vector2(1,-7),Vector2(8,0),Vector2(1,7),Vector2(-5,7),Vector2(2,0)],dash_tint)
 	draw_rect(Rect2(dash+Vector2(-22,12),Vector2(44,3)),SHADOW)
 	if dash_fraction>0:
 		draw_rect(Rect2(dash+Vector2(-22,12),Vector2(44*dash_fraction/12.0,3)),dash_tint)
+	var labels:={"aim":"AIM","jump":"JUMP","crouch":"CROUCH","reload":"RELOAD","melee":"MELEE"}
+	for kind in action_buttons:
+		var b:Control=action_buttons[kind]
+		var active:bool=(kind=="aim" and aim_held) or (kind=="crouch" and crouched) or (kind=="reload" and reload_left>0.0) or (kind=="melee" and melee_cd>0.0)
+		circle_button(action_bounds(b).get_center(),32,labels[kind],INK,active)
 	if not is_instance_valid(arc_button):
 		return
 	var arc:=action_bounds(arc_button).get_center()
-	rect_border(Rect2(arc-Vector2(51,27),Vector2(102,54)),Color("#13252dd9"))
+	circle_button(arc,40,"",INK,arc_charge>0)
 	var arc_tint:=ARC_COLOR if arc_charge>0 else TEXT_DIM
 	bolt(arc-Vector2(39,15),arc_tint,0.86)
 	word("ARC",arc.x-9,arc.y-2,15,arc_tint)

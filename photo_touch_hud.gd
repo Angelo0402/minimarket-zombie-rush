@@ -1,11 +1,13 @@
 extends RefCounted
 # Art only. Input ownership, centers, radii, and dead zones remain with the game.
-const LINE:=Color(1.0,1.0,1.0,0.76)
-const GLASS:=Color(0.94,0.98,1.0,0.17)
+const LINE:=Color(1.0,1.0,1.0,0.82)
+const GLASS:=Color(0.07,0.09,0.11,0.58)
+const ACCENT:=Color("#53e6e0")
 
 static func circle(c:Control,p:Vector2,r:float)->void:
 	c.draw_circle(p,r,GLASS,true,-1,true)
-	c.draw_arc(p,r,0,TAU,56,LINE,3.0,true)
+	c.draw_arc(p,r,0,TAU,56,LINE,2.5,true)
+	c.draw_arc(p,r-4,0,TAU,56,Color(ACCENT,0.35),1.5,true)
 
 static func movement(c:Control,p:Vector2,d:Vector2,r:float)->void:
 	circle(c,p,r)
