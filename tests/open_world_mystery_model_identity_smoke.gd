@@ -12,13 +12,13 @@ func run()->void:
 		push_error("No MysteryBox on Title → Play")
 		quit(1)
 		return
-	var expected_keys:=["pistol","rifle","smg","heavy_rifle","ray_pistol","echo_resonator"]
+	var expected_keys:=["pistol","rifle","smg","burst_rifle","heavy_rifle","sniper"]
 	var ok:bool=b.KEYS==expected_keys and b.previews.size()==6
-	var resources:=["night_pistol","patrol_rifle","compact_smg","heavy_carbine"]
+	var resources:=["night_pistol","patrol_rifle","compact_smg","pulse_rifle","heavy_carbine","longshot_rifle"]
 	if not ok:
 		quit(1)
 		return
-	for i in 4:
+	for i in 6:
 		var key:String=b.KEYS[i]
 		var mount:Node3D=b.previews[i]
 		var scene:PackedScene=Models.PACK_SCENES[key]
@@ -35,9 +35,8 @@ func run()->void:
 		print(key,":",model.scene_file_path)
 	var counts:=[0,0,0,0,0,0]
 	for ticket in range(1,10001): counts[b.reward_slot(ticket)]+=1
-	ok=ok and counts==[4500,3000,1700,325,150,325]
-	ok=ok and b.previews[4].has_node("PrismEmitter/PrismCore") and b.previews[4].get_child_count()==1
-	ok=ok and b.previews[5].has_node("EchoCrystal") and b.previews[5].get_child_count()==3
+	ok=ok and counts==[4500,3000,1700,325,325,150]
+	ok=ok and not b.KEYS.has("ray_pistol") and not b.KEYS.has("echo_resonator")
 	ok=ok and b.lid==b.get_node_or_null("MysteryBoxHinge") and b.rim==b.get_node_or_null("RevealRim")
 	ok=ok and b.get_node_or_null("CaseSpotlight") is SpotLight3D and b.lid.position.is_equal_approx(Vector3(0,.59,-.38))
 	for i in 4:ok=ok and b.get_node_or_null("CaseFastener%d"%i) is MeshInstance3D

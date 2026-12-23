@@ -5,7 +5,7 @@ const ROLL_SECONDS := 4.5
 const HERE := Vector3(-2.40,0.0,-8.35)
 const SOLID := AABB(Vector3(-3.04,0.0,-8.79),Vector3(1.28,0.77,0.91))
 const TIERS := ["Common","Uncommon","Rare","Ultra","Epic"]
-const KEYS := ["pistol","rifle","smg","heavy_rifle","ray_pistol","echo_resonator"]
+const KEYS := ["pistol","rifle","smg","burst_rifle","heavy_rifle","sniper"] # Angelo: solo pack aprobado, sin ray/echo viejos
 const UPPER := [4500,7500,9200,9850,10000]
 const TINTS := [Color("#f0f1f5"),Color("#72ea88"),Color("#63b8ff"),Color("#c481ff"),Color("#ffcf61")]
 const ArsenalModels := preload("res://levels/arsenal_models.gd")
@@ -44,10 +44,12 @@ static func tier_index(ticket:int)->int:
 			return i
 	return 0
 
-# Draw once: tickets 9201–9525 retain Heavy, 9526–9850 reveal Echo.
+# Draw once: Ultra splits burst/heavy, Epic is sniper. All six are pack GLBs.
 static func reward_slot(ticket:int)->int:
 	var tier:=tier_index(ticket)
-	return 5 if tier==3 and ticket>9525 else tier
+	if tier==3:
+		return 3 if ticket<=9525 else 4
+	return 5 if tier==4 else tier
 
 func setup(host:Node3D)->void:
 	name="MysteryBox"
@@ -66,8 +68,8 @@ func setup(host:Node3D)->void:
 	for key in KEYS:
 		var mount:=Node3D.new()
 		display_root.add_child(mount)
-		# All normal previews instantiate the same GLB and grip transform
-		# as the held model. Ray and Echo keep their own existing visuals.
+		# Every preview instantiates the same approved pack GLB and grip
+		# transform as the held model. No legacy ray/echo previews.
 		mount.name="RewardMount_"+key
 		ArsenalModels.build(game,mount,key)
 		mount.hide()
@@ -232,7 +234,7 @@ func _show_result(index:int)->void:
 		previews[display_index].hide()
 	display_index=index
 	previews[index].show()
-	var tint:Color=TINTS[3 if index==5 else index]
+	var tint:Color=TINTS[[0,1,2,3,3,4][index]]
 	lamp.light_color=tint
 	lamp.light_energy=1.12
 	BoxArt.paint_rim(rim,tint,0.45)

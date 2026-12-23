@@ -106,10 +106,10 @@ func run()->void:
 		m.position=pos;m.button_index=MOUSE_BUTTON_LEFT;m.pressed=down
 		root.push_input(m,true)
 	for i in 40: await physics_frame
-	ok=ok and b.claim_count==1 and b.roll_count==1 and g.money==60 and g.special_weapon=="ray_pistol" and g.special_ammo.get("ray_pistol")==8
+	ok=ok and b.claim_count==1 and b.roll_count==1 and g.money==60 and g.special_weapon=="sniper" and g.special_ammo.get("sniper")==5
 	var pulse_before:int=g.shots_in_flight.size()
 	g.fire()
-	ok=ok and g.special_ammo.get("ray_pistol")==7 and g.shots_in_flight.size()==pulse_before+1 and not g.buy_upgrade("ray_pistol")
+	ok=ok and g.special_ammo.get("sniper")==4 and g.shots_in_flight.size()==pulse_before+1 and not g.buy_upgrade("sniper")
 	touch(pos,true);touch(pos,false)
 	ok=ok and b.roll_count==2 and b.claim_count==1 and g.money==30
 	print("LIVE_BOX rolls=",b.roll_count," claims=",b.claim_count," cash=",g.money," weights=",counts," pass=",ok)
