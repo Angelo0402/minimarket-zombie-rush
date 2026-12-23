@@ -583,6 +583,8 @@ func _ready() -> void:
 	fx=CombatEffects.new()
 	fx.game=self
 	add_child(fx)
+	# The director needs the real shoulder frustum before its first selection.
+	if is_open_world_run():move_camera()
 	if wave_mode:
 		start_wave()
 	else:
@@ -2172,6 +2174,28 @@ func start_wave() -> void:
 		var where:=sites[i]
 		if where.distance_to(player.position)<3.2:
 			where=alternate[i]
+		if endless and district==1 and not night_district:
+			var kind:String=lineup[i]
+			var intro_pending:=get_tree().has_meta("play_intro")
+			# Preserve the actual first window reservation and the introductory
+			# ground entries: the dolly will move through the gameplay frustum.
+			if d1_local_window_route(kind):
+				spawn_wave_actor(kind,D1BoardedEntry.START,i,false,intro_pending)
+				continue
+			if intro_pending and d1_ground_site(where) and horde_site_clear(where) and where.distance_squared_to(player.position)<=576.0:
+				spawn_wave_actor(kind,where,i,false,true)
+				continue
+			var entry:=d1_reinforcement_site(where,true,kind)
+			var selected:Vector3=entry.site
+			if not selected.is_finite():
+				# Queue the remaining opener suffix in order, never materialize
+				# inside an occupied or out-of-range location.
+				for j in range(lineup.size()-1,i-1,-1):wave_queue.push_front(lineup[j])
+				horde_delay=.35
+				horde_seen_waits=0
+				break
+			spawn_wave_actor(kind,selected,i,false,bool(entry.ground))
+			continue
 		if not horde_site_clear(where):
 			var safer:=horde_spawn_site()
 			if safer.is_finite():
@@ -2189,7 +2213,7 @@ func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false,force_
 	var actor:=Node3D.new()
 	add_child(actor)
 	var north_site:=is_open_world_run() and where.z>=64.5
-	var route: bool = not north_site and not (is_open_world_run() and player.position.z>=30.0) and not is_roof_boss and is_instance_valid(d1_boarded_entry) and d1_boarded_entry.can_route(kind)
+	var route: bool = not north_site and not is_roof_boss and is_instance_valid(d1_boarded_entry) and (d1_local_window_route(kind) if is_open_world_run() else d1_boarded_entry.can_route(kind))
 	actor.position=D1BoardedEntry.START if route else where
 	actor.scale=Vector3.ONE*(RooftopBoss.SCALE if is_roof_boss else 1.54 if kind=="brute" else 0.91 if kind=="runner" else 1.0)
 	if is_roof_boss:
@@ -2218,6 +2242,10 @@ func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false,force_
 	horde_spawned+=1
 	if route:
 		d1_boarded_entry.assign_route(actor)
+		# The actual redirected location, not the discarded original candidate,
+		# decides whether the already-approved ground entry must precede boards.
+		if is_open_world_run() and (force_ground or not d1_site_hidden(D1BoardedEntry.START,kind)):
+			GroundEmergence.begin(actor)
 	elif force_ground and (north_site or (is_open_world_run() and kind in ["walker","runner","brute"] and d1_plaza_ground_site(where))):
 		GroundEmergence.begin(actor)
 	elif is_open_world_run() and force_ground and kind in ["runner","brute"] and d1_ground_site(where):
@@ -2257,12 +2285,26 @@ func horde_spawn_site()->Vector3:
 			return HORDE_SITES[idx]
 	return Vector3.INF
 
+# Center of the existing west service road; clear of side walls and crates.
+const D1_WEST_ENTRY_SITES: Array[Vector3] = [Vector3(-19.15,0,13.5),Vector3(-19.15,0,18.5),Vector3(-19.15,0,23.5),Vector3(-19.15,0,28.5)]
+
 func d1_ground_site(point: Vector3) -> bool:
-	return point.is_finite() and point.z >= 10.0 and point.z <= 19.0 and absf(point.x) <= 5.0
+	return point.is_finite() and ((point.z >= 10.0 and point.z <= 19.0 and absf(point.x) <= 5.0) or (is_open_world_run() and D1_WEST_ENTRY_SITES.has(point)))
+
+func d1_local_window_route(kind:String)->bool:
+	return player.position.z<30.0 and player.position.x>=WestServiceLane.DIVIDER_X and not at_tower_landing() and D1BoardedEntry.START.distance_squared_to(player.position)<=576.0 and is_instance_valid(d1_boarded_entry) and d1_boarded_entry.can_route(kind)
+
+func d1_site_hidden(point:Vector3,kind:String)->bool:
+	if not is_instance_valid(camera):return false
+	var shape_scale:=1.54 if kind=="brute" else 1.0
+	return D1SpawnVisibility.hidden(camera,camera.get_frustum(),camera.global_position-camera.global_basis.z*3.0,point,d1_opaque_spawn_cover,D1SpawnVisibility.HALF_WIDTH*shape_scale,D1SpawnVisibility.HEIGHT*shape_scale)
 
 func d1_reinforcement_site(preferred: Vector3, allow_visible_entry: bool, kind: String="walker") -> Dictionary:
 	var candidates: Array[Vector3] = []
-	if preferred.is_finite():
+	if is_open_world_run() and player.position.x<WestServiceLane.DIVIDER_X:
+		for j in D1_WEST_ENTRY_SITES.size():
+			candidates.append(D1_WEST_ENTRY_SITES[(horde_spawned+j)%D1_WEST_ENTRY_SITES.size()])
+	if preferred.is_finite() and not candidates.has(preferred):
 		candidates.append(preferred)
 	for j in range(HORDE_SITES.size()):
 		var point := HORDE_SITES[(horde_spawned*2+j)%HORDE_SITES.size()]
@@ -2272,14 +2314,25 @@ func d1_reinforcement_site(preferred: Vector3, allow_visible_entry: bool, kind: 
 	var reference := camera.global_position - camera.global_basis.z * 3.0
 	var ground := Vector3.INF
 	for entry in candidates:
-		if not horde_site_clear(entry):
+		if not horde_site_clear(entry) or (is_open_world_run() and entry.distance_squared_to(player.position)>576.0):
 			continue
 		var shape_scale:=1.54 if kind=="brute" else 1.0
+		if D1_WEST_ENTRY_SITES.has(entry) and not d1_standing_hull_clear(entry,D1SpawnVisibility.HALF_WIDTH*shape_scale,D1SpawnVisibility.HEIGHT*shape_scale):
+			continue
 		if D1SpawnVisibility.hidden(camera, planes, reference, entry, d1_opaque_spawn_cover, D1SpawnVisibility.HALF_WIDTH*shape_scale, D1SpawnVisibility.HEIGHT*shape_scale):
 			return {"site":entry, "ground":false}
 		if allow_visible_entry and not ground.is_finite() and d1_ground_site(entry):
 			ground = entry
 	return {"site":ground, "ground":ground.is_finite()}
+
+func d1_standing_hull_clear(point:Vector3,radius:float,height:float)->bool:
+	var hull:=AABB(point+Vector3(-radius,.08,-radius),Vector3(radius*2.,height-.08,radius*2.))
+	for body in map_boxes:
+		if hull.intersects(body):return false
+	for car in cars:
+		var volume:AABB=car.volume
+		if hull.intersects(volume):return false
+	return true
 
 # Authored walkable plazas/service roads. Never use random positions inside props.
 func d1_plaza_ground_site(point: Vector3) -> bool:
@@ -2305,20 +2358,7 @@ func d1_plaza_reinforcement_site(kind: String, allow_visible_entry: bool) -> Dic
 			continue
 		if MarketBlock.crosses(point,point,radius):
 			continue
-		var hull := AABB(point+Vector3(-radius,.08,-radius),Vector3(radius*2.,height-.08,radius*2.))
-		var blocked := false
-		for body in map_boxes:
-			if hull.intersects(body):
-				blocked=true
-				break
-		if blocked:
-			continue
-		for car in cars:
-			var volume: AABB=car.volume
-			if hull.intersects(volume):
-				blocked=true
-				break
-		if blocked:
+		if not d1_standing_hull_clear(point,radius,height):
 			continue
 		if D1SpawnVisibility.hidden(camera,planes,reference,point,opaque,radius,height):
 			return {"site":point,"ground":false}
@@ -2460,9 +2500,9 @@ func process_wave(dt: float) -> void:
 		groan_cd=1.68
 	for actor in wave_actors:
 		if not tower_actor_active(actor):continue
-		if not at_tower_landing() and is_instance_valid(d1_boarded_entry) and d1_boarded_entry.step(actor,dt):
-			continue
 		if GroundEmergence.step(actor,dt):
+			continue
+		if not at_tower_landing() and is_instance_valid(d1_boarded_entry) and d1_boarded_entry.step(actor,dt):
 			continue
 		var recoil:=move_toward(float(actor.get_meta("recoil")),0.0,dt*2.1)
 		actor.set_meta("recoil",recoil)

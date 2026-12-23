@@ -192,7 +192,9 @@ func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false,force_
 	if kind=="brute":
 		# Do not equip a generic walker on failure: keep the original industrial brute.
 		if allow_muse and actor.has_meta(&"d1_heavy_vest") and preload("res://levels/open_world_muse_zombie_skin.gd").equip(actor,true):
-			if actor.has_meta(GroundEmergence.ACTIVE):actor.set_meta(&"walker_ground_presenting",true)
+			if actor.has_meta(GroundEmergence.ACTIVE):
+				actor.set_meta(&"walker_ground_presenting",true)
+				WalkerGround.apply(actor,0.)
 			else:WalkerMotion.tick(actor,0.)
 		return
 	if kind=="walker" and is_instance_valid(d1_boarded_entry) and d1_boarded_entry.actor==actor:
@@ -200,7 +202,10 @@ func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false,force_
 		actor.hide()
 		if WalkerSkin.equip(actor,allow_muse):
 			actor.set_meta(&"walker_window_presenting",true)
-			WalkerWindow.apply(actor,d1_boarded_entry,0.0)
+			if actor.has_meta(GroundEmergence.ACTIVE):
+				actor.set_meta(&"walker_ground_presenting",true)
+				WalkerGround.apply(actor,0.)
+			else:WalkerWindow.apply(actor,d1_boarded_entry,0.0)
 		actor.visible=initial_visibility
 		return
 	if actor.has_meta(GroundEmergence.ACTIVE):
@@ -208,6 +213,7 @@ func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false,force_
 		actor.hide()
 		if WalkerSkin.equip(actor,allow_muse):
 			actor.set_meta(&"walker_ground_presenting",true)
+			WalkerGround.apply(actor,0.)
 		actor.visible=was_visible
 	elif WalkerSkin.equip(actor,allow_muse):
 		WalkerMotion.tick(actor,0.0)
@@ -309,18 +315,18 @@ func process_wave(dt:float)->void:
 			CrawlerArt.pose(actor)
 			if actor.has_meta(&"weighted_crawler"): CrawlerPose.tick(actor,dt)
 		elif is_instance_valid(actor) and actor.has_meta(&"walker_player"):
-			if actor.has_meta(&"walker_window_presenting"):
-				if is_instance_valid(d1_boarded_entry) and d1_boarded_entry.actor==actor:
-					WalkerWindow.apply(actor,d1_boarded_entry,dt)
-				else:
-					WalkerWindow.release(actor)
-					actor.remove_meta(&"walker_window_presenting")
-			elif actor.has_meta(&"walker_ground_presenting"):
+			if actor.has_meta(&"walker_ground_presenting"):
 				if actor.has_meta(GroundEmergence.ACTIVE):
 					WalkerGround.apply(actor,clampf(float(actor.get_meta(GroundEmergence.ACTIVE))/GroundEmergence.DURATION,0.,1.))
 				else:
 					WalkerGround.apply(actor,1.0)
 					actor.remove_meta(&"walker_ground_presenting")
+			elif actor.has_meta(&"walker_window_presenting"):
+				if is_instance_valid(d1_boarded_entry) and d1_boarded_entry.actor==actor:
+					WalkerWindow.apply(actor,d1_boarded_entry,dt)
+				else:
+					WalkerWindow.release(actor)
+					actor.remove_meta(&"walker_window_presenting")
 			else:
 				WalkerMotion.tick(actor,dt)
 		elif is_instance_valid(actor) and actor.get_meta(&"street_boss",false):
