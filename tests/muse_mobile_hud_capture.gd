@@ -1,5 +1,5 @@
 extends SceneTree
-## PRUEBA capture: Title->Play, Figma-inspired original mobile HUD, fire+reload+melee/jump/crouch.
+## PRUEBA capture: Title->Play, Figma-inspired original mobile HUD, clean HUD fire+reload/jump/crouch, essentials only.
 var dir:="/tmp"; var frame_no:=0
 func shot()->void:
 	root.get_texture().get_image().save_png("%s/hud_%02d.png"%[dir,frame_no]); frame_no+=1
@@ -25,7 +25,7 @@ func run()->void:
 	g.health=100; g.money=120; g.equip(false); g.pistol_ammo=g.PISTOL_CAPACITY
 	g.player.position=Vector3(0,0,5.85); g.yaw=0.0; g.pitch=-0.10; g.move_camera(); g.refresh()
 	var hud:Control=g.night_hud
-	var ok:bool=is_instance_valid(hud) and hud.action_buttons.size()==5
+	var ok:bool=is_instance_valid(hud) and hud.action_buttons.size()==4 and not g.throw_button.visible and not g.switch_button.visible
 	for i in 6: await process_frame; shot()
 	g.equip(false); g.pistol_ammo=g.PISTOL_CAPACITY; g.refresh()
 	var ammo0:int=g.pistol_ammo
@@ -41,7 +41,6 @@ func run()->void:
 	for i in 6: await process_frame; shot()
 	var crouched:bool=hud.crouched and g.player.scale.y<0.9
 	hud._action_press("crouch")
-	hud._action_press("melee")
 	for i in 6: await process_frame; shot()
 	print("HUD CAPTURE fired=",fired," reloaded=",reloaded," crouched=",crouched," buttons=",hud.action_buttons.size()," frames=",frame_no," ","PASS" if ok and fired and reloaded and crouched else "FAIL")
 	quit(0 if ok and fired and reloaded and crouched else 1)
