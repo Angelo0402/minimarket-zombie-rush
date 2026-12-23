@@ -18,6 +18,7 @@ var ready_btn:Button
 var back_btn:Button
 var host_btn:Button
 var find_btn:Button
+var online_btn:Button
 var preview:SubViewportContainer
 var stage_viewport:SubViewport
 var stage_caption:Label
@@ -164,7 +165,8 @@ func setup(lobby:Node3D,feedback:CanvasLayer)->void:
 	actions.size_flags_horizontal=Control.SIZE_EXPAND_FILL;actions.size_flags_stretch_ratio=.24;actions.add_theme_constant_override("separation",9);actions.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	body.add_child(actions);actions.add_child(_label("SESSION",21,CYAN))
 	host_btn=_button("HostBtn","HOST");host_btn.pressed.connect(game._start_host);actions.add_child(host_btn)
-	find_btn=_button("FindBtn","FIND MATCH");find_btn.pressed.connect(game._start_find);actions.add_child(find_btn)
+	find_btn=_button("FindBtn","FIND MATCH WI-FI");find_btn.pressed.connect(game._start_find);actions.add_child(find_btn)
+	online_btn=_button("OnlineBtn","FIND MATCH ONLINE");online_btn.pressed.connect(game._start_online);actions.add_child(online_btn)
 	ready_btn=_button("ReadyBtn","READY",true);ready_btn.pressed.connect(game._toggle_ready);actions.add_child(ready_btn)
 	var spacer:=Control.new();spacer.size_flags_vertical=Control.SIZE_EXPAND_FILL;spacer.mouse_filter=Control.MOUSE_FILTER_IGNORE;actions.add_child(spacer)
 	back_btn=_button("BackBtn","BACK");back_btn.pressed.connect(game._back_to_title);actions.add_child(back_btn)
@@ -184,7 +186,7 @@ func setup(lobby:Node3D,feedback:CanvasLayer)->void:
 		b.pressed.connect(game._choose_character.bind(id));grid.add_child(b);skin_buttons[id]=b
 	resized.connect(_reflow)
 	_reflow()
-	host_btn.visible=game.from_menu;find_btn.visible=game.from_menu
+	host_btn.visible=game.from_menu;find_btn.visible=game.from_menu;online_btn.visible=game.from_menu
 
 func _reflow()->void:
 	if not is_instance_valid(grid):return

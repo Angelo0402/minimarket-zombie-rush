@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://minimarket_internet_coop"]
+
+[ext_resource type="Script" path="res://coop/internet_coop.gd" id="1"]
+
+[node name="InternetCoop" type="Node3D"]
+script = ExtResource("1")

@@ -1063,3 +1063,9 @@ Pinned Dot 02e55d5 and Muse d102f9c. Dot owns HUD and visual hierarchy; Muse sys
 
 ## 2026-12-23 — Muse mobile HUD PRUEBA (Angelo Figma reference, original)
 Six seats. Angelo direct order overrides Dot HUD lane for this PRUEBA; coordinate merge with Dot, no main.gd edit. Original charcoal translucent circular buttons, cyan/red/amber accents, joystick left, big fire right, switch/grenade/dash/arc circles, new AIM/JUMP/CROUCH/RELOAD/MELEE real actions in night_district_hud.gd, real minimap dots top-right, wave/score/next pill top-center, weapon/ammo/health bottom-center, center crosshair free. No copied Figma/game assets. Capture Title->Play PASS fired/reloaded/crouched/buttons=5 frames=38; switch smoke PASS; hud_layout + open_world_night_hud FAIL identical on clean eb5bcb1 base (preexisting). Galaxy 60fps/touch feel unproven.
+
+## Internet co-op PRUEBA (2026-12-23, Muse)
+- Cloudflare relay deployed free: https://minimarket-coop-relay-prueba.angelo2231994.workers.dev/health OK.
+- FIND MATCH ONLINE queue pairs 2-4 across networks; CREATE CODE/JOIN private 6-char room. LAN Wi-Fi kept.
+- Host authority in coop/internet_coop.gd: movement, zombies, separate money, downed + teammate-hold revive.
+- VM Godot wss fails TLS handshake -29184 through sandbox egress MITM; real PC/phone TLS + two-phone different-network test still required. Not final.

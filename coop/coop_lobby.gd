@@ -116,6 +116,9 @@ func _start_host() -> void:
 	_hide_menu_buttons()
 	_refresh()
 
+func _start_online() -> void:
+	get_tree().change_scene_to_file("res://coop/internet_coop.tscn")
+
 func _start_find() -> void:
 	role = "client"
 	my_preset = 2
