@@ -203,6 +203,9 @@ var tick := 0.0
 var aim_desktop := false
 var fire_focus_left := 0.0
 var fire_focus_blend := 0.0
+var dry_click:AudioStreamPlayer
+var dry_click_count:=0
+var dry_click_next:=0.0
 var fire_sound: AudioStreamPlayer
 var coin_sound: AudioStreamPlayer
 var groan_cd := 0.35
@@ -1216,7 +1219,7 @@ func refresh() -> void:
 	var polish_visible:=not intro_playing and not changing_map and not resetting_run and health>0
 	mobile_combat_hud.update_combat_polish(health,capacity,countdown,tick<rifle_pickup_notice_until,polish_visible)
 	if is_instance_valid(switch_button):
-		switch_button.visible=wave_mode and (rifle_ammo>0 or not special_ammo.is_empty())
+		switch_button.visible=wave_mode and (rifle_ammo>0 or not special_ammo.is_empty() or (is_open_world_run() and weapon_collected))
 	if wave_mode:
 		alarm_label.visible=alarm_left>0.0 and not day_chapter_active
 		if alarm_label.visible:
@@ -1250,7 +1253,7 @@ func refresh() -> void:
 		elif is_instance_valid(rifle_drop):
 			hint.text="MINIMARKET  •  Pick up the highlighted rifle"
 		elif using_rifle:
-			hint.text="MINIMARKET  •  Your pistol takes over when the rifle is empty"
+			hint.text="MINIMARKET  •  Switch weapons when empty" if is_open_world_run() else "MINIMARKET  •  Your pistol takes over when the rifle is empty"
 		else:
 			hint.text="MINIMARKET  •  Backup pistol equipped"
 
@@ -1763,7 +1766,7 @@ func place_rifle() -> void:
 func equip(want_rifle: bool) -> void:
 	cancel_arsenal_fire()
 	special_weapon=""
-	using_rifle=want_rifle and rifle_ammo>0
+	using_rifle=want_rifle and (rifle_ammo>0 or (is_open_world_run() and weapon_collected))
 	sync_weapon()
 
 func sync_weapon() -> void:
@@ -1776,7 +1779,7 @@ func sync_weapon() -> void:
 	ammo=int(special_ammo.get(special_weapon,0)) if not special_weapon.is_empty() else rifle_ammo if using_rifle else pistol_ammo
 
 func equip_special(key:String) -> bool:
-	if special_capacity(key)<=0 or not upgrades.has(key) or int(special_ammo.get(key,0))<=0:
+	if special_capacity(key)<=0 or not upgrades.has(key) or (int(special_ammo.get(key,0))<=0 and not is_open_world_run()):
 		return false
 	cancel_arsenal_fire()
 	if Arsenal.CATALOG.has(key):
@@ -1789,10 +1792,10 @@ func equip_special(key:String) -> bool:
 
 func cycle_weapon() -> void:
 	var ready: Array[String]=["pistol"]
-	if rifle_ammo>0:
+	if rifle_ammo>0 or (is_open_world_run() and weapon_collected):
 		ready.append("rifle")
 	for key in special_keys():
-		if upgrades.has(key) and int(special_ammo.get(key,0))>0:
+		if upgrades.has(key) and (int(special_ammo.get(key,0))>0 or is_open_world_run()):
 			ready.append(key)
 	var current:=special_weapon if not special_weapon.is_empty() else "rifle" if using_rifle else "pistol"
 	var next_key:=ready[(ready.find(current)+1)%ready.size()]
@@ -1924,7 +1927,9 @@ func throw_grenade()->void:
 func stream_flamethrower(dt:float)->void:
 	if is_instance_valid(tower_lift) and (tower_lift.riding or tower_lift.selecting):
 		return
-	if not is_instance_valid(fx) or int(special_ammo.get("flame",0))<=0:
+	if not is_instance_valid(fx):return
+	if int(special_ammo.get("flame",0))<=0:
+		if is_open_world_run() and fire_cd<=0.0:dry_trigger()
 		return
 	if is_open_world_run():
 		player.rotation.y=yaw
@@ -1943,7 +1948,10 @@ func stream_flamethrower(dt:float)->void:
 		if int(special_ammo["flame"])<=0:
 			fx.end_flame()
 			flame_sound.stop()
-			equip(false)
+			if is_open_world_run():
+				cancel_arsenal_fire()
+				sync_weapon()
+			else:equip(false)
 			fire_cd=0.24
 		else:
 			sync_weapon()
@@ -1984,7 +1992,26 @@ func fire() -> void:
 		burst_delay=Arsenal.BURST_SPACING
 	emit_round(mode,rifle_shot)
 
+func dry_trigger()->void:
+	cancel_arsenal_fire()
+	pending_touch_shot=false
+	if tick<dry_click_next:return
+	if not is_instance_valid(dry_click):
+		dry_click=AudioStreamPlayer.new()
+		dry_click.name="DryTriggerClick"
+		dry_click.stream=preload("res://levels/dry_fire_cue.gd").make()
+		dry_click.bus=WORLD_AUDIO
+		dry_click.volume_db=-11.0
+		add_child(dry_click)
+	dry_click.play()
+	dry_click_count+=1
+	dry_click_next=tick+.35
+	fire_cd=maxf(fire_cd,.35)
+
 func emit_round(mode:String,rifle_shot:bool)->void:
+	if is_open_world_run() and ((rifle_shot and rifle_ammo<=0) or (not mode.is_empty() and int(special_ammo.get(mode,0))<=0)):
+		dry_trigger()
+		return
 	if not mode.is_empty():
 		if int(special_ammo.get(mode,0))<=0:
 			equip(false)
@@ -2053,7 +2080,10 @@ func emit_round(mode:String,rifle_shot:bool)->void:
 	else:
 		launch_shot(safe_origin,rifle_shot,mode)
 	if (not mode.is_empty() and int(special_ammo[mode])==0) or (rifle_shot and rifle_ammo==0):
-		equip(false)
+		if is_open_world_run():
+			cancel_arsenal_fire()
+			sync_weapon()
+		else:equip(false)
 	else:
 		sync_weapon()
 	refresh()

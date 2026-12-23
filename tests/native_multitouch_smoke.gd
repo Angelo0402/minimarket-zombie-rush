@@ -15,11 +15,21 @@ func drag(i:int,p:Vector2,rel:Vector2)->void:
 	e.relative=rel
 	root.push_input(e,true)
 func run()->void:
-	var g:Node=(load("res://main.tscn") as PackedScene).instantiate()
-	root.add_child(g)
+	change_scene_to_file("res://menu/title.tscn")
+	await scene_changed
+	current_scene.play.pressed.emit()
+	await scene_changed
+	var g=current_scene
+	for i in 900:
+		if not g.intro_playing:break
+		await process_frame
+	if g.intro_playing or not g.is_open_world_run() or not is_instance_valid(g.night_hud):
+		print("FAIL real shoulder gameplay / HUD not ready");quit(1);return
+	# Control only time progression; events still dispatch through the root viewport.
 	g.set_process(false)
-	g.set_camera_mode(false)
-	await process_frame
+	g.reset_controls()
+	g.fire_cd=0.
+	g.equip(false)
 	var v:=root.get_visible_rect().size
 	var left:=v*Vector2(.30,.48)
 	var right:=v*Vector2(.68,.48)

@@ -139,7 +139,7 @@ func _ready() -> void:
 	stack.add_child(wardrobe_button)
 	wardrobe_button.pressed.connect(open_wardrobe)
 	var credit_label:=Label.new()
-	credit_label.text="Weapon models: 00amza (CC BY 4.0)"
+	credit_label.text="Weapon models: 00amza (CC BY 4.0)\nCar models: Comrade1280 (CC BY 4.0)"
 	credit_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	credit_label.add_theme_font_size_override("font_size",15)
 	stack.add_child(credit_label)

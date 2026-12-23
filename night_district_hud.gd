@@ -81,6 +81,12 @@ func configure(g:Node3D,presentation_only:bool=false)->void:
 	for control in [g.throw_button,g.switch_button,g.player_dash.button]:
 		if is_instance_valid(control):
 			control.modulate.a=0.0
+	if layout_only and is_instance_valid(g.switch_button):
+		# Fixed above FIRE. The hit control and our drawn plate use identical bounds.
+		g.switch_button.offset_left=-202
+		g.switch_button.offset_right=-42
+		g.switch_button.offset_top=-297
+		g.switch_button.offset_bottom=-224
 	if not layout_only:
 		arc_button=Button.new()
 		arc_button.name="ArcDischarge"
@@ -139,10 +145,10 @@ func _process(dt:float)->void:
 	var next_arms:Array[String]=[]
 	if weapon!="pistol":
 		next_arms.append("pistol")
-	if weapon!="rifle" and game.rifle_ammo>0:
+	if weapon!="rifle" and (game.rifle_ammo>0 or (layout_only and game.weapon_collected)):
 		next_arms.append("rifle")
 	for key:Variant in game.special_ammo:
-		if String(key)!=weapon and int(game.special_ammo[key])>0 and next_arms.size()<3:
+		if String(key)!=weapon and (layout_only or int(game.special_ammo[key])>0) and next_arms.size()<3:
 			next_arms.append(String(key))
 	other_arms=next_arms
 	hidden_by_mode=game.changing_map or game.intro_playing
@@ -155,7 +161,9 @@ func _process(dt:float)->void:
 		open_wave_countdown=original.next_wave_seconds if notices else 0
 		open_pickup_notice=notices and original.rifle_pickup_notice
 		open_ammo_warning=original.ammo_warning()
-		if weapon=="flame" and open_ammo_warning=="LOW AMMO":
+		if notices and ammo_count==0 and weapon!="pistol":
+			open_ammo_warning="EMPTY  •  SWITCH"
+		elif weapon=="flame" and open_ammo_warning=="LOW AMMO":
 			open_ammo_warning="LOW FUEL"
 	var snapshot:Array=[score,streak,streak_band,arc_charge,arc_limit,hp,cash,ammo_count,live_count,wave_number,grenade_count,dash_fraction,speed_left_seconds,speed_fraction,rapid_active,xp_status,weapon,other_arms,hidden_by_mode,game.switch_button.visible,open_wave_countdown,open_pickup_notice,open_ammo_warning]
 	if snapshot!=appearance or previous_tail!=_damage_left:
@@ -328,8 +336,14 @@ func _draw()->void:
 		gren(p-Vector2(27,12),tint)
 		word(str(grenade_count),p.x+23,p.y+8,24,tint,0.5)
 	if game.switch_button.visible:
-		var p:=action_bounds(game.switch_button).get_center()
-		rect_border(Rect2(p-Vector2(31,21),Vector2(62,42)))
+		var bounds:=action_bounds(game.switch_button)
+		var p:=bounds.get_center()
+		if layout_only:
+			rect_border(bounds)
+			word("SWITCH",p.x,p.y+22,19,INK,0.5)
+			p.y-=12
+		else:
+			rect_border(Rect2(p-Vector2(31,21),Vector2(62,42)))
 		draw_line(p+Vector2(-13,-4),p+Vector2(11,-4),INK,3,true)
 		draw_line(p+Vector2(13,5),p+Vector2(-11,5),INK,3,true)
 		poly(p,[Vector2(8,-10),Vector2(15,-4),Vector2(8,1)],INK)

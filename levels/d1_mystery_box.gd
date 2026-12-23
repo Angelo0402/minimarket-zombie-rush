@@ -66,10 +66,10 @@ func setup(host:Node3D)->void:
 	for key in KEYS:
 		var mount:=Node3D.new()
 		display_root.add_child(mount)
-		if key in ["pistol","rifle"]:
-			game.make_weapon(mount,Vector3.ZERO,key=="rifle")
-		else:
-			ArsenalModels.build(game,mount,key)
+		# All normal previews instantiate the same GLB and grip transform
+		# as the held model. Ray and Echo keep their own existing visuals.
+		mount.name="RewardMount_"+key
+		ArsenalModels.build(game,mount,key)
 		mount.hide()
 		previews.append(mount)
 	lamp=OmniLight3D.new()
