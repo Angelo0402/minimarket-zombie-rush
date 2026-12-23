@@ -39,7 +39,7 @@ func _ready() -> void:
 	rng.randomize()
 	_build_world()
 	_build_ui()
-	_spawn_player(1, Chars.selected_id(), Vector3(-0.6,0,3.2), true)
+	_spawn_player(1, "operator_sand", Vector3(-0.6,0,3.2), true)
 	var args := OS.get_cmdline_user_args()
 	for a in args:
 		if a == "--online-queue": auto = true; _find_match()
@@ -170,8 +170,8 @@ func _move_local(delta:float) -> void:
 	me.pos=pos; (me.node as Node3D).position=pos
 	if input.length()>0.1:
 		(me.node as Node3D).rotation.y=lerp_angle((me.node as Node3D).rotation.y,atan2(input.x,input.y),0.25)
-		Chars.drive(me.node,3.4,false,false,false,false,false)
-	else: Chars.drive(me.node,0,false,false,fire_held,false,false)
+		Chars.play(me.node,"walk_forward")
+	else: Chars.play(me.node,"aim_idle" if fire_held else "idle")
 	if fire_held or (auto and matched and int(elapsed*2)%2==0):
 		if int(elapsed*8)!=int((elapsed-delta)*8): _fire()
 
@@ -267,12 +267,12 @@ func _on_msg(m:Dictionary) -> void:
 			if is_host:
 				players[my_peer].money=500; authority.wallets[my_peer]=0
 				_spawn_wave()
-			_send({"t":"hello","look":Chars.selected_id(),"pos":_v(players[my_peer].pos)})
+			_send({"t":"hello","look":"operator_sand","pos":_v(players[my_peer].pos)})
 		"hello","state":
 			var peer=int(m.get("from",0)); if peer<=0 or peer==my_peer: return
 			var pos=_from_v(m.get("pos",[0.6,0,3.2]))
 			if not players.has(peer):
-				_spawn_player(peer,String(m.get("look",Chars.DEFAULT_ID)),pos)
+				_spawn_player(peer,String(m.get("look","operator_sand")),pos)
 				if is_host: authority.wallets[peer]=0
 			players[peer].pos=pos; (players[peer].node as Node3D).position=pos
 			if m.has("hp"): players[peer].hp=int(m.hp)
