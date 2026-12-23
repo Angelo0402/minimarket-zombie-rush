@@ -22,6 +22,13 @@ var slide_home:Vector3
 var mag:Node3D
 var spare:Node3D
 var kick:=1.0
+var pitch:=0.0
+# Visual bore exits in original GLB space. Keep projectile collision independent.
+const TIP = {
+ "pistol":Vector3(-.184,.021,0), "rifle":Vector3(-.601,.001,.011),
+ "smg":Vector3(-.252,.026,0), "heavy_rifle":Vector3(-.667,.005,0),
+ "burst_rifle":Vector3(-.545,.002,0), "sniper":Vector3(-.959,-.03,0)
+}
 var phase:=-1.0
 var bones:Dictionary={}
 var support_goal:Vector3
@@ -89,6 +96,10 @@ func select(key:String)->void:
   kind=key
   step(0.0,0.0)
 
+func muzzle()->Vector3:
+ var model:Node3D=mounts[kind].get_node("PackWeapon_"+kind)
+ return model.to_global(TIP[kind])
+
 func _arm(side:String,goal:Vector3,rot:Basis)->void:
  var upper:int=bones["upper_arm"+side]
  var lower:int=bones["forearm"+side]
@@ -119,8 +130,9 @@ func step(dt:float,reload_left:float)->void:
  var recoil:=sin(PI*minf(1.0,kick/.17)) if t<0 else 0.0
  var short:=kind in ["pistol","ray_pistol"]
  var shoulder:Vector3=rig.get_bone_global_pose(bones["upper_arm_r"]).origin
- var aim:=Basis(Vector3.RIGHT,.12*lift+.086*recoil)
- var right:=shoulder+Vector3(-.155 if short else -.088,-.018-.082*lift+.009*recoil,(-.451 if short else -.271)+.055*lift+.018*recoil)
+ var elevation:=clampf(pitch,-.27,.26)*(1.0-lift)
+ var aim:=Basis(Vector3.RIGHT,elevation+.12*lift+.086*recoil)
+ var right:=shoulder+Basis(Vector3.RIGHT,elevation)*Vector3(-.155 if short else -.088,-.018-.082*lift+.009*recoil,(-.451 if short else -.271)+.055*lift+.018*recoil)
  _arm("_r",right,aim*AXES)
  var socket:Transform3D=rig.get_bone_global_pose(bones["weapon_socket_r"])
  var space:=Transform3D(socket.basis*AXES.inverse(),socket.origin)

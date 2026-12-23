@@ -38,6 +38,7 @@ func run():
   return
  var g=game
  var grip=g.operator_grip
+ g.player.position=Vector3(-2.2,0,18.4)
  if g.player.get_meta("angelo_character_id")!=chosen:errors+=1
  print("SPAWN ",chosen," at ",g.player.position," socket ",grip.transform," slide ",grip.slide)
  if view>=0:
@@ -49,7 +50,7 @@ func run():
   for n in g.find_children("*","CanvasLayer",true,false):n.visible=false
  var seen={}
  var phases={}
- var rate:=60.0
+ var clips={}
  for j in 240:
   var state:="idle"
   g.stick=Vector2.ZERO
@@ -63,6 +64,8 @@ func run():
    g.stick=Vector2(1,0)
    state="strafe"
   elif j>=96:state="aim"
+  if j==96:g.aim(Vector2(0,-32))
+  g.shoot_mouse=j>=111 and j<116
   if j==111:
    g.fire_cd=0.0
    g.fire()
@@ -93,6 +96,7 @@ func run():
    focus.global_position=pos+rot*eye
    focus.look_at(target)
    await RenderingServer.frame_post_draw
+  clips[grip.anim.current_animation]=true
   var s:Skeleton3D=grip.rig
   var right:Transform3D=s.global_transform*s.get_bone_global_pose(s.find_bone("hand_r"))
   var expected=right*Transform3D(grip.AXES.inverse(),Vector3(0,.065,0))
@@ -119,6 +123,9 @@ func run():
  var log=FileAccess.open(out.path_join(chosen+".csv"),FileAccess.WRITE)
  log.store_string("\n".join(samples))
  log.close()
+ print("CLIPS ",clips)
+ for expected_clip in ["aim_idle","walk_forward","run_forward","strafe_right","shoot_pistol","reload_pistol"]:
+  if not clips.has(expected_clip):errors+=1
  if seen.size()!=4 or phases.size()!=3:errors+=1
  print("GRIP ",chosen," frames=",measured," max_mm=",worst," support_mm=",left_error," phases=",phases," seen=",seen," errors=",errors)
  quit(0 if errors==0 else 1)

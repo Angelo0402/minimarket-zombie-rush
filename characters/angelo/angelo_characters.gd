@@ -72,6 +72,15 @@ static func spawn(id: String) -> Node3D:
 	root.scale = Vector3.ONE * s
 	root.position.y = 0.0 if is_operator(id) else 0.005 * s
 	root.set_meta("target_height", TARGET_HEIGHT)
+	if is_operator(id):
+		# The five palettes are linear COLOR_0 values. Some Godot importers
+		# leave vertex albedo disabled for the GLB's shared Woven material.
+		for part in root.find_children("*","MeshInstance3D",true,false):
+			var source = part.get_active_material(0)
+			if source is StandardMaterial3D and not source.vertex_color_use_as_albedo:
+				var palette = source.duplicate()
+				palette.vertex_color_use_as_albedo = true
+				part.material_override = palette
 	var anim := _find_anim(root)
 	if anim != null:
 		for a in anim.get_animation_list():

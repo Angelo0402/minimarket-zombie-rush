@@ -1532,6 +1532,7 @@ func _process(dt: float) -> void:
 			float(player.get_meta("hero_reload_pose_left", 0.0)) > 0.0,
 			is_instance_valid(flinch_tween) and flinch_tween.is_running())
 		if is_instance_valid(operator_grip):
+			operator_grip.pitch=pitch
 			operator_grip.step(dt,float(player.get_meta("hero_reload_pose_left",0.0)))
 	move_camera(dt)
 	muzzle_sprite.tick(dt)
@@ -1938,7 +1939,12 @@ func emit_round(mode:String,rifle_shot:bool)->void:
 	if is_instance_valid(operator_grip):
 		operator_grip.kick=0.0
 		visual_mount=null # Operator recoil drives the wrist, never a second kick on the weapon.
-	muzzle_sprite.trigger(light_flash.global_position,player,yaw,visual_mount)
+	if is_instance_valid(operator_grip) and operator_grip.TIP.has(operator_grip.kind):
+		var safe_origin:=light_flash.position
+		muzzle_sprite.trigger(operator_grip.muzzle(),operator_grip.grip,yaw,null)
+		light_flash.position=safe_origin
+	else:
+		muzzle_sprite.trigger(light_flash.global_position,player,yaw,visual_mount)
 	if mode=="echo_resonator":
 		var cursor:=get_viewport().get_visible_rect().size*0.5
 		var sight:=camera.project_ray_normal(cursor)
