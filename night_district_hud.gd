@@ -86,26 +86,15 @@ func configure(g:Node3D,presentation_only:bool=false)->void:
 	for control in [g.throw_button,g.switch_button,g.player_dash.button]:
 		if is_instance_valid(control):
 			control.modulate.a=0.0
+			control.visible=false
+			control.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	if layout_only and is_instance_valid(g.switch_button):
 		# Fixed above FIRE. The hit control and our drawn plate use identical bounds.
 		g.switch_button.offset_left=-202
 		g.switch_button.offset_right=-42
 		g.switch_button.offset_top=-297
 		g.switch_button.offset_bottom=-224
-	if not layout_only:
-		arc_button=Button.new()
-		arc_button.name="ArcDischarge"
-		arc_button.focus_mode=Control.FOCUS_NONE
-		arc_button.modulate.a=0.0
-		arc_button.tooltip_text="Arc Discharge"
-		add_child(arc_button)
-		arc_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-		arc_button.offset_left=-365
-		arc_button.offset_right=-228
-		arc_button.offset_top=-106
-		arc_button.offset_bottom=-39
-		arc_button.pressed.connect(_arc_press)
-	for spec in [["aim",-235,-350],["jump",-122,-362],["crouch",-325,-335],["reload",-410,-300],["melee",-485,-250]]:
+	for spec in [["aim",-252,-210],["jump",-122,-285],["crouch",-285,-122],["reload",-235,-52]]:
 		var b:=Button.new()
 		b.name="Hud_"+String(spec[0])
 		b.focus_mode=Control.FOCUS_NONE
@@ -173,6 +162,10 @@ func pointer_blocks(at:Vector2)->bool:
 func _process(dt:float)->void:
 	if not is_instance_valid(game):
 		return
+	for control in [game.throw_button,game.switch_button,game.player_dash.button]:
+		if is_instance_valid(control) and control.visible:
+			control.visible=false
+			control.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	var mode:Variant=game.get("night_combat")
 	# Paint only on change; camera movement and the rest of the render loop add no HUD allocations.
 	score=int(mode.score) if is_instance_valid(mode) else 0
@@ -338,116 +331,38 @@ func minimap(c:Vector2,r:float)->void:
 func _draw()->void:
 	if not is_instance_valid(game) or hidden_by_mode:
 		return
-	var safe:=32.0
+	var safe:=28.0
 	if DisplayServer.get_name()!="headless" and OS.has_feature("mobile"):
 		var screen_safe:Rect2i=DisplayServer.get_display_safe_area()
 		if screen_safe.has_area() and DisplayServer.window_get_size().x>0:
-			safe=maxf(safe,float(screen_safe.position.x)*size.x/float(DisplayServer.window_get_size().x)+18.0)
+			safe=maxf(safe,float(screen_safe.position.x)*size.x/float(DisplayServer.window_get_size().x)+14.0)
 	var left:=safe
-	var top:=29.0
-	coin(Vector2(left,top+1))
-	word(digits(cash),left+31,top+22,32,MONEY_COLOR)
-	health_bar(Vector2(left,top+43))
-	if hp>0 and hp<=25:
-		var low_hp:=Rect2(left+180,top+39,105,30)
-		draw_rect(low_hp,Color("#20151fee"))
-		draw_rect(low_hp,Color("#ffbc65"),false,2.0)
-		word("LOW · %d HP"%hp,low_hp.get_center().x,top+60,16,Color("#ffe5b1"),0.5)
-	else:
-		word("%d HP"%hp,left+184,top+61,19,INK)
-	var power_y:=top+142
-	# Follow the existing START button, never modify its layout or input hitbox.
-	if is_instance_valid(game.pause_panel) and is_instance_valid(game.pause_panel.start_button):
-		power_y=maxf(power_y,action_bounds(game.pause_panel.start_button).end.y+10.0)
-	if speed_left_seconds>0:
-		var chip:=Rect2(left,power_y,163,35)
-		rect_border(chip,Color("#0f312fc9"))
-		bolt(chip.position+Vector2(8,7),POWER_COLOR,0.54)
-		word("SPEED  %d s"%speed_left_seconds,chip.position.x+31,chip.position.y+22,16,POWER_COLOR)
-		draw_rect(Rect2(chip.position+Vector2(8,29),Vector2(147,3)),Color("#294743"))
-		draw_rect(Rect2(chip.position+Vector2(8,29),Vector2(147.0*speed_fraction/24.0,3)),POWER_COLOR)
-		power_y+=42
-	if rapid_active:
-		var chip:=Rect2(left,power_y,163,30)
-		rect_border(chip,Color("#122630d9"))
-		bolt(chip.position+Vector2(8,6),ARC_COLOR,0.55)
-		word("RAPID FIRE",chip.position.x+31,chip.position.y+21,15,ARC_COLOR)
+	var top:=24.0
+	# Top-left compact: money + health only.
+	coin(Vector2(left,top))
+	word("$"+digits(cash),left+28,top+19,24,MONEY_COLOR)
+	health_bar(Vector2(left,top+32))
+	word("%d"%hp,left+176,top+50,16,COMBO_COLOR if hp<=25 else INK)
+	# Top-center compact wave pill. Center of screen stays free.
 	var center:=size.x*0.5
-	minimap(Vector2(size.x-72,72),46)
-	rect_border(Rect2(center-170,top-8,340,86 if not layout_only else 62))
-	if not layout_only:
-		var score_text:=digits(score)
-		word(score_text,center,top+32,mini(61,floori(550.0/float(maxi(1,score_text.length())))),INK,0.5)
-		word("%dx"%streak if streak>0 else "0x",center,top+65,33,COMBO_COLOR if streak>0 else TEXT_DIM,0.5)
-		if streak>0:
-			var progress:=Rect2(center-37,top+71,74,3)
-			draw_rect(progress,SHADOW)
-			draw_rect(Rect2(progress.position,Vector2(progress.size.x*streak_band/17.0,progress.size.y)),COMBO_COLOR)
-	word("WAVE  %d   /   %02d LEFT"%[wave_number,live_count],center,top+(32 if layout_only else 96),18,TEXT_DIM,0.5)
-	if layout_only:
-		if open_wave_countdown>0:
-			word("NEXT WAVE  %d"%open_wave_countdown,center,top+55,17,MONEY_COLOR,0.5)
-		elif open_pickup_notice:
-			word("RIFLE PICKED UP",center,top+55,17,POWER_COLOR,0.5)
-	# Gear panel lives clear of the default left thumb rest at x122.
-	var gear:=Rect2(center-150,size.y-104,300,92)
-	rect_border(gear)
-	gun(gear.position+Vector2(13,18),weapon,1.25)
-	word(str(ammo_count),gear.end.x-12,gear.position.y+41,39,INK if ammo_count>0 else COMBO_COLOR,1.0)
-	var gear_caption:=open_ammo_warning if not open_ammo_warning.is_empty() else weapon.replace("_"," ").to_upper()
-	word(gear_caption,gear.position.x+13,gear.position.y+59,15,MONEY_COLOR if not open_ammo_warning.is_empty() else TEXT_DIM)
-	if not xp_status.is_empty():
-		var level:=int(xp_status.get("level",1))
-		var earned:=int(xp_status.get("xp",0))
-		var goal:=int(xp_status.get("needed",xp_status.get("goal",0)))
-		var at_max:=bool(xp_status.get("maxed",goal<=0))
-		var fraction:=1.0 if at_max else clampf(float(earned)/float(maxi(goal,1)),0.0,1.0)
-		word("LVL %d"%level,gear.position.x+13,gear.position.y+80,15,XP_COLOR)
-		word("MAX LVL" if at_max else "%d / %d XP"%[earned,goal],gear.end.x-12,gear.position.y+80,14,XP_COLOR,1.0)
-		var xp_track:=Rect2(gear.position+Vector2(13,88),Vector2(180,6))
-		draw_rect(xp_track,Color("#453c2d"))
-		draw_rect(Rect2(xp_track.position,Vector2(xp_track.size.x*fraction,xp_track.size.y)),XP_COLOR)
-	health_bar(Vector2(gear.position.x+118,gear.position.y+62))
-	var slot:=Vector2(gear.position.x+14,gear.position.y+(99.0 if not xp_status.is_empty() else 75.0))
-	for key:String in other_arms:
-		gun(slot,key,0.63,NEXT_DIM)
-		slot.x+=42.0
-	if is_instance_valid(game.throw_button):
-		var r:=action_bounds(game.throw_button)
-		var p:=r.get_center()
-		var tint:=INK if grenade_count>0 else TEXT_DIM
-		circle_button(p,36,"",tint,grenade_count>0)
-		gren(p-Vector2(18,16),tint)
-		word(str(grenade_count),p.x+16,p.y+22,20,tint,0.5)
-	if game.switch_button.visible:
-		var bounds:=action_bounds(game.switch_button)
-		var p:=bounds.get_center()
-		circle_button(p,42,"",INK,true)
-		if layout_only:
-			word("SWITCH",p.x,p.y+30,13,INK,0.5)
-			p.y-=10
-		draw_line(p+Vector2(-13,-4),p+Vector2(11,-4),INK,3,true)
-		draw_line(p+Vector2(13,5),p+Vector2(-11,5),INK,3,true)
-		poly(p,[Vector2(8,-10),Vector2(15,-4),Vector2(8,1)],INK)
-		poly(p,[Vector2(-8,0),Vector2(-15,5),Vector2(-8,11)],INK)
-	var dash:=action_bounds(game.player_dash.button).get_center()
-	circle_button(dash,36,"",INK,dash_fraction==12)
-	var dash_tint:=INK if dash_fraction==12 else TEXT_DIM
-	poly(dash,[Vector2(-17,-7),Vector2(-11,-7),Vector2(-4,0),Vector2(-11,7),Vector2(-17,7),Vector2(-10,0)],dash_tint)
-	poly(dash,[Vector2(-5,-7),Vector2(1,-7),Vector2(8,0),Vector2(1,7),Vector2(-5,7),Vector2(2,0)],dash_tint)
-	draw_rect(Rect2(dash+Vector2(-22,12),Vector2(44,3)),SHADOW)
-	if dash_fraction>0:
-		draw_rect(Rect2(dash+Vector2(-22,12),Vector2(44*dash_fraction/12.0,3)),dash_tint)
-	var labels:={"aim":"AIM","jump":"JUMP","crouch":"CROUCH","reload":"RELOAD","melee":"MELEE"}
+	rect_border(Rect2(center-105,top-6,210,40))
+	word("WAVE %d  ·  %02d LEFT"%[wave_number,live_count],center,top+21,17,INK,0.5)
+	if open_wave_countdown>0:
+		word("NEXT %d"%open_wave_countdown,center,top+52,15,MONEY_COLOR,0.5)
+	elif open_pickup_notice:
+		word("RIFLE",center,top+52,15,POWER_COLOR,0.5)
+	# Bottom-center compact ammo only.
+	var ammo_text:=str(ammo_count)
+	rect_border(Rect2(center-62,size.y-58,124,44))
+	gun(Vector2(center-48,size.y-44),weapon,0.9)
+	word(ammo_text,center+48,size.y-24,28,INK if ammo_count>0 else COMBO_COLOR,1.0)
+	if not open_ammo_warning.is_empty():
+		word(open_ammo_warning,center,size.y-66,14,MONEY_COLOR,0.5)
+	# Essential touch buttons only: AIM / JUMP / CROUCH / RELOAD around FIRE.
+	var labels:={"aim":"AIM","jump":"JUMP","crouch":"CROUCH","reload":"RELOAD"}
 	for kind in action_buttons:
+		if not labels.has(kind):
+			continue
 		var b:Control=action_buttons[kind]
-		var active:bool=(kind=="aim" and aim_held) or (kind=="crouch" and crouched) or (kind=="reload" and reload_left>0.0) or (kind=="melee" and melee_cd>0.0)
-		circle_button(action_bounds(b).get_center(),32,labels[kind],INK,active)
-	if not is_instance_valid(arc_button):
-		return
-	var arc:=action_bounds(arc_button).get_center()
-	circle_button(arc,40,"",INK,arc_charge>0)
-	var arc_tint:=ARC_COLOR if arc_charge>0 else TEXT_DIM
-	bolt(arc-Vector2(39,15),arc_tint,0.86)
-	word("ARC",arc.x-9,arc.y-2,15,arc_tint)
-	word("%d/%d"%[arc_charge,arc_limit],arc.x+37,arc.y+16,21,arc_tint,1.0)
+		var active:bool=(kind=="aim" and aim_held) or (kind=="crouch" and crouched) or (kind=="reload" and reload_left>0.0)
+		circle_button(action_bounds(b).get_center(),30,labels[kind],INK,active)

@@ -90,7 +90,7 @@ func _build_hud() -> void:
 	if hud_layer != null: return
 	hud_layer = CanvasLayer.new(); hud_layer.layer = 20; add_child(hud_layer)
 	hud_label = Label.new(); hud_label.position = Vector2(24, 58)
-	hud_label.add_theme_font_size_override("font_size", 22)
+	hud_label.add_theme_font_size_override("font_size", 15)
 	hud_label.add_theme_color_override("font_shadow_color", Color.BLACK)
 	hud_label.add_theme_constant_override("shadow_offset_x", 2)
 	hud_label.add_theme_constant_override("shadow_offset_y", 2)
@@ -576,8 +576,9 @@ func _update_hud() -> void:
 	for peer in peers:
 		if bool(peers[peer].down):
 			down_txt = "  DOWN %d%%" % int(float(peers[peer].revive) / REVIVE_TIME * 100.0)
-	hud_label.text = "%s  ROOM %s  Players %d  Wave %d%s" % [
-		"HOST" if is_host else "GUEST", room, peers.size(), game.wave, down_txt]
+	# Clean HUD: wave already shown by main HUD; only surface DOWN state here.
+	hud_label.text = down_txt.strip_edges()
+	hud_label.visible = down_txt != ""
 	var show_revive := false
 	for peer in peers:
 		if peer != my_peer and bool(peers[peer].down) and not game.coop_down:
