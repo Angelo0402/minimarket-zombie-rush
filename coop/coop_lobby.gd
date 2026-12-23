@@ -9,6 +9,11 @@ extends Node3D
 ##      godot --path . res://coop/coop_lobby.tscn -- --role=capture --out=/tmp/frames
 const Session := preload("res://coop/coop_session.gd")
 const Feedback := preload("res://coop/feedback_button.gd")
+const Layout := preload("res://coop/coop_lobby_layout.gd")
+var lobby_layout:Control
+var stage_camera:Camera3D
+var stage_platform:MeshInstance3D
+var stage_visible_count:=0
 var feedback: CanvasLayer
 const PORT := Session.GAME_PORT
 const DISCOVERY_PORT := Session.DISCOVERY_PORT
@@ -387,100 +392,123 @@ func _finish(result: Dictionary) -> void:
 	get_tree().quit(0 if bool(result.get("ok", false)) else 1)
 
 func _build_room() -> void:
-	var cam := Camera3D.new()
-	cam.position = Vector3(0, 3.2, 8.5)
-	cam.look_at_from_position(Vector3(0, 3.2, 8.5), Vector3(0, 1.2, 0))
-	add_child(cam)
-	var light := DirectionalLight3D.new()
-	light.rotation_degrees = Vector3(-50, -30, 0)
-	add_child(light)
-	var env := WorldEnvironment.new()
-	var e := Environment.new()
-	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color(0.08, 0.1, 0.16)
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.5, 0.55, 0.7)
-	env.environment = e
-	add_child(env)
-	var floor_mesh := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(14, 0.2, 8)
-	floor_mesh.mesh = box
-	floor_mesh.position.y = -0.1
-	var fm := StandardMaterial3D.new()
-	fm.albedo_color = Color(0.16, 0.18, 0.24)
-	floor_mesh.material_override = fm
-	add_child(floor_mesh)
-	# Same Angelo GLB (36 bones) as the match; seat character id picks the model.
-	for i in 4:
-		var body := Node3D.new()
-		body.position = Vector3(-3.6 + i * 2.4, 0, 0)
-		add_child(body)
-		avatars.append(body)
-	var layer := CanvasLayer.new()
+	var layer:=CanvasLayer.new()
 	add_child(layer)
-	feedback = Feedback.new()
-	feedback.scope = "coop_lobby"
+	feedback=Feedback.new()
+	feedback.scope="coop_lobby"
+	feedback.layer=10
 	add_child(feedback)
-	status_label = _label(layer, Vector2(40, 24), 44)
-	seats_label = _label(layer, Vector2(40, 90), 30)
-	timer_label = _label(layer, Vector2(40, 405), 30)
-	_build_character_picker(layer)
-	if from_menu:
-		host_button = Button.new()
-		host_button.text = "HOST"
-		host_button.position = Vector2(330, 150)
-		host_button.custom_minimum_size = Vector2(240, 64)
-		host_button.add_theme_font_size_override("font_size", 30)
-		host_button.pressed.connect(_start_host)
-		layer.add_child(host_button)
-		find_button = Button.new()
-		find_button.text = "FIND MATCH"
-		find_button.position = Vector2(600, 150)
-		find_button.custom_minimum_size = Vector2(280, 64)
-		find_button.add_theme_font_size_override("font_size", 30)
-		find_button.pressed.connect(_start_find)
-		layer.add_child(find_button)
-		var back := Button.new()
-		back.text = "BACK"
-		back.position = Vector2(900, 150)
-		back.custom_minimum_size = Vector2(220, 58)
-		back.add_theme_font_size_override("font_size", 28)
-		back.pressed.connect(func() -> void:
-			if discovery != null:
-				discovery.close()
-				discovery = null
-			multiplayer.multiplayer_peer = null
-			get_tree().change_scene_to_file("res://menu/title.tscn"))
-		layer.add_child(back)
+	lobby_layout=Layout.new()
+	layer.add_child(lobby_layout)
+	lobby_layout.setup(self,feedback)
+	status_label=lobby_layout.status
+	timer_label=lobby_layout.timer
+	host_button=lobby_layout.host_btn
+	find_button=lobby_layout.find_btn
+	# Same character models, existing session avatar slots, now mounted
+	# inside the actual central stage viewport (one camera and world).
+	var world:SubViewport=lobby_layout.stage_viewport
+	var cam:=Camera3D.new()
+	cam.position=Vector3(0,1.62,5.8)
+	cam.fov=31.
+	world.add_child(cam)
+	cam.look_at(Vector3(0,.88,0))
+	cam.current=true
+	stage_camera=cam
+	var key:=DirectionalLight3D.new()
+	key.rotation_degrees=Vector3(-48,-35,0)
+	key.light_color=Color(1.,.85,.67)
+	key.light_energy=2.0
+	world.add_child(key)
+	var rim:=DirectionalLight3D.new()
+	rim.rotation_degrees=Vector3(-35,145,0)
+	rim.light_color=Color("#52cbdc")
+	rim.light_energy=1.20
+	world.add_child(rim)
+	var env:=WorldEnvironment.new()
+	var e:=Environment.new()
+	e.background_mode=Environment.BG_COLOR
+	e.background_color=Color("#0b1822")
+	e.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color=Color("#b5c7d6")
+	e.ambient_light_energy=.85
+	env.environment=e
+	world.add_child(env)
+	var floor_mesh:=MeshInstance3D.new()
+	var box:=BoxMesh.new();box.size=Vector3(12,.18,8)
+	floor_mesh.mesh=box;floor_mesh.position.y=-.11
+	var fm:=StandardMaterial3D.new();fm.albedo_color=Color("#172936");fm.roughness=.72
+	floor_mesh.material_override=fm;world.add_child(floor_mesh)
+	# Low original display disc remains visual; characters stay metric 1.63m.
+	var platform:=MeshInstance3D.new()
+	var disc:=CylinderMesh.new();disc.top_radius=2.8;disc.bottom_radius=2.8;disc.height=.08;disc.radial_segments=48
+	platform.mesh=disc;platform.position.y=-.045
+	var pm:=StandardMaterial3D.new();pm.albedo_color=Color("#293e48");pm.metallic=.32;pm.roughness=.58
+	platform.material_override=pm;world.add_child(platform)
+	stage_platform=platform
+	# Original dimensional studio background and contrasted practical strips;
+	# no image, new character art, or expensive effects. The model remains live.
+	_stage_box(world,Vector3(0,1.5,-1.90),Vector3(8.,3.,.10),Color("#152936"))
+	for x in [-3.1,-1.55,0.,1.55,3.1]:
+		_stage_box(world,Vector3(x,1.45,-1.82),Vector3(1.42,2.72,.08),Color("#1d3540"))
+		_stage_box(world,Vector3(x,1.45,-1.77),Vector3(.035,2.58,.025),Color("#34515a"))
+	for x in [-2.1,2.1]:
+		_stage_box(world,Vector3(x,1.35,-1.72),Vector3(.055,2.34,.045),Color("#11a8af"),true)
+	_stage_box(world,Vector3(0,.095,-1.72),Vector3(7.5,.045,.05),Color("#e3a75f"),true)
+	for i in 4:
+		var holder:=Node3D.new()
+		holder.name="Avatar%d"%(i+1)
+		world.add_child(holder)
+		avatars.append(holder)
 
-func _build_character_picker(layer: CanvasLayer) -> void:
-	var angelo_chars = preload("res://characters/angelo/angelo_characters.gd")
-	for i in angelo_chars.ALL_IDS.size():
-		var id: String = angelo_chars.ALL_IDS[i]
-		var b := Button.new()
-		b.text = angelo_chars.NAMES[id]
-		b.position = Vector2(20 + (i % 5) * 228, 430 + (i / 5) * 52)
-		b.custom_minimum_size = Vector2(218, 46)
-		b.add_theme_font_size_override("font_size", 22)
-		b.pressed.connect(_choose_character.bind(id))
-		layer.add_child(b)
-	var ready_b := Button.new()
-	ready_b.text = "READY"
-	ready_b.position = Vector2(900, 84)
-	ready_b.custom_minimum_size = Vector2(218, 58)
-	ready_b.add_theme_font_size_override("font_size", 28)
-	ready_b.pressed.connect(_toggle_ready)
-	layer.add_child(ready_b)
+func _stage_box(parent:Node,position:Vector3,size:Vector3,color:Color,emits:=false)->void:
+	var m:=StandardMaterial3D.new()
+	m.albedo_color=color
+	m.roughness=.68
+	if emits:
+		m.emission_enabled=true
+		m.emission=color
+		m.emission_energy_multiplier=.75
+	var body:=MeshInstance3D.new()
+	var box:=BoxMesh.new();box.size=size
+	body.mesh=box;body.material_override=m;body.position=position
+	parent.add_child(body)
+
+func _back_to_title()->void:
+	if discovery!=null:
+		discovery.close()
+		discovery=null
+	multiplayer.multiplayer_peer=null
+	get_tree().change_scene_to_file("res://menu/title.tscn")
+
+func _own_seat()->Dictionary:
+	if role=="host":return session.seat_of(1)
+	if role=="client" and multiplayer.multiplayer_peer!=null and multiplayer.multiplayer_peer.get_connection_status()==MultiplayerPeer.CONNECTION_CONNECTED:
+		return session.seat_of(multiplayer.get_unique_id())
+	if role=="capture":return session.seat_of(1)
+	return {}
 
 func _choose_character(id: String) -> void:
-	var angelo_chars = preload("res://characters/angelo/angelo_characters.gd")
-	my_character = angelo_chars.select(id)
-	if role == "host":
-		session.set_look(1, my_character, my_preset)
-		_broadcast()
-	elif role == "client" and multiplayer.multiplayer_peer != null:
-		rpc_id(1, "rpc_set_look", my_character, my_preset)
+	var angelo_chars=preload("res://characters/angelo/angelo_characters.gd")
+	if not angelo_chars.ALL_IDS.has(id):return
+	var own:=_own_seat()
+	if session.phase!="lobby" or bool(own.get("ready",false)):
+		_refresh()
+		return
+	if role=="host" and not own.is_empty():
+		if session.set_look(1,id,my_preset)=="":
+			my_character=angelo_chars.select(id)
+			_broadcast()
+		else:
+			_refresh()
+		return
+	if role=="client" and not own.is_empty():
+		# The host snapshot, not a speculative button press, is authoritative.
+		rpc_id(1,"rpc_set_look",id,my_preset)
+		_refresh()
+		return
+	if role=="menu" or (role=="client" and searching):
+		my_character=angelo_chars.select(id)
 	_refresh()
 
 func _toggle_ready() -> void:
@@ -495,54 +523,51 @@ func _toggle_ready() -> void:
 			rpc_id(1, "rpc_ready", not bool(seat["ready"]))
 
 func _sync_avatars() -> void:
-	var angelo_chars = preload("res://characters/angelo/angelo_characters.gd")
+	var angelo_chars=preload("res://characters/angelo/angelo_characters.gd")
+	var visible_count:=maxi(1,session.seats.size())
+	if visible_count!=stage_visible_count:
+		stage_visible_count=visible_count
+		# Single selection gets a hero-scale framing; group shots widen to
+		# fit all real occupied slots, never altering physical character height.
+		var distance:=3.45 if visible_count==1 else 4.45 if visible_count==2 else 5.8
+		stage_camera.position=Vector3(0,1.38,distance)
+		stage_camera.look_at(Vector3(0,.87,0))
+		stage_platform.scale=Vector3(.43,1.,.43) if visible_count==1 else Vector3(.72,1.,.72) if visible_count==2 else Vector3.ONE
 	for i in 4:
-		var holder: Node3D = avatars[i]
-		holder.visible = i < session.seats.size()
-		if i >= session.seats.size():
-			continue
-		var want := String(session.seats[i]["character"])
-		var current: Node = holder.get_child(0) if holder.get_child_count() > 0 else null
-		if current != null and String(current.get_meta("character_id", "")) == want:
-			continue
+		var holder:Node3D=avatars[i]
+		holder.visible=i<visible_count
+		if not holder.visible:continue
+		holder.position.x=(float(i)-float(visible_count-1)*.5)*1.22
+		var want:=String(session.seats[i]["character"]) if i<session.seats.size() else my_character
+		var current:Node=holder.get_child(0) if holder.get_child_count()>0 else null
+		if current!=null and String(current.get_meta("character_id",""))==want:continue
 		for child in holder.get_children():
+			holder.remove_child(child)
 			child.queue_free()
-		var body: Node3D = angelo_chars.spawn(want)
-		if body != null:
-			body.rotation.y = PI # face the lobby camera, not away from it
+		var body:Node3D=angelo_chars.spawn(want)
+		if body!=null:
+			body.rotation.y=PI
 			holder.add_child(body)
 
-func _label(layer: CanvasLayer, pos: Vector2, size: int) -> Label:
-	var l := Label.new()
-	l.position = pos
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_shadow_color", Color.BLACK)
-	l.add_theme_constant_override("shadow_offset_x", 2)
-	l.add_theme_constant_override("shadow_offset_y", 2)
-	layer.add_child(l)
-	return l
-
 func _refresh() -> void:
-	if status_label == null:
-		return
-	status_label.text = lan_status if lan_status != "" else "CO-OP LOBBY (PRUEBA)"
-	var lines: Array[String] = []
-	for i in 4:
-		if i < session.seats.size():
-			var s: Dictionary = session.seats[i]
-			lines.append("Seat %d: %s  preset %d  %s" % [i + 1, s["character"], int(s["preset"]) + 1, "READY" if bool(s["ready"]) else "not ready"])
-		else:
-			lines.append("Seat %d: OPEN" % (i + 1))
+	if status_label==null or not is_instance_valid(lobby_layout):return
+	status_label.text=lan_status if lan_status!="" else "CO-OP LOBBY (PRUEBA)"
+	var own:=_own_seat()
+	if not own.is_empty() and role!="capture":
+		var accepted:=String(own.get("character",my_character))
+		if accepted!=my_character:
+			my_character=preload("res://characters/angelo/angelo_characters.gd").select(accepted)
+		my_preset=int(own.get("preset",my_preset))
+	var selected:=String(own.get("character",my_character))
 	_sync_avatars()
-	seats_label.text = "\n".join(lines)
-	if session.phase == "lobby":
-		timer_label.text = "Lobby %ds  •  Wardrobe before Ready" % int(ceil(session.lobby_left))
-	elif session.phase == "loading":
-		timer_label.text = "LOADING MAP... %ds" % int(ceil(session.loading_left))
-	elif session.phase == "prep":
-		timer_label.text = "PREP %ds  •  get ready" % int(ceil(session.prep_left))
-	else:
-		timer_label.text = session.phase.to_upper()
+	lobby_layout.sync(session,selected,own)
+	if session.phase=="lobby":
+		timer_label.text="LOBBY %ds"%int(ceil(session.lobby_left))
+	elif session.phase=="loading":
+		timer_label.text="LOADING %ds"%int(ceil(session.loading_left))
+	elif session.phase=="prep":
+		timer_label.text="PREP %ds"%int(ceil(session.prep_left))
+	else:timer_label.text=session.phase.to_upper()
 
 func _capture() -> void:
 	# Honest stills: 2 seated + Ready, then loading, then prep. 2 seats open.
