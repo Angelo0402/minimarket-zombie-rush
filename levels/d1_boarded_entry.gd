@@ -17,6 +17,7 @@ var phase := 0
 var age := 0.0
 var beat := 0.0
 var repair_button: Button
+var repair_sequence := false
 
 func setup(g: Node3D) -> void:
 	game = g
@@ -47,13 +48,42 @@ func _process(_dt: float) -> void:
 	if not is_instance_valid(actor) and crossing:
 		release_route()
 	repair_button.visible = in_range() and boards < MAX_BOARDS and not crossing
-	repair_button.disabled = busy
+	repair_button.disabled = busy or repair_sequence
+	if repair_sequence:
+		if crossing or not in_range() or boards >= MAX_BOARDS:
+			_cancel_sequence()
+		elif not busy and not repair(1):
+			_cancel_sequence()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED and repair_sequence:
+		_cancel_sequence()
+
+func _cancel_sequence() -> void:
+	repair_sequence = false
+	release_lease(1)
+	if busy and boards < board_nodes.size():
+		board_nodes[boards].hide()
+
+func set_crossing(value: bool) -> void:
+	if value and repair_sequence:
+		_cancel_sequence()
+	super.set_crossing(value)
+
+func commit(peer: int) -> Dictionary:
+	if peer == 1 and (not repair_sequence or not in_range() or crossing):
+		_cancel_sequence()
+		return {"ok":false,"reason":"cancelled"}
+	return super.commit(peer)
 
 func in_range() -> bool:
 	return game.health > 0 and is_instance_valid(game.player) and not game.intro_playing and not game.changing_map and not game.resetting_run and not game.day_chapter_active and not get_tree().paused and game.player.position.z < CENTER.z and game.player.position.distance_to(CENTER) < 1.85
 
 func try_repair() -> bool:
-	return in_range() and repair(1)
+	if repair_sequence or crossing or not in_range() or not repair(1):
+		return false
+	repair_sequence = true
+	return true
 
 func pointer_blocks(point: Vector2) -> bool:
 	return is_instance_valid(repair_button) and repair_button.visible and repair_button.get_global_rect().has_point(point)

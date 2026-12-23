@@ -488,7 +488,10 @@ func _ready() -> void:
 			if not night_district:
 				preload("res://levels/minimarket_aisle_detail.gd").build(self)
 				preload("res://levels/mercer_plaza_night_detail.gd").build(self)
-				preload("res://levels/mercer_north_skyline.gd").build(self)
+				# Legacy skyline was decorative beyond the old campaign boundary;
+				# several uncollidable boxes now overlap the playable north road.
+				if not is_open_world_run():
+					preload("res://levels/mercer_north_skyline.gd").build(self)
 			build_route_guides()
 			WestServiceLane.build(self)
 			if not is_open_world_run():
@@ -2717,11 +2720,16 @@ func hit_wave_enemy(actor: Node3D, where: Vector3, damage: int, travel:=Vector3.
 	enemies_downed+=1
 	var drops_ammo:bool=enemies_downed%3==0 or (actor.get_meta("kind")=="brute" and not elite)
 	var fall:=create_tween().bind_node(actor).set_parallel()
-	if district==1 and MARKET_WALL_POSE.needs_fall_redirect(actor):
-		fall.tween_property(actor,"quaternion",MARKET_WALL_POSE.fall_rotation(actor),0.47).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	if actor.has_meta(&"firehound"):
+		# Existing canine visual collapses sideways; never pitch its parent
+		# nose-up using a humanoid death pose. Keep native reward delay.
+		fall.tween_interval(0.47)
 	else:
-		fall.tween_property(actor,"rotation:x",-PI*0.49,0.47).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	fall.tween_property(actor,"position:y",0.26*actor.scale.y,0.47)
+		if district==1 and MARKET_WALL_POSE.needs_fall_redirect(actor):
+			fall.tween_property(actor,"quaternion",MARKET_WALL_POSE.fall_rotation(actor),0.47).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		else:
+			fall.tween_property(actor,"rotation:x",-PI*0.49,0.47).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		fall.tween_property(actor,"position:y",0.26*actor.scale.y,0.47)
 	collapse_limbs(actor,fall)
 	fall.chain().tween_callback(blood_pool.bind(actor.position))
 	fall.parallel().tween_callback(spawn_wave_coin.bind(actor.position,value))

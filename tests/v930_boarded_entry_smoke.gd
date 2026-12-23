@@ -56,9 +56,14 @@ func run() -> void:
 	var money: int = g.money
 	var paid_ok: bool = window.try_repair()
 	var second_try: bool = window.try_repair()
-	for i in 100:
+	# Preserve the original one-board payout/nail assertion by deliberately
+	# leaving the repair range after its first completed board. The separate
+	# one-tap repair test checks the full sequence and cancellation.
+	for i in 120:
+		if window.boards>=1:break
 		await process_frame
 	var nail_ok: bool = g.money == money + 10 and window.boards==1 and window.nail_cue_count==4 and not second_try
+	g.player.position = Vector3(0,0,16.1)
 	var advanced := false
 	# Open-world intermission is now ten seconds; allow the full countdown.
 	for i in 1000:

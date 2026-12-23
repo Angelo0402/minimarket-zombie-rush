@@ -12,6 +12,10 @@ var wardrobe_touch:=-1
 var wardrobe_mouse_until:=0
 var start_button: Button
 var hud_touch_buttons:Dictionary={}
+var menu_button:Button
+var leave_prompt:VBoxContainer
+var stay_button:Button
+var leave_button:Button
 var resume_button: Button
 var fps_toggle: CheckButton
 var overlay: Label
@@ -90,7 +94,37 @@ func _ready() -> void:
 	resume_button.text="Resume"
 	resume_button.custom_minimum_size.y=52
 	resume_button.add_theme_font_size_override("font_size",23)
-	stack.add_child(resume_button)
+	if get_parent().has_method("is_open_world_run") and get_parent().is_open_world_run():
+		var row:=HBoxContainer.new()
+		stack.add_child(row)
+		row.add_child(resume_button)
+		resume_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		menu_button=Button.new()
+		menu_button.text="Back to Main Menu"
+		menu_button.custom_minimum_size.y=52
+		row.add_child(menu_button)
+		menu_button.pressed.connect(show_leave_prompt)
+		leave_prompt=VBoxContainer.new()
+		leave_prompt.add_theme_constant_override("separation",16)
+		margin.add_child(leave_prompt)
+		var warning:=Label.new()
+		warning.text="Leave this run? Current round progress will be lost."
+		warning.custom_minimum_size.x=320
+		warning.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		leave_prompt.add_child(warning)
+		stay_button=Button.new()
+		stay_button.text="Cancel"
+		stay_button.custom_minimum_size.y=52
+		leave_prompt.add_child(stay_button)
+		stay_button.pressed.connect(cancel_leave)
+		leave_button=Button.new()
+		leave_button.text="Leave Run"
+		leave_button.custom_minimum_size.y=52
+		leave_prompt.add_child(leave_button)
+		leave_button.pressed.connect(confirm_leave)
+		leave_prompt.hide()
+	else:
+		stack.add_child(resume_button)
 	resume_button.pressed.connect(toggle_pause)
 	settings_button=Button.new()
 	settings_button.text="Settings"
@@ -164,6 +198,29 @@ func _ready() -> void:
 	wardrobe_panel.back_requested.connect(close_wardrobe)
 	wardrobe_panel.hide()
 	scrim.hide()
+
+func show_leave_prompt()->void:
+	if not get_tree().paused: return
+	pause_items.hide()
+	leave_prompt.show()
+	stay_button.grab_focus()
+
+func cancel_leave()->void:
+	leave_prompt.hide()
+	pause_items.show()
+	menu_button.grab_focus()
+
+func confirm_leave()->void:
+	var tree:=get_tree()
+	if not tree.paused or not leave_prompt.is_visible_in_tree(): return
+	# Validate the destination before discarding run state. Do not touch wardrobe/settings.
+	var title:=load("res://menu/title.tscn") as PackedScene
+	if title==null: return
+	var err:=tree.change_scene_to_packed(title)
+	if err!=OK: return
+	for key in [&"run_checkpoint",&"restore_checkpoint",&"riverfront_aid_claimed",&"riverfront_route_phase",&"play_intro"]:
+		if tree.has_meta(key): tree.remove_meta(key)
+	tree.paused=false
 
 func open_settings()->void:
 	pause_items.hide()
@@ -248,6 +305,9 @@ func _input(event: InputEvent) -> void:
 
 func toggle_pause() -> void:
 	if capture_busy:
+		return
+	if is_instance_valid(leave_prompt) and leave_prompt.visible:
+		cancel_leave()
 		return
 	if is_instance_valid(preview_card) and preview_card.visible:
 		preview_card.hide()

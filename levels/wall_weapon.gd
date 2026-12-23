@@ -16,7 +16,7 @@ func _ready()->void:
 	mount=Node3D.new()
 	mount.position=Vector3(0,1.55,0.28)
 	mount.rotation.y=PI/2.0
-	mount.scale=Vector3.ONE*1.35
+	mount.scale=Vector3.ONE*0.82 # Wall display only; 0.50 m across in world space.
 	add_child(mount)
 	ArsenalModels.build(game,mount,key)
 	for n in find_children("*","MeshInstance3D",true,false):

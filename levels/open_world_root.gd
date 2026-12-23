@@ -438,7 +438,7 @@ func hit_wave_enemy(actor:Node3D,where:Vector3,damage:int,travel:=Vector3.ZERO,w
 		ammo_callback_receipts[pos]=receipts
 	super.hit_wave_enemy(actor,where,damage,travel,weapon_key)
 	if not dog or wave_actors.has(actor): return
-	HoundArt.defeat(self,actor,false)
+	HoundArt.defeat(self,actor,true)
 	if is_hound_round() and wave_actors.is_empty() and wave_queue.is_empty():
 		HoundRewards.guaranteed_gold(self,death_pos)
 	if health>0 and (not is_instance_valid(tower_lift) or not tower_lift.riding) and player.position.distance_squared_to(death_pos)<=HOUND_BLAST_RADIUS*HOUND_BLAST_RADIUS:

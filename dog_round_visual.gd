@@ -212,14 +212,23 @@ static func defeat(game:Node3D,actor:Node3D,animate_collapse:=true)->void:
 	var burst := _pivot(game,"FirehoundAshPop",Vector3.ZERO)
 	if game.get("dev_entry_built")==true:
 		burst.process_mode=Node.PROCESS_MODE_ALWAYS # Cosmetic only in held developer maps.
-	burst.global_position=actor.global_position+Vector3.UP*0.35
-	for i in range(7):
-		var fleck := _piece(burst,Vector3.ZERO,Vector3(0.065,0.11,0.065),"#e8793b",0.62)
-		var angle := TAU*float(i)/7.0
-		var arc := burst.create_tween().set_parallel(true)
-		arc.tween_property(fleck,"position",Vector3(cos(angle),0.36+0.15*float(i%3),sin(angle))*0.56,0.28)
-		arc.tween_property(fleck,"scale",Vector3.ZERO,0.34)
-	game.get_tree().create_timer(0.36).timeout.connect(burst.queue_free)
+	# A single cached low-poly mesh, two shared materials, no lights/physics.
+	# Start at shoulder height; expand beyond the corpse so the flash reads in third person.
+	burst.global_position=actor.global_position+Vector3.UP*0.75
+	var flash:=_piece(burst,Vector3.ZERO,Vector3(.30,.27,.30),"#ffee91",2.3)
+	flash.name="FlashCore"
+	var pulse:=burst.create_tween()
+	pulse.tween_property(flash,"scale",Vector3(1.32,1.18,1.32),.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	pulse.tween_property(flash,"scale",Vector3.ZERO,.15)
+	for i in range(9):
+		var angle:=TAU*float(i)/9.0
+		var direction:=Vector3(cos(angle),.20+.13*float(i%4),sin(angle))
+		var size:=Vector3(.15,.21,.15) if i%2==0 else Vector3(.12,.16,.12)
+		var fleck:=_piece(burst,direction*.16,size,"#ff8a2d",1.85)
+		var arc:=burst.create_tween().set_parallel(true)
+		arc.tween_property(fleck,"position",direction*(1.15+.08*float(i%3)),.40).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		arc.tween_property(fleck,"scale",Vector3.ZERO,.24).set_delay(.18)
+	game.get_tree().create_timer(.46).timeout.connect(burst.queue_free)
 
 static func _run_collapse(dog:Node3D)->void:
 	(dog.get_node("Chest/Embers") as Node3D).hide()
