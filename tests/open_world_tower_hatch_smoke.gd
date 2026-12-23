@@ -1,6 +1,6 @@
 extends "res://tests/open_world_tower_arcade_room_smoke.gd"
 ## Isolated presentation contract on the real Title → Play → elevator route.
-## Calls the animation explicitly: this test does not imply upstairs combat exists.
+## Existing hatch is driven by live ground entry, not an isolated mesh.
 
 const Landing:=preload("res://levels/open_world_tower_landing.gd")
 const Hatch:=preload("res://levels/open_world_arcade_hatch.gd")
@@ -34,6 +34,8 @@ func run()->void:
 	for i in 1000:
 		if not g.intro_playing and not g.wave_actors.is_empty() and not g.wave_queue.is_empty(): break
 		await process_frame
+	g.horde_delay=999.
+	for actor in g.wave_actors:actor.set_meta("speed",0.)
 	var baseline:=run_state(g)
 	var player=g.player
 	var hud=g.night_hud
@@ -56,29 +58,18 @@ func run()->void:
 	var hinge=hatch.get_node("LidHinge")
 	var anchors_ok:bool=origin.distance_to(Vector3(59.5,0,76))<.01 and hatch.spawn_anchor().y<origin.y-1.0 and hatch.walkout_anchor().z>origin.z+.8
 	var opening:bool=cutout_ok()
-	var closed:bool=is_zero_approx(hinge.rotation.x)
-	hatch.open_lid()
-	for i in 9: await process_frame
-	var midway:float=absf(hinge.rotation.x)
-	hatch.open_lid()
-	for i in 45: await process_frame
-	var opened:bool=midway>.005 and midway<1.4 and absf(hinge.rotation.x)>1.4
-	# Cross the footprint using the normal joystick controller, not a teleport.
+	for actor in g.wave_actors:actor.set_meta("swing",999.)
+	var opened:=false
+	for i in 60:
+		if absf(hinge.rotation.x)>1.40:opened=true
+		await process_frame
+	for i in 90:await process_frame
+	var folded:bool=is_zero_approx(hinge.rotation.x)
 	var entered:bool=await walk(g,hatch.walkout_anchor())
 	var crossed:bool=await walk(g,origin+Vector3(0,0,-.9))
 	var y_ok:bool=absf(player.position.y-origin.y)<.05
-	hatch.fold_lid()
-	hatch.fold_lid()
-	for i in 50: await process_frame
-	var folded:bool=is_zero_approx(hinge.rotation.x)
-	hatch.open_lid()
-	for i in 10: await process_frame
-	hatch.reset_closed()
-	for i in 45: await process_frame
-	var reset:bool=is_zero_approx(hinge.rotation.x)
-	var unchanged:bool=run_state(g)==baseline
-	var returned:bool=await walk(g,Vector3(57.2,0,84))
+	var returned:bool=await walk(g,Vector3(55.6,0,84))
 	var down:bool=await ride(lift)
 	var preserved:bool=run_state(g)==baseline and player==g.player and hud==g.night_hud and g==current_scene and not lift.upstairs and not hatch.is_visible_in_tree()
-	print("HATCH floor_opening=",opening," anchors=",anchors_ok," closed=",closed," opened=",opened," crossed=",entered and crossed and y_ok," folded=",folded," reset=",reset," unchanged_wave=",unchanged," returned=",returned and down and preserved)
-	quit(0 if opening and anchors_ok and closed and opened and entered and crossed and y_ok and folded and reset and unchanged and returned and down and preserved else 1)
+	print("HATCH floor_opening=",opening," anchors=",anchors_ok," automatic_open=",opened," folded=",folded," crossed=",entered and crossed and y_ok," returned=",returned and down and preserved)
+	quit(0 if opening and anchors_ok and opened and folded and entered and crossed and y_ok and returned and down and preserved else 1)

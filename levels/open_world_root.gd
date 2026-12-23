@@ -210,6 +210,10 @@ func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false,force_
 
 func update_horde(dt:float)->void:
 	if is_open_world_run() and wave==11 and not wave_queue.is_empty() and wave_queue[0]=="street_boss":
+		# Foreman is too tall for the landing; never wedge him in the ceiling.
+		if at_tower_landing():
+			if banner_left<=0.0:announce("BOSS IN STREET  •  RETURN VIA LIFT",2.0)
+			return
 		horde_delay=maxf(0.,horde_delay-dt)
 		if horde_delay>0. or wave_actors.size()>=HORDE_CAP: return
 		var boss_site:=BossSpawn.select(self)
@@ -235,7 +239,7 @@ func update_horde(dt:float)->void:
 	if wave_queue.is_empty(): return
 	horde_delay=maxf(0.,horde_delay-dt)
 	if horde_delay>0. or wave_actors.size()>=HORDE_CAP: return
-	var site:=HoundSpawn.select(self)
+	var site:Vector3=TowerCombat.select_room(self,false).site if at_tower_landing() else HoundSpawn.select(self)
 	if not site.is_finite():
 		horde_delay=.35
 		return
@@ -246,6 +250,7 @@ func update_horde(dt:float)->void:
 	# Runner owns authoritative chase and exactly-one 8 HP contact timeline.
 	actor.set_meta("kind","runner")
 	actor.set_meta("firehound",true)
+	if at_tower_landing():actor.set_meta(TowerCombat.LOCAL_META,true)
 	actor.set_meta("hp",int(DOG_HP.get(wave,6)))
 	actor.set_meta("speed",2.52)
 	actor.set_meta("recoil",0.)
@@ -282,6 +287,7 @@ func process_wave(dt:float)->void:
 			actor.set_meta(&"swing",maxf(float(actor.get_meta(&"swing",0.)),dt+0.001))
 	super.process_wave(dt)
 	for actor in wave_actors:
+		if not tower_actor_active(actor):continue
 		if is_instance_valid(actor) and actor.has_meta(&"crawler"):
 			CrawlerArt.pose(actor)
 			if actor.has_meta(&"weighted_crawler"): CrawlerPose.tick(actor,dt)
@@ -334,7 +340,7 @@ func nearest_contact(a:Vector3,b:Vector3,solid_only:=false)->Dictionary:
 	if d2<0.000001: return contact
 	var margin:=CONTACT_TIE_DISTANCE/sqrt(d2)
 	for actor in wave_actors:
-		if not is_instance_valid(actor) or actor.has_meta(GroundEmergence.ACTIVE): continue
+		if not tower_actor_active(actor) or actor.has_meta(GroundEmergence.ACTIVE): continue
 		var hit:Variant
 		if actor.has_meta("firehound"):
 			hit=HoundHit.intersect(actor,a,b)
@@ -361,6 +367,7 @@ const HOUND_BLAST_RADIUS:=1.85
 var ammo_callback_receipts:Dictionary={}
 
 func hit_grenade_enemy(actor:Node3D,where:Vector3,damage:int,travel:=Vector3.ZERO)->void:
+	if not tower_actor_active(actor):return
 	var live:=damage>0 and is_instance_valid(actor) and wave_actors.has(actor) and not actor.has_meta(GroundEmergence.ACTIVE)
 	var lethal:bool=live and int(actor.get_meta("hp"))<=damage
 	# Reserve at most one eligible conversion per actual blast; do not count a kill.
@@ -387,6 +394,7 @@ func hit_grenade_enemy(actor:Node3D,where:Vector3,damage:int,travel:=Vector3.ZER
 	hit_wave_enemy(actor,where,damage,travel)
 
 func hit_wave_enemy(actor:Node3D,where:Vector3,damage:int,travel:=Vector3.ZERO,weapon_key:String="")->void:
+	if not tower_actor_active(actor):return
 	var live:=damage>0 and is_instance_valid(actor) and wave_actors.has(actor) and not actor.has_meta(GroundEmergence.ACTIVE)
 	var lethal:bool=live and int(actor.get_meta("hp"))<=damage
 	var dog:bool=lethal and actor.has_meta("firehound")
@@ -401,7 +409,7 @@ func hit_wave_enemy(actor:Node3D,where:Vector3,damage:int,travel:=Vector3.ZERO,w
 	HoundArt.defeat(self,actor,false)
 	if is_hound_round() and wave_actors.is_empty() and wave_queue.is_empty():
 		HoundRewards.guaranteed_gold(self,death_pos)
-	if health>0 and not at_tower_landing() and (not is_instance_valid(tower_lift) or not tower_lift.riding) and player.position.distance_squared_to(death_pos)<=HOUND_BLAST_RADIUS*HOUND_BLAST_RADIUS:
+	if health>0 and (not is_instance_valid(tower_lift) or not tower_lift.riding) and player.position.distance_squared_to(death_pos)<=HOUND_BLAST_RADIUS*HOUND_BLAST_RADIUS:
 		var clear:bool=int(nearest_contact(death_pos+Vector3.UP*.55,player.position+Vector3.UP*.55,true).kind)==0
 		if clear:
 			hurt_player(2,death_pos)
@@ -421,6 +429,9 @@ func spawn_ammo_drop(loc:Vector3)->void:
 const YardChase:=preload("res://levels/open_world_service_yard_route.gd")
 func step_around_cars(actor:Node3D,heading:Vector3,distance:float,goal:=Vector3.INF)->void:
 	if actor.get_meta(&"street_boss",false) and BossFire.planted(actor): return
+	if at_tower_landing():
+		TowerCombat.advance_actor(self,actor,heading,distance,goal)
+		return
 	var waypoint:=Vector3.INF
 	if is_instance_valid(player) and not at_tower_landing() and goal.is_equal_approx(player.position):
 		waypoint=YardChase.boss_portal(actor.position,player.position) if actor.get_meta(&"street_boss",false) else YardChase.portal(actor.position,player.position)

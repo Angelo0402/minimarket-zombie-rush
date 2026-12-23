@@ -731,11 +731,21 @@ const MarketBlock=preload("res://levels/market_block_expansion.gd")
 const OpenWorldNorth=preload("res://levels/open_world_north.gd")
 const TowerLanding=preload("res://levels/open_world_tower_landing.gd")
 const TowerLift=preload("res://levels/open_world_tower_lift.gd")
+const TowerCombat=preload("res://levels/open_world_tower_combat.gd")
 var tower_lift:Node
 var tower_landing:Node3D
 
 func at_tower_landing()->bool:
 	return is_instance_valid(tower_lift) and bool(tower_lift.upstairs)
+
+func tower_actor_active(actor:Node3D)->bool:
+	return TowerCombat.active(self,actor)
+
+func tower_clear_shots()->void:
+	for shot in shots_in_flight:
+		if is_instance_valid(shot.node):shot.node.queue_free()
+	shots_in_flight.clear()
+
 
 const NorthSpawn=preload("res://levels/open_world_north_spawn.gd")
 @export var enable_legacy_day_chapter:=false
@@ -1536,8 +1546,6 @@ func _process(dt: float) -> void:
 			operator_grip.step(dt,float(player.get_meta("hero_reload_pose_left",0.0)))
 	move_camera(dt)
 	muzzle_sprite.tick(dt)
-	if at_tower_landing():
-		return # Noncombat landing. Do not lose or relocate the street wave.
 	advance_shots(dt)
 	advance_arsenal_burst(dt)
 	var firing:=shoot_mouse or shoot_touch>=0 or gamepad.trigger
@@ -1813,7 +1821,7 @@ func constrain_move(old: Vector3, target: Vector3) -> Vector3:
 	return out
 
 func throw_grenade()->void:
-	if at_tower_landing() or (is_instance_valid(tower_lift) and tower_lift.riding):
+	if is_instance_valid(tower_lift) and tower_lift.riding:
 		return
 	if grenades<=0 or chapter_transfer_active or intro_playing or changing_map or resetting_run or get_tree().paused or not is_instance_valid(fx):
 		return
@@ -1828,7 +1836,7 @@ func throw_grenade()->void:
 	refresh()
 
 func stream_flamethrower(dt:float)->void:
-	if at_tower_landing() or (is_instance_valid(tower_lift) and tower_lift.riding):
+	if is_instance_valid(tower_lift) and tower_lift.riding:
 		return
 	if not is_instance_valid(fx) or int(special_ammo.get("flame",0))<=0:
 		return
@@ -1876,7 +1884,7 @@ func advance_arsenal_burst(dt:float)->void:
 func fire() -> void:
 	if is_instance_valid(operator_grip) and operator_grip.kind=="pistol" and float(player.get_meta("hero_reload_pose_left",0.0))>0.0:
 		return
-	if at_tower_landing() or (is_instance_valid(tower_lift) and tower_lift.riding):
+	if is_instance_valid(tower_lift) and tower_lift.riding:
 		return
 	if chapter_transfer_active:
 		return
@@ -1970,7 +1978,8 @@ func nearest_contact(a: Vector3,b: Vector3,solid_only:=false) -> Dictionary:
 	var contact:={ "point": b, "kind": 0, "t": 1.001 }
 	if d2<0.000001:
 		return contact
-	for volume in map_boxes:
+	var shot_boxes:Array[AABB]=TowerCombat.solids() if at_tower_landing() else map_boxes
+	for volume in shot_boxes:
 		var hit: Variant=a if volume.has_point(a) else volume.intersects_segment(a,b)
 		if hit is Vector3:
 			var offset: Vector3=hit-a
@@ -1982,8 +1991,8 @@ func nearest_contact(a: Vector3,b: Vector3,solid_only:=false) -> Dictionary:
 		if t<contact.t:
 			contact={ "point": a.lerp(b,t), "kind": 1, "t": t }
 	for i in range(cars.size()):
-		if day_chapter_active:
-			break # Mercer's traffic is not part of the Sunline chapter.
+		if day_chapter_active or at_tower_landing():
+			break # Traffic belongs to the street, not the active landing.
 		var volume: AABB=cars[i].volume
 		var result: Variant=a if volume.has_point(a) else volume.intersects_segment(a,b)
 		if result is Vector3:
@@ -1996,7 +2005,7 @@ func nearest_contact(a: Vector3,b: Vector3,solid_only:=false) -> Dictionary:
 	var tie_t:=CONTACT_TIE_DISTANCE/sqrt(d2)
 	var targets: Array=wave_actors if wave_mode else [enemy]
 	for actor in targets:
-		if not is_instance_valid(actor) or actor.has_meta(GroundEmergence.ACTIVE):
+		if not tower_actor_active(actor) or actor.has_meta(GroundEmergence.ACTIVE):
 			continue
 		var bounds: AABB=AABB(actor.position+Vector3(-0.49,0.07,-0.39)*actor.scale,Vector3(0.98,1.70,0.78)*actor.scale)
 		var result:Variant=a if bounds.has_point(a) else bounds.intersects_segment(a,b)
@@ -2189,6 +2198,7 @@ func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false,force_
 			roof_boss.setup(self)
 		roof_boss.set_hp(RooftopBoss.HP)
 	actor.set_meta("kind",kind)
+	if at_tower_landing():actor.set_meta(TowerCombat.LOCAL_META,true)
 	actor.set_meta("hp",RooftopBoss.HP if is_roof_boss else 8 if kind=="brute" else 2 if kind=="runner" else WALKER_HP)
 	actor.set_meta("speed",0.87 if kind=="brute" else 2.52 if kind=="runner" else 1.24)
 	actor.set_meta("recoil",0.0)
@@ -2276,6 +2286,17 @@ func update_horde(dt:float)->void:
 	if horde_delay>0 or wave_actors.size()>=HORDE_CAP:
 		return
 	var kind:String=wave_queue[0]
+	if at_tower_landing():
+		var room:=TowerCombat.select_room(self,true)
+		var room_site:Vector3=room.site
+		if not room_site.is_finite():
+			horde_delay=.35
+			return
+		spawn_wave_actor(kind,room_site,horde_spawned%3,false,bool(room.ground))
+		wave_queue.pop_front()
+		if room.ground:TowerCombat.entrance(self,room_site)
+		horde_delay=HORDE_PACKET_DELAY
+		return
 	if is_open_world_run() and player.position.z>=64.5:
 		var entry:=NorthSpawn.select(self)
 		var site:Vector3=entry.site
@@ -2362,7 +2383,7 @@ func process_wave(dt: float) -> void:
 		var who: Node3D=null
 		var distance:=18.0
 		for candidate in wave_actors:
-			if candidate.has_meta(GroundEmergence.ACTIVE):
+			if not tower_actor_active(candidate) or candidate.has_meta(GroundEmergence.ACTIVE):
 				continue
 			var gap:=candidate.position.distance_to(player.position)
 			if candidate==last_chatter and wave_actors.size()>1:
@@ -2375,7 +2396,8 @@ func process_wave(dt: float) -> void:
 			last_chatter=who
 		groan_cd=1.68
 	for actor in wave_actors:
-		if is_instance_valid(d1_boarded_entry) and d1_boarded_entry.step(actor,dt):
+		if not tower_actor_active(actor):continue
+		if not at_tower_landing() and is_instance_valid(d1_boarded_entry) and d1_boarded_entry.step(actor,dt):
 			continue
 		if GroundEmergence.step(actor,dt):
 			continue
@@ -2395,11 +2417,13 @@ func process_wave(dt: float) -> void:
 		if minimarket_slice!=null and range_to_player<2.10 and minimarket_slice.crosses_stack(actor.position,player.position):
 			lane_occluded=true
 		var sight_range:=RooftopBoss.RADIUS+0.01 if is_roof_boss else reach+0.27
-		if not night_district and range_to_player<sight_range and not EnemyCover.sight_clear(self,actor.position,player.position):
+		if at_tower_landing():
+			lane_occluded=not TowerCombat.sight_clear(actor.position,player.position)
+		elif not night_district and range_to_player<sight_range and not EnemyCover.sight_clear(self,actor.position,player.position):
 			lane_occluded=true
 		var attack:=float(actor.get_meta("attack"))
 		var stride:=0.0
-		if hears_alarm(actor):
+		if not at_tower_landing() and hears_alarm(actor):
 			distracted_count+=1
 			actor.set_meta("investigating",true)
 			ZombieAttackTimeline.cancel(actor)
@@ -2447,12 +2471,12 @@ func process_wave(dt: float) -> void:
 			zombie_voice(actor,"attack",0.05 if kind=="brute" else 0.0)
 		elif range_to_player>reach or lane_occluded:
 			var steer:=to_player
-			if district==1 and wave_mode and WestServiceLane.needs_connection(actor.position,player.position):
+			if not at_tower_landing() and district==1 and wave_mode and WestServiceLane.needs_connection(actor.position,player.position):
 				steer=WestServiceLane.connection(actor.position,player.position)-actor.position
 			elif district==1 and (actor.position.z>DOOR_Z)!=(player.position.z>DOOR_Z):
 				var door_sign:float=-1.0 if player.position.z<DOOR_Z else 1.0
 				steer=Vector3(0,0,DOOR_Z+door_sign*0.60)-actor.position
-			var northward:=is_open_world_run() and maxf(actor.position.z,player.position.z)>MarketBlock.END_Z
+			var northward:=not at_tower_landing() and is_open_world_run() and maxf(actor.position.z,player.position.z)>MarketBlock.END_Z
 			if northward:
 				if actor.position.z < 64.6 and player.position.z >= 64.6:
 					var seam:=Vector3(0.0,0.0,65.0)
@@ -2467,7 +2491,7 @@ func process_wave(dt: float) -> void:
 						if absf(actor.position.z-84.0)>0.65:
 							threshold.x=clampf(actor.position.x,7.7,14.95) if from_lobby else minf(actor.position.x,7.7)
 						steer=threshold-actor.position
-			elif district==1 and wave_mode and maxf(actor.position.z,player.position.z)>MarketBlock.START_Z:
+			elif not at_tower_landing() and district==1 and wave_mode and maxf(actor.position.z,player.position.z)>MarketBlock.START_Z:
 				steer=MarketBlock.heading(actor,actor.position+steer,tick)
 			var heading:=steer.normalized()
 			var separation:=Vector3.ZERO
@@ -2493,6 +2517,7 @@ func process_wave(dt: float) -> void:
 			actor.set_meta(&"arcade_pose_left",maxf(0.0,pose_left-dt))
 		if pose_left<=dt or attack>=0.0:
 			ZombieMotion.animate(actor,kind,stride,attack,recoil,dt)
+	TowerCombat.tick(self)
 	update_ammo_drops(dt)
 	for j in range(drops.size()-1,-1,-1):
 		var token:=drops[j]
@@ -2521,7 +2546,7 @@ func process_wave(dt: float) -> void:
 	refresh()
 
 func hit_wave_enemy(actor: Node3D, where: Vector3, damage: int, travel:=Vector3.ZERO, weapon_key:String="") -> void:
-	if damage<=0 or not is_instance_valid(actor) or not wave_actors.has(actor) or actor.has_meta(GroundEmergence.ACTIVE):
+	if damage<=0 or not tower_actor_active(actor) or not wave_actors.has(actor) or actor.has_meta(GroundEmergence.ACTIVE):
 		return
 	var hp:=int(actor.get_meta("hp"))-damage
 	blood_hit(actor,where,hp<=0)

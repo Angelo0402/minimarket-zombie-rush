@@ -41,6 +41,8 @@ func cube(m:Material, host:Node3D)->MeshInstance3D:
 	return n
 
 func trace(a:Vector3,b:Vector3)->Vector3:
+	if game.has_method("at_tower_landing") and game.at_tower_landing():
+		return game.nearest_contact(a,b,true).point
 	var best:=b
 	var distance:=a.distance_squared_to(b)
 	for volume in game.map_boxes:
@@ -84,7 +86,7 @@ func flame(dt:float,muzzle:Vector3,direction:Vector3)->void:
 		return
 	pulse=0.22
 	for actor in game.wave_actors.duplicate():
-		if not is_instance_valid(actor) or actor.has_meta(&"d1_ground_elapsed"):
+		if not is_instance_valid(actor) or actor.has_meta(&"d1_ground_elapsed") or (game.has_method("tower_actor_active") and not game.tower_actor_active(actor)):
 			continue
 		var target:Vector3=actor.global_position+Vector3.UP*actor.scale.y
 		var offset:=target-muzzle
@@ -120,6 +122,7 @@ func _process(dt:float)->void:
 		var status:Dictionary=burned[actor]
 		var left:=1.0
 		if game.wave_actors.has(actor):
+			if game.has_method("tower_actor_active") and not game.tower_actor_active(actor):continue
 			if age>=float(status.next):
 				status.next=age+0.42
 				game.hit_wave_enemy(actor,actor.global_position+Vector3.UP*0.8,1,Vector3.ZERO,"flame")
@@ -163,7 +166,7 @@ func blast(marker:MeshInstance3D,at:Vector3)->void:
 	fade.tween_property(light,"light_energy",0.0,0.32)
 	fade.tween_callback(light.queue_free)
 	for actor in game.wave_actors.duplicate():
-		if not is_instance_valid(actor) or actor.has_meta(&"d1_ground_elapsed"):
+		if not is_instance_valid(actor) or actor.has_meta(&"d1_ground_elapsed") or (game.has_method("tower_actor_active") and not game.tower_actor_active(actor)):
 			continue
 		var target:Vector3=actor.global_position+Vector3.UP*0.95
 		if target.distance_to(at)<3.25 and clear_shot(at,target):
