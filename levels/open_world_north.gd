@@ -25,6 +25,7 @@ static func _solids()->Array[AABB]:
 	a.append_array(TOWER.solids())
 	a.append_array(EXTENSION.solids())
 	a.append_array(YARD.solids())
+	a.append_array(preload("res://levels/open_world_metro_entry.gd").solids())
 	# Small outdoor fixtures; feet and projectiles use the same footprints.
 	for z in [70.,82.,94.,106.]:
 		for d in [-1.,1.]:

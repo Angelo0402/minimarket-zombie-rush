@@ -51,11 +51,12 @@ func run()->void:
 	var north:Node=g.get_node("OpenWorldNorth")
 	var block:Node=g.get_node("MercerBlockExpansion")
 	var counts:=[north.get_child_count(),block.get_child_count(),g.find_children("*","CollisionObject3D",true,false).size(),g.find_children("*","Light3D",true,false).size()]
-	# Prior wet block: 32/14/0/44 and 397 boxes. Stockroom adds seven
-	# purposeful map AABBs; lighting adds four F2 pooled + six upper lights,
-	# all hidden when street active. No change to the road/route geometry.
-	expect(counts==[32,14,0,54] and boxes.size()==404,"bounded geometry and lighting")
-	for floor_id in range(2,6):
+	# Exact earlier cover is preserved after removing the three purposeful Metro entrance bounds.
+	# Boiler and Metro allocate 10+3 local lights; all sector lights remain hidden on street.
+	var without_metro:=boxes.duplicate()
+	for b in preload("res://levels/open_world_metro_entry.gd").solids():without_metro.erase(b)
+	expect(counts==[32,14,0,68] and boxes.size()==407 and without_metro.size()==404 and hash(var_to_bytes(without_metro))==3751155918,"bounded geometry and lighting")
+	for floor_id in range(2,8):
 		for lamp:Light3D in g.tower_floor_nodes[floor_id].find_children("*","Light3D",true,false):
 			expect(not lamp.is_visible_in_tree(),"upper lamp spilled onto street")
 	var pool:=north.get_node_or_null("StreetLightPool")
