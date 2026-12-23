@@ -1078,3 +1078,11 @@ Parent HEAD was 037021f. main not touched. No new branch.
 - Proof: Godot 4.8 headless `tests/internet_block1_smoke.gd` PASS — stick moves, move cancels hold, hold revives to HP 50, release does not, guest `state.revive_held` revives the host, shot prefers the zombie in front (locks=1). `main.gd` parses. No rendered GIF: this machine has no working GL context (Xvfb OpenGL crash). Not a Galaxy 60 fps test. Not two phones. Not final.
 - Six seats: QA gate PASS on the smoke, not on device. Net: revive flag now on the wire, relay itself not retested (known TLS MITM). Gameplay: revive 2.0 s / 2.4 m / HP 50, front-cone shot. Art: original stocker primitives in the arena only, no new GLB. Feel: touch stick + aim assist. Perf: no new dynamic shadows; no fps numbers.
 
+## 2026-12-23 — Grok block 2 PRUEBA (phone budget + night read light)
+- Night district could keep 16 skinned zombies alive. On Android only, if a frame stays above 18.5 ms the live cap steps down from 16 to a floor of 8 (one step each 0.55 s) and climbs back under 13 ms. The queue is not deleted, so the HUD count of vivos+cola stays honest. Desktop and headless stay at 16, so existing cap smokes are unchanged.
+- Zombies farther than 12 m still move every frame, but the skeleton pose updates every third step. Attacks and hits always pose. No T-pose on purpose: the last pose is held between those steps.
+- Open world and night district get one shadowless fill Omni on the player (energy 0.38, range 3.6) so the body is readable. No extra shadow, no new texture, no new model.
+- Proof: `tests/mobile_budget_smoke.gd` PASS — headless note_frame leaves 16, slow frames drop to 8, fast frames restore 16, floor holds at 8. Block 1 smoke still PASS. 60 fps sin probar en Galaxy. No draw calls, no tris, no memoria: esta máquina no abre OpenGL. No GIF.
+- Seats: QA PASS smoke only. Red unchanged. Gameplay cap is a throttle, not a balance pass. Art is one fill light, not a new asset. Feel unchanged besides readability. Optimización: numbers above, device unproven.
+
+

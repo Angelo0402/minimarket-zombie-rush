@@ -1,6 +1,7 @@
 extends Node3D
 ## District-local horde, streak and arc state; player progression uses the campaign loader.
 const MAX_ACTIVE:=16
+const MOBILE_FLOOR:=8
 const APPROACH_SECTORS:=8
 const CROWD_RADIUS:=11.5
 const EARLY_PRESSURE_GAP:=0.52
@@ -37,6 +38,9 @@ var kills:=0
 # Counts successful releases in this attempt; never persisted to a checkpoint.
 var released:=0
 var last_release_sector:=-1
+var live_budget:=MAX_ACTIVE
+var budget_cool:=0.0
+var frame_ms:=16.0
 var arc_material:StandardMaterial3D
 var core_material:StandardMaterial3D
 var beam_mesh:=BoxMesh.new()
@@ -46,6 +50,26 @@ func tick(dt:float)->void:
 	if combo_left==0.0:
 		combo=0
 	cooldown=maxf(0.0,cooldown-dt)
+	note_frame(dt)
+
+func note_frame(dt:float)->void:
+	# Headless smokes and desktop stay at the full cap. Android eases the
+	# live count down when a frame stays over 18.5 ms, and the queue keeps the rest.
+	if DisplayServer.get_name()=="headless" or OS.get_name()!="Android":
+		return
+	frame_ms=lerpf(frame_ms,dt*1000.0,0.12)
+	consider_budget(frame_ms,dt)
+
+func consider_budget(ms:float,dt:float)->void:
+	budget_cool=maxf(0.0,budget_cool-dt)
+	if budget_cool>0.0:
+		return
+	if ms>18.5 and live_budget>MOBILE_FLOOR:
+		live_budget-=1
+		budget_cool=0.55
+	elif ms<13.0 and live_budget<MAX_ACTIVE:
+		live_budget+=1
+		budget_cool=0.55
 
 func record_kill(value:int)->void:
 	combo+=1
@@ -120,7 +144,7 @@ func start_horde(g:Node3D)->void:
 	g.announce("NIGHT DISTRICT  •  WAVE %d / 3" % g.wave,1.55)
 
 func release_one(g:Node3D)->bool:
-	if g.wave_actors.size()>=MAX_ACTIVE or g.wave_queue.is_empty():
+	if g.wave_actors.size()>=live_budget or g.wave_queue.is_empty():
 		return false
 	var site:=spawn_position(g)
 	if not site.is_finite():
@@ -154,7 +178,7 @@ func equip_elite(g:Node3D,actor:Node3D)->void:
 	actor.add_child(badge)
 
 func reinforce(g:Node3D,dt:float)->void:
-	if g.wave_actors.size()>=MAX_ACTIVE or g.wave_queue.is_empty():
+	if g.wave_actors.size()>=live_budget or g.wave_queue.is_empty():
 		return
 	g.horde_delay=maxf(0.0,g.horde_delay-dt)
 	if g.horde_delay<=0.0:

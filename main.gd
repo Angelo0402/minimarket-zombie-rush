@@ -554,6 +554,16 @@ func _ready() -> void:
 	add_child(player)
 	player.position=Vector3(0,0,16.1)
 	character(player,false)
+	if night_district or is_open_world_run():
+		var fill:=OmniLight3D.new()
+		fill.name="PlayerReadLight"
+		fill.light_color=Color(0.80,0.88,1.0)
+		fill.light_energy=0.38
+		fill.omni_range=3.6
+		fill.omni_attenuation=1.4
+		fill.shadow_enabled=false
+		fill.position=Vector3(0.28,1.62,0.22)
+		player.add_child(fill)
 	if district==1 and wave_mode:
 		# Day geometry is loaded only on the first confirmed departure. Later
 		# departures remount the cached layer; ordinary walking never loads it.
@@ -2721,6 +2731,16 @@ func can_collect_standard_coin(token:Node3D)->bool:
 
 const EnemyCover:=preload("res://levels/enemy_cover_navigation.gd")
 
+func pose_zombie(actor:Node3D,kind:String,stride:float,attack:float,recoil:float,dt:float)->void:
+	# Far zombies keep chasing. The skeleton only refreshes every third step
+	# unless they are already swinging. Nearby actors always pose.
+	if attack<0.0 and actor.position.distance_squared_to(player.position)>144.0:
+		var skip:=int(actor.get_meta(&"pose_skip",0))+1
+		actor.set_meta(&"pose_skip",skip)
+		if skip%3!=0:
+			return
+	ZombieMotion.animate(actor,kind,stride,attack,recoil,dt)
+
 func process_wave(dt: float) -> void:
 	if chapter_transfer_active:
 		return
@@ -2798,7 +2818,7 @@ func process_wave(dt: float) -> void:
 				stride=0.42 if recoil>0.15 else 1.0
 			else:
 				actor.rotation.y=lerp_angle(actor.rotation.y,atan2(toward_car.x,toward_car.z),minf(dt*10.0,1.0))
-			ZombieMotion.animate(actor,kind,stride,-1.0,recoil,dt)
+			pose_zombie(actor,kind,stride,-1.0,recoil,dt)
 			continue
 		actor.set_meta("investigating",false)
 		actor.set_meta("parked_car",-1)
@@ -2885,7 +2905,7 @@ func process_wave(dt: float) -> void:
 			# projectiles, attack/contact timers, or the whole simulation.
 			actor.set_meta(&"arcade_pose_left",maxf(0.0,pose_left-dt))
 		if pose_left<=dt or attack>=0.0:
-			ZombieMotion.animate(actor,kind,stride,attack,recoil,dt)
+			pose_zombie(actor,kind,stride,attack,recoil,dt)
 	TowerCombat.tick(self)
 	update_ammo_drops(dt)
 	for j in range(drops.size()-1,-1,-1):
