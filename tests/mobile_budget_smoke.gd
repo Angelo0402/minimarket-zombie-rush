@@ -12,7 +12,7 @@ func run() -> void:
 		night.consider_budget(22.0, 0.6)
 	var dropped: bool = int(night.get("live_budget")) == 8
 	for i in 12:
-		night.consider_budget(11.0, 0.6)
+		night.consider_budget(16.7, 0.6)
 	var restored: bool = int(night.get("live_budget")) == 16
 	night.set("live_budget", 8)
 	night.set("budget_cool", 0.0)

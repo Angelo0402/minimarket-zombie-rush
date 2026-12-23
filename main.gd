@@ -1626,9 +1626,9 @@ func mobile_aim_assist(dt:float)->void:
 	flat.y=0.0
 	if flat.length_squared()<0.04:
 		return
-	var desired:=atan2(flat.x,-flat.z)
+	var desired:=atan2(-flat.x,-flat.z)
 	var diff:=wrapf(desired-yaw,-PI,PI)
-	var step:=diff if absf(diff)<0.42 else clampf(diff,-7.5*dt,7.5*dt)
+	var step:=clampf(diff,-3.5*dt,3.5*dt) # eased pull, never a one-frame snap
 	if absf(step)<0.0001:
 		return
 	yaw=wrapf(yaw+step,-PI,PI)
@@ -2735,10 +2735,11 @@ func pose_zombie(actor:Node3D,kind:String,stride:float,attack:float,recoil:float
 	# Far zombies keep chasing. The skeleton only refreshes every third step
 	# unless they are already swinging. Nearby actors always pose.
 	if attack<0.0 and actor.position.distance_squared_to(player.position)>144.0:
-		var skip:=int(actor.get_meta(&"pose_skip",0))+1
+		var skip:=int(actor.get_meta(&"pose_skip",2))+1 # first far pose is immediate, no T-pose
 		actor.set_meta(&"pose_skip",skip)
 		if skip%3!=0:
 			return
+		dt*=3.0 # keep animation speed, only refresh rate drops
 	ZombieMotion.animate(actor,kind,stride,attack,recoil,dt)
 
 func process_wave(dt: float) -> void:

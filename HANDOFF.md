@@ -1086,3 +1086,8 @@ Parent HEAD was 037021f. main not touched. No new branch.
 - Seats: QA PASS smoke only. Red unchanged. Gameplay cap is a throttle, not a balance pass. Art is one fill light, not a new asset. Feel unchanged besides readability. Optimización: numbers above, device unproven.
 
 
+
+## Grok bloque 1+2 aplicado por Muse (PRUEBA)
+- Parches Grok 716bec6+86eb571 sobre 037021f, correcciones Muse: yaw/atan2, yaw guest sync, revive cancela teclado/disconnect, disparo LOS sin fallback 360, revive LOS, spawn >=4m, HP host, cap restaura 16.9ms, pose-skip dt x3, aim eased.
+- Smokes internet_block1 PASS, mobile_budget PASS. Captura 2 players wave1 aim_locks3.
+- Pendiente: zombie arena primitivo, dos telefonos, Galaxy 60fps, mapa grande co-op.

@@ -67,7 +67,7 @@ func consider_budget(ms:float,dt:float)->void:
 	if ms>18.5 and live_budget>MOBILE_FLOOR:
 		live_budget-=1
 		budget_cool=0.55
-	elif ms<13.0 and live_budget<MAX_ACTIVE:
+	elif ms<16.9 and live_budget<MAX_ACTIVE: # 60Hz frame=16.67ms, restore reachable
 		live_budget+=1
 		budget_cool=0.55
 

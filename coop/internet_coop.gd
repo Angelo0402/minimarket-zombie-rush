@@ -8,6 +8,7 @@ const RELAY := "wss://minimarket-coop-relay-prueba.angelo2231994.workers.dev"
 const BOUNDS := Rect2(-7.4,-5.4,14.8,10.8)
 const REVIVE_RANGE := 2.4
 const REVIVE_TIME := 2.0
+const OBSTACLES := [Rect2(-5.7,-2.7,1.8,0.6),Rect2(-2.5,-2.7,1.8,0.6),Rect2(0.7,-2.7,1.8,0.6),Rect2(3.9,-2.7,1.8,0.6),Rect2(-6.9,1.75,4.2,0.95),Rect2(4.2,1.2,3.2,0.8)]
 var ws := WebSocketPeer.new()
 var connected := false
 var matched := false
@@ -218,7 +219,7 @@ func _spawn_player(peer:int,look:String,pos:Vector3,local:=false) -> void:
 		node=Node3D.new(); var cap:=MeshInstance3D.new(); var cm:=CapsuleMesh.new()
 		cm.radius=0.28; cm.height=1.63; cap.mesh=cm; cap.position.y=0.82; node.add_child(cap)
 	node.position=pos; add_child(node)
-	players[peer]={"node":node,"pos":pos,"hp":100,"downed":false,"money":500,"look":look,"local":local,"revive":0.0,"revive_held":false}
+	players[peer]={"node":node,"pos":pos,"hp":100,"downed":false,"money":500,"look":look,"local":local,"revive":0.0,"revive_held":false,"yaw":0.0}
 
 func _process(delta:float) -> void:
 	elapsed += delta
@@ -238,7 +239,7 @@ func _process(delta:float) -> void:
 		send_t=0.08
 		var me=players.get(my_peer,{})
 		if not me.is_empty():
-			_send({"t":"state","pos":_v(me.pos),"hp":me.hp,"downed":me.downed,"look":me.look,"revive_held":bool(me.revive_held)})
+			_send({"t":"state","pos":_v(me.pos),"yaw":float(me.get("yaw",0.0)),"revive_held":bool(me.revive_held)})
 	if auto: _auto(delta)
 	_refresh()
 
@@ -249,7 +250,7 @@ func _publish_revive_hold() -> void:
 	var me: Dictionary = players.get(_local_peer(), {})
 	if me.is_empty(): return
 	# Moving or being downed cancels the hold. The button alone is not enough.
-	var held := revive_held and stick.length() < 0.22 and not bool(me.downed)
+	var held := revive_held and stick.length() < 0.22 and Input.get_vector("ui_left","ui_right","ui_up","ui_down").length() < 0.22 and not bool(me.downed)
 	me.revive_held = held
 	players[_local_peer()] = me
 
@@ -267,11 +268,12 @@ func _move_local(delta:float) -> void:
 	pos += Vector3(input.x,0,input.y)*3.4*delta
 	pos.x=clampf(pos.x,BOUNDS.position.x,BOUNDS.position.x+BOUNDS.size.x)
 	pos.z=clampf(pos.z,BOUNDS.position.y,BOUNDS.position.y+BOUNDS.size.y)
-	for rect in [Rect2(-5.7,-2.7,1.8,0.6), Rect2(-2.5,-2.7,1.8,0.6), Rect2(0.7,-2.7,1.8,0.6), Rect2(3.9,-2.7,1.8,0.6), Rect2(-6.9,1.75,4.2,0.95), Rect2(4.2,1.2,3.2,0.8)]:
+	for rect in OBSTACLES:
 		if rect.has_point(Vector2(pos.x,pos.z)): pos=me.pos
 	me.pos=pos; (me.node as Node3D).position=pos
 	if input.length()>0.1:
-		(me.node as Node3D).rotation.y=lerp_angle((me.node as Node3D).rotation.y,atan2(input.x,-input.y),0.28)
+		(me.node as Node3D).rotation.y=lerp_angle((me.node as Node3D).rotation.y,atan2(-input.x,-input.y),0.28)
+		me.yaw=(me.node as Node3D).rotation.y
 		Chars.play(me.node,"walk_forward")
 	else: Chars.play(me.node,"aim_idle" if fire_held else "idle")
 	if fire_held or (auto and matched and int(elapsed*2)%2==0):
@@ -299,13 +301,8 @@ func _fire() -> void:
 
 func _host_fire(peer:int) -> void:
 	var p=players.get(peer,{}); if p.is_empty() or bool(p.downed): return
-	var facing := Vector3(sin((p.node as Node3D).rotation.y), 0, cos((p.node as Node3D).rotation.y))
-	# rotation.y from atan2(x,-z): local -Z is not reliable after that formula.
-	# Use the character basis instead.
-	facing = -(p.node as Node3D).global_transform.basis.z
-	facing.y = 0.0
-	if facing.length_squared()<0.001: facing = Vector3(0,0,-1)
-	facing = facing.normalized()
+	var yaw := float(p.get("yaw",(p.node as Node3D).rotation.y))
+	var facing := Vector3(-sin(yaw),0,-cos(yaw)).normalized()
 	var best=0; var best_score=-1.0
 	for id in zombies:
 		var to := (zombies[id].pos as Vector3) - (p.pos as Vector3)
@@ -313,16 +310,11 @@ func _host_fire(peer:int) -> void:
 		var dist := to.length()
 		if dist > 14.0 or dist < 0.2: continue
 		var dot := to.normalized().dot(facing)
-		if dot < 0.45: continue
+		if dot < 0.45 or not _los_clear(p.pos,zombies[id].pos): continue
 		var score := dot * 2.0 + (1.0 - dist/14.0)
 		if score > best_score:
 			best_score = score; best = id
-	if best==0:
-		var best_d=8.5
-		for id in zombies:
-			var d=(zombies[id].pos as Vector3).distance_to(p.pos)
-			if d<best_d: best_d=d; best=id
-	if best==0: return
+	if best==0: return # no 360 fallback: shots need facing + line of sight
 	aim_locks += 1
 	zombies[best].hp=int(zombies[best].hp)-34
 	_send({"t":"shot","peer":peer,"zombie":best})
@@ -333,6 +325,13 @@ func _host_fire(peer:int) -> void:
 		_remove_zombie(best); kills_seen+=1
 		if zombies.is_empty():
 			wave+=1; _spawn_wave()
+
+func _los_clear(a:Vector3,b:Vector3) -> bool:
+	for i in range(1,16):
+		var q:=a.lerp(b,float(i)/16.0)
+		for rect in OBSTACLES:
+			if rect.has_point(Vector2(q.x,q.z)): return false
+	return true
 
 func _host_sim(delta:float) -> void:
 	sim_t-=delta
@@ -364,7 +363,7 @@ func _host_sim(delta:float) -> void:
 		for other in players:
 			if other==peer or bool(players[other].downed): continue
 			if not bool(players[other].get("revive_held",false)): continue
-			if (players[other].pos as Vector3).distance_to(players[peer].pos)<=REVIVE_RANGE:
+			if (players[other].pos as Vector3).distance_to(players[peer].pos)<=REVIVE_RANGE and _los_clear(players[other].pos,players[peer].pos):
 				held=true
 		var prev := float(players[peer].revive)
 		players[peer].revive = clampf(prev + (delta if held else -delta*1.4), 0.0, REVIVE_TIME)
@@ -386,6 +385,12 @@ func _spawn_wave() -> void:
 	for i in mini(4+wave,7):
 		zombie_seq+=1; var id=zombie_seq
 		var pos: Vector3 = sites[i % sites.size()]
+		var best_d := -1.0
+		for site in sites:
+			var d := 999.0
+			for peer in players: d=minf(d,site.distance_to(players[peer].pos))
+			if d>best_d: best_d=d; pos=site
+		if best_d < 4.0: continue # never spawn on/near a player
 		pos.x += float((id % 3) - 1) * 0.25
 		_make_zombie(id,pos,100)
 		_send({"t":"zombie_spawn","id":id,"pos":_v(pos),"hp":100})
@@ -441,8 +446,10 @@ func _on_msg(m:Dictionary) -> void:
 				_spawn_player(peer,String(m.get("look","operator_sand")),pos)
 				if is_host: authority.wallets[peer]=0
 			players[peer].pos=pos; (players[peer].node as Node3D).position=pos
-			if m.has("hp"): players[peer].hp=int(m.hp)
-			if m.has("downed"): players[peer].downed=bool(m.downed)
+			if m.has("yaw"):
+				players[peer].yaw=float(m.yaw); (players[peer].node as Node3D).rotation.y=float(m.yaw)
+			if not is_host and m.has("hp"): players[peer].hp=int(m.hp)
+			if not is_host and m.has("downed"): players[peer].downed=bool(m.downed)
 			if m.has("revive_held"): players[peer].revive_held=bool(m.revive_held)
 		"fire": if is_host: _host_fire(int(m.get("from",0)))
 		"revive_held":
@@ -476,7 +483,10 @@ func _on_msg(m:Dictionary) -> void:
 			var peer=int(m.peer); revive_seen=true
 			if players.has(peer): players[peer].hp=int(m.hp); players[peer].downed=false; players[peer].revive=0.0
 		"wave": wave=int(m.wave)
-		"peer_left": status="Player left"
+		"peer_left":
+			status="Player left"
+			var left=int(m.get("peer",m.get("from",0)))
+			if players.has(left): players[left].revive_held=false
 		"error": status="ERROR "+String(m.get("reason",""))
 	_refresh()
 
