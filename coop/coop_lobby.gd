@@ -456,13 +456,13 @@ func _build_room() -> void:
 
 func _build_character_picker(layer: CanvasLayer) -> void:
 	var angelo_chars = preload("res://characters/angelo/angelo_characters.gd")
-	for i in angelo_chars.IDS.size():
-		var id: String = angelo_chars.IDS[i]
+	for i in angelo_chars.ALL_IDS.size():
+		var id: String = angelo_chars.ALL_IDS[i]
 		var b := Button.new()
 		b.text = angelo_chars.NAMES[id]
-		b.position = Vector2(20 + i * 228, 462)
-		b.custom_minimum_size = Vector2(218, 58)
-		b.add_theme_font_size_override("font_size", 24)
+		b.position = Vector2(20 + (i % 5) * 228, 430 + (i / 5) * 52)
+		b.custom_minimum_size = Vector2(218, 46)
+		b.add_theme_font_size_override("font_size", 22)
 		b.pressed.connect(_choose_character.bind(id))
 		layer.add_child(b)
 	var ready_b := Button.new()

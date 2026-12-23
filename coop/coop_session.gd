@@ -20,7 +20,8 @@ const DISCOVERY_MAGIC := "MINIMARKET_ZOMBIE_RUSH_LAN_V1"
 const DISCOVERY_PORT := 24568
 const GAME_PORT := 24567
 # IDs only over the wire; art/presets are Dot's track. Same skeleton/stats.
-const CHARACTERS: Array[String] = ["tactical", "rescue", "police", "medic", "military"]
+const CHARACTERS: Array[String] = ["tactical", "rescue", "police", "medic", "military",
+	"operator_sand", "operator_black", "operator_gray", "operator_olive", "operator_street"]
 
 var lobby_seconds := LOBBY_SECONDS
 var prep_seconds := PREP_SECONDS
