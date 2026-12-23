@@ -2,6 +2,8 @@ extends RefCounted
 ## North street, in world coordinates. No changes to the round director.
 const YARD = preload("res://levels/open_world_service_yard.gd")
 const EXTENSION = preload("res://levels/open_world_north_extension.gd")
+const FROZEN_APPROACH=preload("res://levels/open_world_frozen_approach.gd")
+const FROZEN_DEPOT=preload("res://levels/open_world_frozen_depot.gd")
 const TOWER = preload("res://levels/open_world_tower_lobby.gd")
 const WET = preload("res://levels/north_street_wet.gd")
 const COLORS = ["#30363e","#62646a","#a18b77","#334652","#795650","#233540","#3c707a","#efa35d","#72cad1","#c4b897","#62615a","#333037"]
@@ -25,6 +27,8 @@ static func _solids()->Array[AABB]:
 	a.append_array(TOWER.solids())
 	a.append_array(EXTENSION.solids())
 	a.append_array(YARD.solids())
+	a.append_array(FROZEN_APPROACH.solids())
+	a.append_array(FROZEN_DEPOT.solids())
 	a.append_array(preload("res://levels/open_world_metro_entry.gd").solids())
 	# Small outdoor fixtures; feet and projectiles use the same footprints.
 	for z in [70.,82.,94.,106.]:
@@ -96,6 +100,8 @@ static func build(g:Node3D)->void:
 		batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(batch)
 	EXTENSION.build(g,root)
+	FROZEN_APPROACH.build(g)
+	FROZEN_DEPOT.build(g)
 	preload("res://levels/north_street_lighting.gd").install(g,root)
 	YARD.build(g,root)
 	WET.build(root)
@@ -104,7 +110,13 @@ static func build(g:Node3D)->void:
 static func _free(p:Vector3)->bool:
 	if p.z<62.55: return true
 	var yard := p.x>=15.3 and p.x<=33.65 and p.z>=129.32 and p.z<=143.68
-	if p.z>163.65 or (not yard and absf(p.x)>(2.45 if p.z<64.5 else 15.65)): return false
+	if p.z>163.65:
+		# Flat walkable approach and rail yard. Keep a capsule radius away
+		# from the sheet edges; footholds, side cars and fences use the registry.
+		if p.z>198.0 or absf(p.y)>1.75:return false
+		var outer:=5.65 if p.z<169.70 else 7.45
+		if absf(p.x)>outer:return false
+	elif not yard and absf(p.x)>(2.45 if p.z<64.5 else 15.65): return false
 	for v in _solids():
 		if v.position.y>p.y+1.75 or v.end.y<p.y: continue
 		if p.x>v.position.x-.32 and p.x<v.end.x+.32 and p.z>v.position.z-.32 and p.z<v.end.z+.32: return false

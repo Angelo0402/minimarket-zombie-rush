@@ -36,7 +36,7 @@ func run()->void:
 	g.yaw=0.0
 	var far:=walk(Vector2(0,161),1800)
 	var bound:Vector3=g.constrain_move(Vector3(0,0,163.6),Vector3(0,0,163.8))
-	var edge:=far and bound.z<=163.65 and int(g.nearest_contact(Vector3(0,1,162),Vector3(0,1,166),true).kind)!=0
+	var edge:=far and bound.z>=163.79 and int(g.nearest_contact(Vector3(0,1,162),Vector3(0,1,166),true).kind)==0 and int(g.nearest_contact(Vector3(6,1,162),Vector3(6,1,166),true).kind)!=0
 	var reach:=walk(Vector2(0,135),900) and walk(Vector2(12,135),500)
 	var walls:=wall(130) and not wall(135) and wall(140)
 	var stop:=Vector3(7,0,130)

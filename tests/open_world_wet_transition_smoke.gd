@@ -51,11 +51,18 @@ func run()->void:
 	var north:Node=g.get_node("OpenWorldNorth")
 	var block:Node=g.get_node("MercerBlockExpansion")
 	var counts:=[north.get_child_count(),block.get_child_count(),g.find_children("*","CollisionObject3D",true,false).size(),g.find_children("*","Light3D",true,false).size()]
-	# Exact earlier cover is preserved after removing the three purposeful Metro entrance bounds.
-	# Boiler and Metro allocate 10+3 local lights; all sector lights remain hidden on street.
-	var without_metro:=boxes.duplicate()
-	for b in preload("res://levels/open_world_metro_entry.gd").solids():without_metro.erase(b)
-	expect(counts==[32,14,0,68] and boxes.size()==407 and without_metro.size()==404 and hash(var_to_bytes(without_metro))==3751155918,"bounded geometry and lighting")
+	# Replace only the old end wall's center and add the two snowy sets.
+	var earlier_boxes:=boxes.duplicate()
+	for b in preload("res://levels/open_world_frozen_approach.gd").solids():earlier_boxes.erase(b)
+	for b in preload("res://levels/open_world_frozen_depot.gd").solids():earlier_boxes.erase(b)
+	var left:=AABB(Vector3(-16,0,164.1),Vector3(11.2,1.4,.35))
+	var right:=AABB(Vector3(4.8,0,164.1),Vector3(11.2,1.4,.35))
+	var barrier_index:=earlier_boxes.find(left)
+	if barrier_index>=0 and earlier_boxes.has(right):
+		earlier_boxes.erase(left)
+		earlier_boxes.erase(right)
+		earlier_boxes.insert(barrier_index,AABB(Vector3(-16,0,164.1),Vector3(32,1.4,.35)))
+	expect(counts==[32,14,0,74] and boxes.size()==474 and earlier_boxes.size()==407 and hash(var_to_bytes(earlier_boxes))==951534970,"bounded geometry and lighting")
 	for floor_id in range(2,8):
 		for lamp:Light3D in g.tower_floor_nodes[floor_id].find_children("*","Light3D",true,false):
 			expect(not lamp.is_visible_in_tree(),"upper lamp spilled onto street")
@@ -72,7 +79,7 @@ func run()->void:
 		var cam:Camera3D=g.camera
 		expect(cam==root.get_camera_3d() and cam.global_position.is_finite() and cam.global_position.y>0 and cam.global_position.distance_to(player.position)<8,"camera "+str(p))
 		cams.append(cam.global_position)
-	expect(not walk_to(Vector2(0,165)) and g.player.position.z>163 and g.player.position.z<=163.66,"north wall")
+	expect(walk_to(Vector2(0,193)) and not walk_to(Vector2(0,200)) and g.player.position.z>197.5 and g.player.position.z<=198.01,"depot route and far wall")
 	expect(current_scene==g and g.wave==wave and g.player==player and g.night_hud==hud and boxes==g.map_boxes,"continuity")
 	expect(counts==[north.get_child_count(),block.get_child_count(),g.find_children("*","CollisionObject3D",true,false).size(),g.find_children("*","Light3D",true,false).size()],"node counts stable")
 	print("WET_TRANSITION camera samples=",cams," counts north/block/collision/light=",counts," map_boxes=",boxes.size()," errors=",errors)

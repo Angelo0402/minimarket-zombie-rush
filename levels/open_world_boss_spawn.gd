@@ -1,6 +1,7 @@
 extends RefCounted
 ## Open-world street-level round 11 boss. Never substitute a visible site.
 const Visibility = preload("res://levels/d1_spawn_visibility.gd")
+const North:=preload("res://levels/open_world_north_spawn.gd")
 const Block = preload("res://levels/market_block_expansion.gd")
 
 static func select(g: Node3D) -> Vector3:
@@ -24,7 +25,9 @@ static func select(g: Node3D) -> Vector3:
 	for iz in range(25):
 		for x: float in [-4.5, 0.0, 4.5]:
 			sites.append(Vector3(x, 0, 65.5 + iz * 4.0))
-	if yard:
+	var depot:=North.near_depot(p)
+	if depot:sites=North.depot_sites(1.55)
+	elif yard:
 		sites.clear()
 		for x:float in [17.65,19.5,22.,25.,28.,30.,32.]:
 			# Spawn in the through aisle, not in visually clear pockets behind containers.
@@ -36,6 +39,7 @@ static func select(g: Node3D) -> Vector3:
 	var cover: Array[AABB] = g.get("d1_opaque_spawn_cover")
 	var safe: Array[Vector3] = []
 	for site in sites:
+		if depot and not North.depot_clear(g,site,1.55,3.90):continue
 		var dist := site.distance_squared_to(p)
 		if dist < 100.0 or dist > 576.0 or not _fits(g, site):
 			continue

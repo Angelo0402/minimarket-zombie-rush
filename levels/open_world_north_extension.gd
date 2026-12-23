@@ -12,7 +12,9 @@ static func solids() -> Array[AABB]:
 		result.append(AABB(Vector3(8.4, 0, zrange.x), Vector3(0.25, 2, zrange.y-zrange.x)))
 	for span in [Vector2(129,132.5),Vector2(137.5,144)]:
 		result.append(AABB(Vector3(15.75,0,span.x),Vector3(.25,3.4,span.y-span.x)))
-	result.append(AABB(Vector3(-16, 0, 164.1), Vector3(32, 1.4, 0.35)))
+	# Keep the old terminal barrier on either shoulder; its center is the new road.
+	for x:float in [-16.,4.8]:
+		result.append(AABB(Vector3(x,0,164.1),Vector3(11.2,1.4,.35)))
 	for x in [-5.95,5.95]:
 		for z in [118,130,142,154]:
 			result.append(AABB(Vector3(x-0.09,0,z-0.09),Vector3(0.18,3.3,0.18)))

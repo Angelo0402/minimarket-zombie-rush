@@ -26,13 +26,16 @@ static func select(g: Node3D) -> Vector3:
 		for x: float in [-4.5, 0.0, 4.5]:
 			sites.append(Vector3(x, 0, 65.5 + iz * 4.0))
 	var local_yard:=Yard.inside_yard(p)
-	if local_yard: sites=Yard.yard_sites()
+	var depot:=Yard.near_depot(p)
+	if depot:sites=Yard.depot_sites(1.10)
+	elif local_yard: sites=Yard.yard_sites()
 	var planes := cam.get_frustum()
 	var interior := cam.global_position - cam.global_basis.z * 3.0
 	var cover: Array[AABB] = g.get("d1_opaque_spawn_cover")
 	var safe: Array[Vector3] = []
 	for site in sites:
 		if g.has_method("window_stockroom_blocked") and g.window_stockroom_blocked(site,1.10):continue
+		if depot and not Yard.depot_clear(g,site,1.10,1.35):continue
 		if local_yard and not Yard.yard_clear(g,site,1.10,1.35): continue
 		var dist := site.distance_squared_to(p)
 		if dist < 49.0 or dist > 576.0 or not g.call("horde_site_clear", site):
@@ -41,7 +44,7 @@ static func select(g: Node3D) -> Vector3:
 		if Visibility.hidden(cam, planes, interior, site, cover,1.10,1.35):
 			safe.append(site)
 	# The road ends here; both sidewalks are on the playable side of the fence.
-	if safe.is_empty() and not local_yard and p.z >= 150.0:
+	if safe.is_empty() and not depot and not local_yard and p.z >= 150.0:
 		for x: float in [-7.0, 7.0]:
 			for z: float in [157.0, 159.5, 162.0]:
 				var site := Vector3(x, 0.0, z)

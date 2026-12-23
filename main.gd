@@ -2769,6 +2769,14 @@ func process_wave(dt: float) -> void:
 					steer=MarketBlock.heading(actor,seam,tick) if actor.position.z<61.8 else seam-actor.position
 				elif actor.position.z >= MarketBlock.END_Z and player.position.z < MarketBlock.END_Z:
 					steer=Vector3(0.0,0.0,61.5)-actor.position
+				# Both shoulders of the old terminal fence remain solid. Commit to the
+				# middle lane when crossing rather than clipping the corner diagonally.
+				if player.position.z>=168. and actor.position.z>=155. and actor.position.z<167.:
+					var waypoint:=Vector3(0.,0.,161.8) if actor.position.z<163.6 and absf(actor.position.x)>2. else Vector3(0.,0.,168.)
+					steer=waypoint-actor.position
+				elif player.position.z<=162. and actor.position.z>=162.6 and actor.position.z<=174.:
+					var waypoint:=Vector3(0.,0.,167.) if actor.position.z>164.6 and absf(actor.position.x)>2. else Vector3(0.,0.,161.8)
+					steer=waypoint-actor.position
 				if actor.position.z>=77.0 and actor.position.z<=91.0:
 					var from_lobby:=is_in_north_tower(actor.position)
 					var to_lobby:=is_in_north_tower(player.position)
