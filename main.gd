@@ -581,6 +581,9 @@ func _ready() -> void:
 	elif is_open_world_run():
 		night_hud=NightHUD.attach(self,true)
 		tower_landing=TowerLanding.build(self)
+		tower_floor_nodes[2]=tower_landing
+		for floor_id in range(3,6):
+			tower_floor_nodes[floor_id]=TowerUpperFloors.build(self,floor_id)
 		tower_lift=TowerLift.new()
 		tower_lift.setup(self)
 	build_audio()
@@ -737,9 +740,42 @@ const MarketBlock=preload("res://levels/market_block_expansion.gd")
 const OpenWorldNorth=preload("res://levels/open_world_north.gd")
 const TowerLanding=preload("res://levels/open_world_tower_landing.gd")
 const TowerLift=preload("res://levels/open_world_tower_lift.gd")
+const TowerUpperFloors=preload("res://levels/open_world_tower_upper_floors.gd")
 const TowerCombat=preload("res://levels/open_world_tower_combat.gd")
 var tower_lift:Node
 var tower_landing:Node3D
+var tower_floor_nodes:Dictionary={}
+var tower_callback_floor:int=0
+
+func tower_floor_id()->int:
+	return int(tower_lift.floor) if is_instance_valid(tower_lift) else 1
+
+func show_tower_floor(floor_id:int)->void:
+	for key in tower_floor_nodes:
+		tower_floor_nodes[key].visible=int(key)==floor_id
+	for child in get_children():
+		if child is Node3D and child.has_meta(&"tower_scene_floor"):
+			child.visible=int(child.get_meta(&"tower_scene_floor"))==floor_id
+
+func tower_mark_local(node:Node3D, floor_id:int=0)->void:
+	if not is_instance_valid(tower_lift):return
+	var origin:=floor_id if floor_id>0 else (tower_callback_floor if tower_callback_floor>0 else tower_floor_id())
+	node.set_meta(&"tower_scene_floor",origin)
+	node.visible=origin==tower_floor_id()
+
+func tower_local_active(node:Node3D)->bool:
+	return not is_instance_valid(tower_lift) or int(node.get_meta(&"tower_scene_floor",1))==tower_floor_id()
+
+func tower_reward_on_floor(callback:Callable,origin:int)->void:
+	tower_callback_floor=origin
+	callback.call()
+	tower_callback_floor=0
+
+func tower_floor_solids()->Array[AABB]:
+	return TowerUpperFloors.solids(tower_floor_id()) if tower_floor_id()>2 else TowerCombat.solids()
+
+func tower_floor_valid(p:Vector3)->bool:
+	return TowerUpperFloors.valid(p,tower_floor_id()) if tower_floor_id()>2 else TowerLanding.valid(p)
 
 func at_tower_landing()->bool:
 	return is_instance_valid(tower_lift) and bool(tower_lift.upstairs)
@@ -1238,7 +1274,12 @@ func _input(e: InputEvent) -> void:
 		if tower_lift.riding:
 			get_viewport().set_input_as_handled()
 			return
-		if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode==KEY_E and tower_lift.request():
+		if tower_lift.selecting:
+			if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode==KEY_ESCAPE:
+				tower_lift.cancel_selector()
+				get_viewport().set_input_as_handled()
+			return # Let the GUI own the picker; skip all gameplay input.
+		if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode==KEY_E and tower_lift.open_selector():
 			get_viewport().set_input_as_handled()
 			return
 		if (e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed and tower_lift.in_range() and tower_lift.action.get_global_rect().has_point(e.position):
@@ -1437,7 +1478,7 @@ func move_camera(dt:float=-1.0) -> void:
 	for wall in map_boxes:
 		visible_boom=obstruction_distance(pivot,ideal,wall,visible_boom)
 	if at_tower_landing():
-		for wall in TowerLanding.VIEW_WALLS:
+		for wall in tower_floor_solids():
 			visible_boom=obstruction_distance(pivot,ideal,wall,visible_boom)
 	for car in cars:
 		visible_boom=obstruction_distance(pivot,ideal,car.volume,visible_boom)
@@ -1478,7 +1519,7 @@ func movement_world(v:Vector2)->Vector3:
 	return Basis(Vector3.UP,yaw)*flat
 
 func _process(dt: float) -> void:
-	if is_instance_valid(tower_lift) and tower_lift.riding:
+	if is_instance_valid(tower_lift) and (tower_lift.riding or tower_lift.selecting):
 		return
 	if chapter_transfer_active:
 		tick_chapter_travel(dt)
@@ -1777,7 +1818,7 @@ func is_in_north_tower(p:Vector3) -> bool:
 
 func constrain_move(old: Vector3, target: Vector3) -> Vector3:
 	if at_tower_landing() and old.x>50.0:
-		return TowerLanding.constrain(old,target)
+		return TowerUpperFloors.constrain(old,target,tower_floor_id()) if tower_floor_id()>2 else TowerLanding.constrain(old,target)
 	var out:=target
 	if is_instance_valid(mystery_box) and not day_chapter_active:
 		out=mystery_box.constrain(old,out)
@@ -1841,7 +1882,7 @@ func constrain_move(old: Vector3, target: Vector3) -> Vector3:
 	return out
 
 func throw_grenade()->void:
-	if is_instance_valid(tower_lift) and tower_lift.riding:
+	if is_instance_valid(tower_lift) and (tower_lift.riding or tower_lift.selecting):
 		return
 	if health<=0 or grenades<=0 or chapter_transfer_active or intro_playing or changing_map or resetting_run or get_tree().paused or not is_instance_valid(fx):
 		return
@@ -1856,7 +1897,7 @@ func throw_grenade()->void:
 	refresh()
 
 func stream_flamethrower(dt:float)->void:
-	if is_instance_valid(tower_lift) and tower_lift.riding:
+	if is_instance_valid(tower_lift) and (tower_lift.riding or tower_lift.selecting):
 		return
 	if not is_instance_valid(fx) or int(special_ammo.get("flame",0))<=0:
 		return
@@ -1904,7 +1945,7 @@ func advance_arsenal_burst(dt:float)->void:
 func fire() -> void:
 	if is_instance_valid(operator_grip) and operator_grip.kind=="pistol" and float(player.get_meta("hero_reload_pose_left",0.0))>0.0:
 		return
-	if is_instance_valid(tower_lift) and tower_lift.riding:
+	if is_instance_valid(tower_lift) and (tower_lift.riding or tower_lift.selecting):
 		return
 	if chapter_transfer_active:
 		return
@@ -2001,7 +2042,7 @@ func nearest_contact(a: Vector3,b: Vector3,solid_only:=false) -> Dictionary:
 	var contact:={ "point": b, "kind": 0, "t": 1.001 }
 	if d2<0.000001:
 		return contact
-	var shot_boxes:Array[AABB]=TowerCombat.solids() if at_tower_landing() else map_boxes
+	var shot_boxes:Array[AABB]=tower_floor_solids() if at_tower_landing() else map_boxes
 	for volume in shot_boxes:
 		var hit: Variant=a if volume.has_point(a) else volume.intersects_segment(a,b)
 		if hit is Vector3:
@@ -2245,7 +2286,9 @@ func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false,force_
 			roof_boss.setup(self)
 		roof_boss.set_hp(RooftopBoss.HP)
 	actor.set_meta("kind",kind)
-	if at_tower_landing():actor.set_meta(TowerCombat.LOCAL_META,true)
+	if at_tower_landing():
+		actor.set_meta(TowerCombat.LOCAL_META,true)
+		actor.set_meta(TowerCombat.FLOOR_META,tower_floor_id())
 	actor.set_meta("hp",RooftopBoss.HP if is_roof_boss else 8 if kind=="brute" else 2 if kind=="runner" else WALKER_HP)
 	actor.set_meta("speed",0.87 if kind=="brute" else 2.52 if kind=="runner" else 1.24)
 	actor.set_meta("recoil",0.0)
@@ -2467,6 +2510,7 @@ func update_horde(dt:float)->void:
 	horde_delay=HORDE_PACKET_DELAY
 
 func can_collect_standard_coin(token:Node3D)->bool:
+	if not tower_local_active(token):return false
 	var magnet:=upgrades.has("coin_magnet")
 	var reach:=1.90 if magnet else 1.10
 	if token.position.distance_to(player.position)>=reach:
@@ -2476,9 +2520,9 @@ func can_collect_standard_coin(token:Node3D)->bool:
 	# Horizontal waist-height visibility: obstacles, not zombies.
 	var from:=player.position+Vector3.UP*0.55
 	var to:=Vector3(token.position.x,from.y,token.position.z)
-	if district==1 and wave_mode and WestServiceLane.blocked(from,to):
+	if not at_tower_landing() and district==1 and wave_mode and WestServiceLane.blocked(from,to):
 		return false
-	for body in map_boxes:
+	for body in (tower_floor_solids() if at_tower_landing() else map_boxes):
 		if body.intersects_segment(from,to)!=null:
 			return false
 	for car in cars:
@@ -2543,7 +2587,7 @@ func process_wave(dt: float) -> void:
 			lane_occluded=true
 		var sight_range:=RooftopBoss.RADIUS+0.01 if is_roof_boss else reach+0.27
 		if at_tower_landing():
-			lane_occluded=not TowerCombat.sight_clear(actor.position,player.position)
+			lane_occluded=not TowerCombat.sight_clear(actor.position,player.position,self)
 		elif not night_district and range_to_player<sight_range and not EnemyCover.sight_clear(self,actor.position,player.position):
 			lane_occluded=true
 		var attack:=float(actor.get_meta("attack"))
@@ -2621,7 +2665,7 @@ func process_wave(dt: float) -> void:
 			var heading:=steer.normalized()
 			var separation:=Vector3.ZERO
 			for other in wave_actors:
-				if other==actor:
+				if other==actor or not tower_actor_active(other):
 					continue
 				var gap:=actor.position-other.position
 				var distance:=gap.length()
@@ -2701,6 +2745,8 @@ func hit_wave_enemy(actor: Node3D, where: Vector3, damage: int, travel:=Vector3.
 		ZombieMotion.animate(actor,kind,0.0,float(actor.get_meta("attack")) ,recoil,1.0/24.0)
 		return
 	ZombieAttackTimeline.mark_dead(actor)
+	var origin_floor:=tower_floor_id()
+	tower_mark_local(actor,origin_floor)
 	wave_actors.erase(actor)
 	if not weapon_key.is_empty():
 		arcade_weapon_xp.credit_kill(weapon_key,actor.get_instance_id())
@@ -2731,13 +2777,13 @@ func hit_wave_enemy(actor: Node3D, where: Vector3, damage: int, travel:=Vector3.
 			fall.tween_property(actor,"rotation:x",-PI*0.49,0.47).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		fall.tween_property(actor,"position:y",0.26*actor.scale.y,0.47)
 	collapse_limbs(actor,fall)
-	fall.chain().tween_callback(blood_pool.bind(actor.position))
-	fall.parallel().tween_callback(spawn_wave_coin.bind(actor.position,value))
+	fall.chain().tween_callback(tower_reward_on_floor.bind(blood_pool.bind(actor.position),origin_floor))
+	fall.parallel().tween_callback(tower_reward_on_floor.bind(spawn_wave_coin.bind(actor.position,value),origin_floor))
 	if district==1 and wave==1 and not speed_reward_dropped:
 		speed_reward_dropped=true
-		fall.parallel().tween_callback(spawn_speed_pickup.bind(actor.position+Vector3(-0.72,0,0)))
+		fall.parallel().tween_callback(tower_reward_on_floor.bind(spawn_speed_pickup.bind(actor.position+Vector3(-0.72,0,0)),origin_floor))
 	if drops_ammo:
-		fall.parallel().tween_callback(spawn_ammo_drop.bind(actor.position+Vector3(0.68,0,0)))
+		fall.parallel().tween_callback(tower_reward_on_floor.bind(spawn_ammo_drop.bind(actor.position+Vector3(0.68,0,0)),origin_floor))
 	fall.chain().tween_interval(6.0)
 	fall.chain().tween_callback(actor.queue_free)
 	if wave_actors.is_empty() and wave_queue.is_empty():
@@ -2767,6 +2813,7 @@ func spawn_wave_coin(loc: Vector3,value: int) -> void:
 	add_child(token)
 	token.position=loc+Vector3.UP*0.39
 	token.set_meta("value",value)
+	tower_mark_local(token)
 	var g:=mat(Color("#ffc33e"),0.31,0.65,0.15)
 	box(token,Vector3.ZERO,Vector3(0.33,0.36,0.10),g)
 	box(token,Vector3.ZERO,Vector3(0.22,0.44,0.105),g)
@@ -2901,6 +2948,7 @@ func blood_hit(actor: Node3D, where: Vector3, lethal: bool) -> void:
 	var burst:=Node3D.new()
 	burst.name="BloodBurst"
 	add_child(burst)
+	tower_mark_local(burst)
 	burst.position=where
 	var facing:=(player.position-actor.position).normalized()
 	var side:=facing.cross(Vector3.UP)
@@ -2929,6 +2977,7 @@ func blood_pool(loc: Vector3) -> void:
 	var stain:=Node3D.new()
 	stain.name="BloodGround"
 	add_child(stain)
+	tower_mark_local(stain)
 	stain.position=Vector3(loc.x,0.022,loc.z-0.20)
 	for i in range(5):
 		var angle:=2.399*float(i)
@@ -3161,6 +3210,7 @@ func spawn_ammo_drop(loc:Vector3) -> void:
 	var crate:=Node3D.new()
 	add_child(crate)
 	crate.position=loc+Vector3.UP*0.45
+	tower_mark_local(crate)
 	var mint:=mat(Color("#63e4b6"),0.51,0.59)
 	var dark:=mat(Color("#285575"),0.64,0.16)
 	box(crate,Vector3.ZERO,Vector3(0.60,0.34,0.37),dark)
@@ -3182,6 +3232,7 @@ func spawn_ammo_drop(loc:Vector3) -> void:
 func update_ammo_drops(dt:float) -> void:
 	for j in range(ammo_drops.size()-1,-1,-1):
 		var crate:=ammo_drops[j]
+		if not tower_local_active(crate):continue
 		crate.rotation.y+=1.6*dt
 		crate.position.y=0.43+sin(tick*3.2)*0.075
 		if crate.position.distance_to(player.position)>1.16:
@@ -3308,6 +3359,7 @@ func spawn_speed_pickup(at:Vector3)->void:
 		return
 	speed_pickup=Node3D.new()
 	add_child(speed_pickup)
+	tower_mark_local(speed_pickup)
 	speed_pickup.position=Vector3(at.x,0.02,at.z)
 	var surface:=mat(Color("#4be1b8"),0.50,0.82)
 	box(speed_pickup,Vector3(0,0.15,0),Vector3(0.49,0.18,0.48),surface)
@@ -3323,7 +3375,7 @@ func spawn_speed_pickup(at:Vector3)->void:
 
 func update_speed_boost(dt:float)->void:
 	speed_boost_left=maxf(0.0,speed_boost_left-dt)
-	if is_instance_valid(speed_pickup) and player.position.distance_to(speed_pickup.position)<0.95:
+	if is_instance_valid(speed_pickup) and tower_local_active(speed_pickup) and player.position.distance_to(speed_pickup.position)<0.95:
 		speed_boost_left=SPEED_BOOST_SECONDS
 		speed_pickup.queue_free()
 		speed_pickup=null

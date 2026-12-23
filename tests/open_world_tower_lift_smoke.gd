@@ -42,16 +42,16 @@ func run()->void:
 	g.grenades=1
 	var ids=[g.health,g.money,g.pistol_ammo,g.wave,g.grenades]
 	# Require a live round with real queued reinforcements (not two equal empty arrays).
-	for i in 240:
-		if not g.wave_actors.is_empty() and not g.wave_queue.is_empty(): break
-		await process_frame
 	var wounded:=false
-	for actor in g.wave_actors:
-		var hp:int=actor.get_meta("hp")
-		if hp>1 and not actor.has_meta(&"d1_ground_elapsed"):
-			g.hit_wave_enemy(actor,actor.position+Vector3.UP,1)
-			wounded=int(actor.get_meta("hp"))==hp-1
-			if wounded: break
+	for i in 240:
+		for actor in g.wave_actors:
+			var hp:int=actor.get_meta("hp")
+			if hp>1 and not actor.has_meta(&"d1_ground_elapsed"):
+				g.hit_wave_enemy(actor,actor.position+Vector3.UP,1)
+				wounded=int(actor.get_meta("hp"))==hp-1
+				if wounded:break
+		if wounded:break
+		await process_frame
 	if not wounded or g.wave_queue.is_empty():
 		print("FAIL setup: missing wounded street actor or pending reinforcement")
 		quit(1)
@@ -67,7 +67,7 @@ func run()->void:
 	up=up and lift.upstairs and g.player.position.distance_to(Vector3(57.2,0,84))<1.0
 	var upper:bool=wave_state(g)==baseline and g.tower_landing.is_visible_in_tree()
 	for actor in g.wave_actors:
-		upper=upper and bool(actor.get_meta(&"tower_arcade_actor",false))
+		upper=upper and bool(actor.get_meta(&"tower_arcade_actor",false)) and g.tower_actor_active(actor) and g.tower_floor_id()==2
 		actor.set_meta("swing",999.)
 	var original:Vector3=g.player.position
 	var local:Vector3=Basis(Vector3.UP,-g.yaw)*Vector3.RIGHT
@@ -90,10 +90,10 @@ func run()->void:
 	var again:bool=await ride(lift)
 	again=again and lift.upstairs and not lift.curtain.visible and wave_state(g)==baseline
 	var at:Vector3=player.position
-	lift._arrive(false)
+	lift._arrive(2,1,lift.trip-1)
 	var stale:bool=lift.upstairs and player.position==at
 	var last:bool=await ride(lift)
 	last=last and not lift.upstairs and wave_state(g)==baseline
-	for actor in g.wave_actors:last=last and not bool(actor.get_meta(&"tower_arcade_actor",false))
+	for actor in g.wave_actors:last=last and not bool(actor.get_meta(&"tower_arcade_actor",false)) and g.tower_actor_active(actor) and g.tower_floor_id()==1
 	print("LIFT range=",blocked," up=",up," local=",upper," moved=",walked," bounded=",bounded," return=",back," state=",intact," repeat=",again and last," stale=",stale)
 	quit(0 if blocked and up and upper and walked and bounded and back and intact and again and stale and last else 1)

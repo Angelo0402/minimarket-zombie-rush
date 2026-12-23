@@ -210,6 +210,7 @@ static func defeat(game:Node3D,actor:Node3D,animate_collapse:=true)->void:
 	else:
 		_run_collapse(dog)
 	var burst := _pivot(game,"FirehoundAshPop",Vector3.ZERO)
+	if game.has_method("tower_mark_local"):game.tower_mark_local(burst)
 	if game.get("dev_entry_built")==true:
 		burst.process_mode=Node.PROCESS_MODE_ALWAYS # Cosmetic only in held developer maps.
 	# A single cached low-poly mesh, two shared materials, no lights/physics.

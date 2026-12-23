@@ -74,12 +74,17 @@ func run() -> void:
 	game.player.position = Vector3(14.5, 0, 84)
 	await frames(2)
 	key(KEY_E, true); key(KEY_E, false)
-	check(lift.riding, "boarded lift")
+	check(lift.selecting and lift.selector.visible and not lift.riding, "E opens five-floor picker")
+	if not lift.selecting:
+		quit(1)
+		return
+	lift.choices[1].pressed.emit()
+	check(lift.riding and lift.curtain.visible and not lift.selecting, "selected floor 2")
 	for kind in ["touch", "shift", "pad"]:
 		dash_input(kind, true); dash_input(kind, false)
 		check(is_zero_approx(game.player_dash.active_left) and is_zero_approx(game.player_dash.cooldown_left), kind + " blocked during ride")
 	await frames(80)
-	check(lift.upstairs and not lift.riding, "arrived in arcade")
+	check(lift.floor==2 and lift.upstairs and not lift.riding, "arrived in arcade")
 	# Same unobstructed central aisle for each device. User's combat controls
 	# must not depend on input hardware after a floor transition.
 	for kind in ["touch", "shift", "pad"]:

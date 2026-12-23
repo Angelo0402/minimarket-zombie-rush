@@ -115,6 +115,9 @@ func ignite(actor:Node3D)->void:
 
 func _process(dt:float)->void:
 	age+=dt
+	for child in get_children():
+		if child is Node3D and child.has_meta(&"tower_scene_floor"):
+			child.visible=game.tower_local_active(child)
 	for actor in burned.keys():
 		if not is_instance_valid(actor):
 			burned.erase(actor)
@@ -148,20 +151,32 @@ func grenade(from:Vector3,landing:Vector3)->void:
 	var marker:=cube(palette[1],self)
 	marker.scale=Vector3.ONE*0.25
 	var goal:=landing+Vector3.UP*0.11
+	var trip:int=int(game.tower_lift.trip) if is_instance_valid(game.tower_lift) else -1
+	marker.set_meta(&"tower_grenade_trip",trip)
 	var t:=create_tween()
 	t.tween_method(arc.bind(marker,from,goal),0.0,1.0,0.55)
 	t.tween_callback(blast.bind(marker,goal))
 
 func arc(f:float,marker:MeshInstance3D,from:Vector3,goal:Vector3)->void:
+	if not grenade_current(marker):
+		marker.hide()
+		return
 	marker.global_position=from.lerp(goal,f)+Vector3.UP*sin(f*PI)*1.55
 	marker.rotation.x=f*TAU*2.0
 
+func grenade_current(marker:Node3D)->bool:
+	return not is_instance_valid(game.tower_lift) or int(marker.get_meta(&"tower_grenade_trip",game.tower_lift.trip))==int(game.tower_lift.trip)
+
 func blast(marker:MeshInstance3D,at:Vector3)->void:
+	if not grenade_current(marker):
+		marker.queue_free()
+		return # Never detonate an origin-floor fuse in a reused upper staging area.
 	marker.queue_free()
 	blasts+=1
 	if is_instance_valid(game.grenade_sound):
 		game.grenade_sound.play()
 	var light:OmniLight3D=game.lamp(at+Vector3.UP*0.22,Color("#ff974f"),6.3,7.0)
+	if game.has_method("tower_mark_local"):game.tower_mark_local(light)
 	var fade:=create_tween()
 	fade.tween_property(light,"light_energy",0.0,0.32)
 	fade.tween_callback(light.queue_free)
@@ -178,6 +193,7 @@ func blast(marker:MeshInstance3D,at:Vector3)->void:
 		var bit:=cube(palette[i%4],self)
 		var angle:=float(i)*2.39996
 		var reach:=1.04+float(i%5)*0.30
+		if game.has_method("tower_mark_local"):game.tower_mark_local(bit)
 		bit.global_position=at
 		bit.scale=Vector3.ONE*(0.17+float(i%4)*0.10)
 		var tw:=create_tween().set_parallel()

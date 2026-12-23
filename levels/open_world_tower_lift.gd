@@ -8,7 +8,14 @@ const STREET_PANEL := Rect2(13.30,82.60,2.15,2.80)
 const ARCADE_PANEL := Rect2(55.40,82.60,2.90,2.80)
 var game:Node3D
 var riding:=false
-var upstairs:=false
+const NAMES:=["","STREET","NEON ARCADE","FLOOR 3","FLOOR 4","ROOFTOP"]
+var floor:int=1
+var upstairs:bool:
+	get: return floor>1
+var selecting:=false
+var trip:=0
+var selector:=ColorRect.new()
+var choices:Array[Button]=[]
 var action:=Button.new()
 var curtain:=ColorRect.new()
 var caption:=Label.new()
@@ -26,8 +33,13 @@ func setup(g:Node3D)->void:
 	action.focus_mode=Control.FOCUS_NONE
 	action.z_index=49
 	action.mouse_filter=Control.MOUSE_FILTER_STOP
-	action.pressed.connect(request)
-	g.ui.add_child(curtain)
+	action.pressed.connect(open_selector)
+	var overlay:=CanvasLayer.new()
+	overlay.name="TowerLiftOverlay"
+	overlay.layer=10
+	add_child(overlay)
+	_setup_selector(overlay)
+	overlay.add_child(curtain)
 	curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	curtain.color=Color("#10202b")
 	curtain.mouse_filter=Control.MOUSE_FILTER_STOP
@@ -49,45 +61,101 @@ func _at_panel()->bool:
 	return absf(p.y)<1.2 and panel.has_point(Vector2(p.x,p.z))
 
 func _process(_dt:float)->void:
-	var show_action:=in_range()
+	if selecting and not in_range(): cancel_selector()
+	var show_action:=in_range() and not selecting
 	if show_action and not action.visible:
 		action.move_to_front()
 	action.visible=show_action
-	action.text="1  •  STREET" if upstairs else "2  •  ARCADE LANDING"
+	action.text="ELEVATOR  •  FLOOR %d"%floor
+
+func _setup_selector(ui:Node)->void:
+	ui.add_child(selector)
+	selector.name="TowerFloorSelector"
+	selector.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	selector.color=Color("#101a22ef")
+	selector.mouse_filter=Control.MOUSE_FILTER_STOP
+	selector.z_index=50
+	var center:=CenterContainer.new()
+	selector.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var column:=VBoxContainer.new()
+	center.add_child(column)
+	for n in range(1,6):
+		var b:=Button.new()
+		b.custom_minimum_size=Vector2(248,44)
+		b.name="Floor%d"%n
+		b.text="%d  •  %s"%[n,NAMES[n]]
+		b.pressed.connect(request_floor.bind(n))
+		column.add_child(b)
+		choices.append(b)
+	var cancel:=Button.new()
+	cancel.name="Cancel"
+	cancel.text="CANCEL"
+	cancel.custom_minimum_size=Vector2(248,44)
+	cancel.pressed.connect(cancel_selector)
+	column.add_child(cancel)
+	selector.hide()
+
+func open_selector()->bool:
+	if selecting or not in_range(): return false
+	selecting=true
+	game.reset_controls()
+	if is_instance_valid(game.fx): game.fx.end_flame()
+	if is_instance_valid(game.flame_sound): game.flame_sound.stop()
+	for i in choices.size():
+		choices[i].disabled=i+1==floor
+	action.hide()
+	selector.show()
+	return true
+
+func open_picker()->bool:
+	return open_selector()
+
+func cancel_picker()->void:
+	cancel_selector()
+
+func cancel_selector()->void:
+	if not selecting: return
+	selecting=false
+	selector.hide()
+	game.reset_controls()
 
 func request()->bool:
-	if not in_range(): return false
-	var destination_upstairs:=not upstairs
+	return request_floor(1 if upstairs else 2)
+
+func request_floor(dest:int)->bool:
+	if dest<1 or dest>5 or dest==floor or not in_range(): return false
+	cancel_selector()
 	riding=true
+	trip+=1
 	game.reset_controls()
 	game.tower_clear_shots()
-	if is_instance_valid(game.fx):
-		game.fx.end_flame()
-	if is_instance_valid(game.flame_sound):
-		game.flame_sound.stop()
+	if is_instance_valid(game.fx): game.fx.end_flame()
+	if is_instance_valid(game.flame_sound): game.flame_sound.stop()
 	action.hide()
-	caption.text="FLOOR 2  •  ARCADE LANDING" if destination_upstairs else "FLOOR 1  •  STREET"
+	caption.text="%d  •  %s"%[dest,NAMES[dest]]
 	curtain.modulate.a=0
 	curtain.show()
 	var tween:=create_tween()
 	tween.tween_property(curtain,"modulate:a",1.0,.2)
-	tween.tween_callback(_arrive.bind(destination_upstairs))
+	tween.tween_callback(_arrive.bind(floor,dest,trip))
 	tween.tween_interval(.25)
 	tween.tween_property(curtain,"modulate:a",0.,.20)
-	tween.tween_callback(_finish)
+	tween.tween_callback(_finish.bind(trip))
 	return true
 
-func _arrive(destination_upstairs:bool)->void:
-	if not riding or upstairs==destination_upstairs: return
-	upstairs=destination_upstairs
+func _arrive(origin:Variant,dest:int=-1,token:int=-1)->void:
+	if not riding or trip!=token or floor!=origin: return
+	floor=dest
 	game.player.position=ARCADE if upstairs else STREET
-	game.tower_landing.visible=upstairs
+	game.show_tower_floor(floor)
 	game.yaw=-PI*0.5 if upstairs else PI*0.5
 	game.player.rotation.y=game.yaw
 	game.move_camera()
-	Combat.transfer(game,destination_upstairs)
+	Combat.transfer_floor(game,origin,dest)
 
-func _finish()->void:
+func _finish(token:int)->void:
+	if not riding or trip!=token:return
 	game.reset_controls()
 	curtain.hide()
 	riding=false

@@ -16,6 +16,7 @@ static func guaranteed_gold(g, loc: Vector3) -> bool:
 	var crate := Node3D.new()
 	crate.set_meta("firehound_max_ammo", true)
 	g.add_child(crate)
+	if g.has_method("tower_mark_local"):g.tower_mark_local(crate)
 	crate.position = loc + Vector3.UP * 0.45
 	var shell = g.mat(Color("#875012"), 0.38, 0.2)
 	var trim = g.mat(Color("#ffbb32"), 0.31, 1.1)

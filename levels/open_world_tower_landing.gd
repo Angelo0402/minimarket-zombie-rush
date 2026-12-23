@@ -1,6 +1,7 @@
 extends RefCounted
 ## Isolated second-floor landing; only reveal its geometry while upstairs.
 const Hatch:=preload("res://levels/open_world_arcade_hatch.gd")
+const WetTile:=preload("res://lighting/tower_arcade_wet_tile.gdshader")
 const ORIGIN:=Vector3(59.5,0,84.5)
 const VIEW_WALLS:Array[AABB]=[
 	AABB(Vector3(54.96,0,74),Vector3(.12,3.2,21)),
@@ -65,7 +66,14 @@ static func build(g:Node3D)->Node3D:
 			m.emission_enabled=true
 			m.emission=m.albedo_color
 		var box:=BoxMesh.new()
-		box.material=m
+		if i==0:
+			# Reuses the split-floor MultiMesh; no extra geometry, lights or draw pass.
+			var wet:=ShaderMaterial.new()
+			wet.shader=WetTile
+			wet.set_shader_parameter("room_origin",root.global_position)
+			box.material=wet
+		else:
+			box.material=m
 		var mm:=MultiMesh.new()
 		mm.transform_format=MultiMesh.TRANSFORM_3D
 		mm.mesh=box

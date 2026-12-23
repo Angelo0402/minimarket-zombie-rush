@@ -274,6 +274,10 @@ func handle_game_hud_pointer(event:InputEvent)->bool:
 	return true
 
 func _input(event: InputEvent) -> void:
+	var g:=get_parent()
+	if g.has_method("tower_floor_id") and is_instance_valid(g.tower_lift) and (g.tower_lift.selecting or g.tower_lift.riding):
+		hud_touch_buttons.clear()
+		return # Elevator owns modal input including Escape; don't toggle pause.
 	if event is InputEventScreenTouch and get_tree().paused:
 		if event.pressed and wardrobe_button.is_visible_in_tree() and wardrobe_button.get_global_rect().has_point(event.position):
 			wardrobe_touch=event.index
@@ -304,6 +308,8 @@ func _input(event: InputEvent) -> void:
 		toggle_pause()
 
 func toggle_pause() -> void:
+	var g:=get_parent()
+	if g.has_method("tower_floor_id") and is_instance_valid(g.tower_lift) and (g.tower_lift.selecting or g.tower_lift.riding):return
 	if capture_busy:
 		return
 	if is_instance_valid(leave_prompt) and leave_prompt.visible:

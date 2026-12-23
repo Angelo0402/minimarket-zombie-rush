@@ -17,6 +17,16 @@ func touch(pos:Vector2, pressed:bool)->void:
 	e.pressed=pressed
 	root.push_input(e,true)
 
+func choose_floor(l, floor_id:int)->bool:
+	await process_frame
+	if not l.selecting or l.riding:return false
+	var b:Button=l.choices[floor_id-1]
+	if not b.is_visible_in_tree() or b.disabled:return false
+	var p:=b.get_global_transform_with_canvas()*(b.size*.5)
+	touch(p,true);touch(p,false)
+	await process_frame
+	return l.riding and not l.selecting
+
 func fail(msg:String)->void:
 	print("FAIL tower physical input: ",msg)
 	quit(1)
@@ -38,13 +48,13 @@ func run()->void:
 	g.player.position=Vector3(12,0,84)
 	await process_frame
 	key(true); key(false)
-	if l.riding or l.upstairs: return fail("E from outside interaction range accepted")
+	if l.riding or l.selecting or l.upstairs: return fail("E from outside interaction range accepted")
 	g.player.position=Vector3(14.5,0,84)
 	await process_frame
 	await process_frame
 	if not l.action.is_visible_in_tree(): return fail("street action invisible")
 	key(true); key(false)
-	if not l.riding: return fail("E did not board")
+	if not await choose_floor(l,2):return fail("E + raw floor 2 selection did not board")
 	for i in 120: await process_frame
 	if not l.upstairs or l.riding: return fail("E did not reach arcade")
 	# Walk to the physical elevator doors, not the old arrival center.
@@ -61,7 +71,7 @@ func run()->void:
 	if not l.action.is_visible_in_tree(): return fail("no upstairs return UI")
 	touch(p,true); touch(p,false)
 	await process_frame
-	if not l.riding: return fail("raw Android-style tap did not start return")
+	if not await choose_floor(l,1):return fail("raw Android-style panel + floor 1 taps did not start return")
 	touch(p,true); touch(p,false); key(true); key(false)
 	for i in 120: await process_frame
 	if l.upstairs or l.riding or l.curtain.visible: return fail("stuck or duplicate transition")

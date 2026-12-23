@@ -273,7 +273,9 @@ func update_horde(dt:float)->void:
 	# Runner owns authoritative chase and exactly-one 8 HP contact timeline.
 	actor.set_meta("kind","runner")
 	actor.set_meta("firehound",true)
-	if at_tower_landing():actor.set_meta(TowerCombat.LOCAL_META,true)
+	if at_tower_landing():
+		actor.set_meta(TowerCombat.LOCAL_META,true)
+		actor.set_meta(TowerCombat.FLOOR_META,tower_floor_id())
 	actor.set_meta("hp",int(DOG_HP.get(wave,6)))
 	actor.set_meta("speed",2.52)
 	actor.set_meta("recoil",0.)
@@ -300,6 +302,14 @@ func _process(dt:float)->void:
 	super._process(dt)
 
 func process_wave(dt:float)->void:
+	if at_tower_landing() and banner_left<=0.0:
+		var parked_boss:=false
+		var local_enemy:=false
+		for actor in wave_actors:
+			if not is_instance_valid(actor):continue
+			parked_boss=parked_boss or bool(actor.get_meta(&"street_boss",false))
+			local_enemy=local_enemy or tower_actor_active(actor)
+		if parked_boss and not local_enemy:announce("BOSSES IN STREET  •  RETURN VIA LIFT",2.0)
 	if is_instance_valid(firehound_weather):
 		if is_hound_round() and wave_queue.is_empty() and wave_actors.is_empty():
 			firehound_weather.finish()

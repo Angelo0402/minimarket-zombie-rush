@@ -5,7 +5,11 @@ func fail(reason:String):
 	print("FAIL ",reason)
 	quit(1)
 func travel(lift)->bool:
+	var dest:int=1 if lift.upstairs else 2
 	lift.action.pressed.emit()
+	if not lift.selecting or lift.riding:return false
+	lift.choices[dest-1].pressed.emit()
+	if not lift.riding or lift.selecting:return false
 	for i in 400:
 		await process_frame
 		if not lift.riding: return true
