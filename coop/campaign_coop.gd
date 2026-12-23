@@ -132,19 +132,24 @@ func _start_campaign() -> void:
 	call_deferred("_enter_campaign")
 
 func _enter_campaign() -> void:
-	var tree := get_tree()
-	if get_parent() != tree.root:
-		var parent := get_parent()
-		if parent != null: parent.remove_child(self)
-		tree.root.add_child(self)
+	# Campaign runs as a child of this controller scene: no scene change,
+	# transport survives, restart = re-instantiate. Solo Play untouched.
 	if is_instance_valid(lobby_layer): lobby_layer.hide()
 	_build_hud()
-	tree.change_scene_to_file("res://open_world.tscn")
+	var packed := load("res://open_world.tscn") as PackedScene
+	var scene := packed.instantiate()
+	add_child(scene)
+	game = null
+	_attach_game()
 
 func _attach_game() -> bool:
 	if not is_inside_tree(): return false
 	if is_instance_valid(game): return true
-	var scene := get_tree().current_scene
+	var scene: Node = null
+	for child in get_children():
+		if child.has_method("coop_is_host"): scene = child; break
+	if scene == null:
+		scene = get_tree().current_scene
 	if scene == null or not scene.has_method("coop_is_host"): return false
 	game = scene
 	game.coop_role = "host" if is_host else "guest"
@@ -292,8 +297,9 @@ func _restart_local() -> void:
 		peers[peer].node = null
 	if is_host:
 		for peer in wallets: wallets[peer] = START_MONEY
+	if is_instance_valid(game): game.queue_free()
 	game = null
-	get_tree().change_scene_to_file("res://open_world.tscn")
+	call_deferred("_enter_campaign")
 
 func _host_pickups() -> void:
 	# Ammo drops: guest walking over one refills guest, drop leaves for all.
