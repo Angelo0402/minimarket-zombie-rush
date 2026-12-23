@@ -137,6 +137,7 @@ var touch_id := -1
 var look_id := -1
 var touch_start := Vector2.ZERO
 var stick := Vector2.ZERO
+var auto_sprint_active:=false
 var look_sensitivity := 1.0
 var invert_look_x:=false
 var invert_look_y:=false
@@ -1224,6 +1225,7 @@ func reset_controls() -> void:
 	touch_id=-1
 	look_id=-1
 	stick=Vector2.ZERO
+	auto_sprint_active=false
 	aim_desktop=false
 	shoot_touch=-1
 	shoot_mouse=false
@@ -1312,6 +1314,7 @@ func _input(e: InputEvent) -> void:
 		if e.index==touch_id:
 			touch_id=-1
 			stick=Vector2.ZERO
+			auto_sprint_active=false
 		if e.index==look_id:
 			look_id=-1
 			if e.canceled:
@@ -1394,7 +1397,7 @@ func aim(p: Vector2) -> void:
 	var sx:= -1.0 if invert_look_x else 1.0
 	var sy:= -1.0 if invert_look_y else 1.0
 	yaw=wrapf(yaw-p.x*0.004*look_sensitivity*sx,-PI,PI)
-	pitch=clampf(pitch-p.y*0.003*look_sensitivity*sy,-0.27,0.26)
+	pitch=clampf(pitch-p.y*0.003*look_sensitivity*sy,-0.27,0.98 if is_open_world_run() else 0.26)
 
 func obstruction_distance(pivot:Vector3, ideal:Vector3, volume:AABB, limit:float)->float:
 	var expanded:=volume.grow(CAMERA_CLEARANCE)
@@ -1457,6 +1460,16 @@ func movement_input()->Vector2:
 	var local := (keyboard+stick).limit_length()
 	return local if local.length_squared()>0.0 or touch_id>=0 else gamepad.move_vector()
 
+# Full-forward analog input is faster than walking, never lateral/backwards.
+# Two thresholds prevent flicker around the edge. No stacking with speed drops.
+func update_auto_sprint(v:Vector2)->void:
+	if not is_open_world_run():
+		auto_sprint_active=false
+		return
+	var analog:=stick if touch_id>=0 else gamepad.move_vector()
+	var forward_threshold:=.81 if auto_sprint_active else .92
+	auto_sprint_active=analog.y<=-forward_threshold and v.y<=-forward_threshold and absf(analog.x)<=.34 and absf(v.x)<=.34
+
 func movement_world(v:Vector2)->Vector3:
 	var flat:=Vector3(v.x,0,v.y)
 	return Basis(Vector3.UP,yaw)*flat
@@ -1498,8 +1511,10 @@ func _process(dt: float) -> void:
 	var before_move := player.position
 	update_speed_boost(dt)
 	var dashing:=player_dash.step(self,dt)
+	update_auto_sprint(v)
 	if not dashing:
-		player.position=constrain_move(player.position,player.position+movement_world(v)*movement_speed()*dt)
+		var speed:=maxf(movement_speed(),5.0625) if auto_sprint_active else movement_speed()
+		player.position=constrain_move(player.position,player.position+movement_world(v)*speed*dt)
 	if is_open_world_run() and (dashing or player.position.distance_squared_to(before_move)>0.0000001):
 		player.rotation.y=lerp_angle(player.rotation.y,yaw,1.0-exp(-16.0*dt))
 	if day_chapter_active and is_instance_valid(day_exteriors):
@@ -1743,7 +1758,7 @@ func rifle_capacity()->int:
 func hold_fire_allowed() -> bool:
 	if Arsenal.CATALOG.has(special_weapon):
 		return bool(Arsenal.profile(special_weapon).auto)
-	return not special_weapon.is_empty() or upgrades.has("rapid")
+	return using_rifle or not special_weapon.is_empty() or upgrades.has("rapid")
 
 func trigger_interval() -> float:
 	if Arsenal.CATALOG.has(special_weapon):
@@ -1936,35 +1951,38 @@ func emit_round(mode:String,rifle_shot:bool)->void:
 	player_sound.pitch_scale=(1.09 if mode=="minigun" else 0.985)+float(ammo%4)*0.009
 	player_sound.play()
 	var muzzle_z:float=-0.83 if not mode.is_empty() else -1.03 if rifle_shot else -0.63
-	light_flash.position=player.position+Basis(Vector3.UP,yaw)*Vector3(0.43,1.03,muzzle_z)
 	var center:=player.position+Vector3.UP*1.03
-	var tip:=light_flash.position
+	var tip:=player.position+Basis(Vector3.UP,yaw)*Vector3(0.43,1.03,muzzle_z)
 	if Arsenal.CATALOG.has(mode):
 		tip=player.position+Basis(Vector3.UP,yaw)*(Vector3(0.43,1.03,-0.29)+ArsenalModels.muzzle_tip(mode))
-	# Rig reach is cosmetic: every projectile starts on the player's side of solid cover.
+	var operator_tip:=is_instance_valid(operator_grip) and operator_grip.TIP.has(operator_grip.kind)
+	if operator_tip:
+		# The actual held weapon bore is the visual and ballistic start.
+		tip=to_local(operator_grip.muzzle())
+	# Every projectile still starts on the player's side of solid cover.
 	var block:=nearest_contact(center,tip,true)
 	var safe_depth:=maxf(0.0,center.distance_to(block.point)-0.025)
-	light_flash.position=tip if block.kind==0 else center+(tip-center).normalized()*safe_depth
+	var safe_origin:=tip if block.kind==0 else center+(tip-center).normalized()*safe_depth
 	var visual_mount:Node3D=(special_meshes.get(mode) as Node3D) if not mode.is_empty() else rifle_mesh if rifle_shot else pistol_mesh
 	if is_instance_valid(operator_grip):
 		operator_grip.kick=0.0
 		visual_mount=null # Operator recoil drives the wrist, never a second kick on the weapon.
-	if is_instance_valid(operator_grip) and operator_grip.TIP.has(operator_grip.kind):
-		var safe_origin:=light_flash.position
-		muzzle_sprite.trigger(operator_grip.muzzle(),operator_grip.grip,yaw,null)
-		light_flash.position=safe_origin
+	var ordinary_pistol:=mode.is_empty() and not rifle_shot
+	var flash_scale:=.58 if ordinary_pistol else 1.0
+	if operator_tip and block.kind==0:
+		muzzle_sprite.trigger(to_global(safe_origin),operator_grip.grip,yaw,null,flash_scale)
 	else:
-		muzzle_sprite.trigger(light_flash.global_position,player,yaw,visual_mount)
+		muzzle_sprite.trigger(to_global(safe_origin),player,yaw,visual_mount,flash_scale)
 	if mode=="echo_resonator":
 		var cursor:=get_viewport().get_visible_rect().size*0.5
 		var sight:=camera.project_ray_normal(cursor)
-		var origin:=light_flash.position
+		var origin:=safe_origin
 		var stop:Dictionary=nearest_contact(origin,origin+sight*8.0)
 		var center_echo:Vector3=origin.lerp(stop.point,0.98)
 		EchoFX.burst(self,to_global(center_echo))
 		EchoArea.resolve(self,center_echo)
 	else:
-		launch_shot(light_flash.position,rifle_shot,mode)
+		launch_shot(safe_origin,rifle_shot,mode)
 	if (not mode.is_empty() and int(special_ammo[mode])==0) or (rifle_shot and rifle_ammo==0):
 		equip(false)
 	else:
@@ -2040,8 +2058,9 @@ func launch_shot(muzzle: Vector3, rifle_shot: bool, mode: String="") -> void:
 		PrismFX.pulse(self,node,prism_glow)
 	else:
 		var color:=rifle_glow if rifle_shot or mode=="minigun" or (Arsenal.CATALOG.has(mode) and mode!="smg") else pistol_glow
-		box(node,Vector3.ZERO,Vector3(0.126,0.126,0.20),color)
-		box(node,Vector3(0,0,0.24),Vector3(0.048,0.048,0.43),color)
+		var projectile_scale:=.42 if mode.is_empty() and not rifle_shot else .58
+		box(node,Vector3.ZERO,Vector3(0.126,0.126,0.20)*projectile_scale,color)
+		box(node,Vector3(0,0,0.24)*projectile_scale,Vector3(0.048,0.048,0.43)*projectile_scale,color)
 	var profile:=Arsenal.profile(mode)
 	var velocity:float=float(profile.get("velocity",17.0 if mode=="flame" else 34.0 if mode=="minigun" else 29.0 if rifle_shot else 21.0))
 	var damage:int=int(profile.get("damage",2 if rifle_shot or mode=="flame" else 1))+rarity_damage()
@@ -2715,7 +2734,7 @@ func hit_wave_enemy(actor: Node3D, where: Vector3, damage: int, travel:=Vector3.
 	fall.chain().tween_callback(actor.queue_free)
 	if wave_actors.is_empty() and wave_queue.is_empty():
 		if is_open_world_run() or wave<WAVES.size():
-			wave_delay=2.35
+			wave_delay=10.0 if is_open_world_run() else 2.35
 			if night_district and is_instance_valid(upgrade_kiosk):
 				upgrade_kiosk.offer_wave_shop()
 			announce("WAVE %d CLEARED" % wave,2.32)

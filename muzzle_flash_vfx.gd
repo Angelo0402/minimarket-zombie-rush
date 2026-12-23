@@ -9,6 +9,7 @@ var mount: Node3D
 var anchor: Node3D
 var local_offset:=Vector3.ZERO
 var mount_pitch:=0.0
+var burst_scale:=1.0
 
 func configure(game:Node, lamp:OmniLight3D)->void:
 	visual_light=lamp
@@ -22,7 +23,7 @@ func configure(game:Node, lamp:OmniLight3D)->void:
 		mesh.rotation.y=angles[i]*0.71
 	hide()
 
-func trigger(point:Vector3, hero:Node3D, heading:float, weapon:Node3D)->void:
+func trigger(point:Vector3, hero:Node3D, heading:float, weapon:Node3D, size_scale:=1.0)->void:
 	if is_instance_valid(mount):
 		mount.rotation.x=mount_pitch
 	mount=weapon
@@ -33,7 +34,8 @@ func trigger(point:Vector3, hero:Node3D, heading:float, weapon:Node3D)->void:
 	age=0.0
 	global_position=point+Basis(Vector3.UP,heading)*Vector3(0,0,-0.08)
 	global_rotation=Vector3(0.0,heading,0.0)
-	scale=Vector3.ONE
+	burst_scale=size_scale
+	scale=Vector3.ONE*burst_scale
 	visual_light.global_position=point
 	visual_light.light_color=Color("#ffbd76")
 	visual_light.light_energy=3.2
@@ -49,7 +51,7 @@ func tick(dt:float)->void:
 		global_position=point+Basis(Vector3.UP,anchor.global_rotation.y)*Vector3(0,0,-0.08)
 		global_rotation.y=anchor.global_rotation.y
 	if age<BURST_SECONDS:
-		scale=Vector3.ONE*(1.0-4.1*age)
+		scale=Vector3.ONE*burst_scale*(1.0-4.1*age)
 		rotation.z=age*9.0
 	else:
 		hide()

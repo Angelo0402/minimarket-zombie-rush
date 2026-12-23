@@ -60,7 +60,8 @@ func run() -> void:
 		await process_frame
 	var nail_ok: bool = g.money == money + 10 and window.boards==1 and window.nail_cue_count==4 and not second_try
 	var advanced := false
-	for i in 520:
+	# Open-world intermission is now ten seconds; allow the full countdown.
+	for i in 1000:
 		if g.wave != started_wave:
 			advanced = g.wave == started_wave + 1
 			break
