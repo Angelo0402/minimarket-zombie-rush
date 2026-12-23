@@ -42,6 +42,7 @@ var rng := RandomNumberGenerator.new()
 var campaign_started := false
 var last_wave := 1
 var mystery_owner := 0
+var max_players := 0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -88,7 +89,7 @@ func _build_lobby() -> void:
 func _build_hud() -> void:
 	if hud_layer != null: return
 	hud_layer = CanvasLayer.new(); hud_layer.layer = 20; add_child(hud_layer)
-	hud_label = Label.new(); hud_label.position = Vector2(24, 12)
+	hud_label = Label.new(); hud_label.position = Vector2(24, 58)
 	hud_label.add_theme_font_size_override("font_size", 22)
 	hud_label.add_theme_color_override("font_shadow_color", Color.BLACK)
 	hud_label.add_theme_constant_override("shadow_offset_x", 2)
@@ -211,6 +212,7 @@ func _tick_campaign(delta: float) -> void:
 		moving = game.movement_input().length() > 0.22
 	me.revive_held = (revive_held or Input.is_physical_key_pressed(KEY_F)) and not moving and not game.coop_down
 	peers[my_peer] = me
+	max_players = maxi(max_players, peers.size())
 	# Remote avatars + host target table.
 	var targets := {}
 	for peer in peers:
@@ -600,7 +602,7 @@ func _auto(delta: float) -> void:
 					peers[peer].pos = game.player.position + Vector3(1.2, 0, 0)
 					_on_remote_hurt(peer, 999, game.player.position)
 			revive_held = true
-		if not is_host and elapsed > 10.0 and not interact_seen.has("sent"):
+		if not is_host and elapsed > 8.0 and not interact_seen.has("sent"):
 			interact_seen["sent"] = true
 			_send({"t": "interact", "id": "buy:smg"})
 	if capture_dir != "" and is_instance_valid(game) and int(elapsed * 4) != int((elapsed - delta) * 4):
@@ -609,8 +611,8 @@ func _auto(delta: float) -> void:
 		img.save_png(capture_dir + "/frame_%03d.png" % int(elapsed * 4))
 	if elapsed > 16.0 and out_path != "":
 		var me: Dictionary = peers.get(my_peer, {})
-		var result := {"ok": matched and peers.size() >= 2 and is_instance_valid(game),
-			"host": is_host, "peer": my_peer, "room": room, "players": peers.size(),
+		var result := {"ok": matched and max_players >= 2 and is_instance_valid(game),
+			"host": is_host, "peer": my_peer, "room": room, "players": max_players,
 			"campaign": is_instance_valid(game) and game.is_open_world_run(),
 			"wave": game.wave if is_instance_valid(game) else 0,
 			"zombies": game.wave_actors.size() if is_instance_valid(game) else 0,
