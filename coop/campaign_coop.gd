@@ -127,14 +127,21 @@ func _start_campaign() -> void:
 	get_tree().set_meta("coop_campaign_role", "host" if is_host else "guest")
 	get_tree().set_meta("coop_campaign_peer", my_peer)
 	# Survive scene change: move to tree root, outside current scene.
+	# Deferred: reparenting mid-message left the node outside the tree.
+	call_deferred("_enter_campaign")
+
+func _enter_campaign() -> void:
 	var tree := get_tree()
 	if get_parent() != tree.root:
-		reparent(tree.root)
+		var parent := get_parent()
+		if parent != null: parent.remove_child(self)
+		tree.root.add_child(self)
 	if is_instance_valid(lobby_layer): lobby_layer.hide()
 	_build_hud()
 	tree.change_scene_to_file("res://open_world.tscn")
 
 func _attach_game() -> bool:
+	if not is_inside_tree(): return false
 	if is_instance_valid(game): return true
 	var scene := get_tree().current_scene
 	if scene == null or not scene.has_method("coop_is_host"): return false
