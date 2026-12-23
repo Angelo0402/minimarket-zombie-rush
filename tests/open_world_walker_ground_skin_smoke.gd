@@ -56,20 +56,21 @@ func run()->void:
 		for tries in 4:
 			g.update_horde(1.0)
 			if g.wave_actors.size(): break
-		var key:=("female" if slot==0 else "male")+"_"
+		var key:=("repartidora" if slot==0 else "cajero")+"_"
 		checks[key+"native_spawn"]=g.wave_actors.size()==1
 		if not checks[key+"native_spawn"]: finish();return
 		var a:Node3D=g.wave_actors[0]
-		checks[key+"weighted"]=a.has_meta("walker_rig") and a.has_meta(Ground.ACTIVE) and String(a.get_meta("walker_model_path","")).ends_with("repartidora_freezer.glb" if slot==0 else "/cajero_nocturno.glb")
+		checks[key+"weighted"]=a.has_meta("walker_rig") and a.has_meta(Ground.ACTIVE) and String(a.get_meta("walker_model_path",""))==preload("res://levels/open_world_muse_zombie_skin.gd").PATHS[slot]
 		if not checks[key+"weighted"]: finish();return
 		var rig:Skeleton3D=a.get_meta("walker_rig")
 		var mesh:MeshInstance3D=a.get_meta("walker_mesh")
-		checks[key+"one_body"]=preload("res://tests/open_world_zombie_roster_expanded_smoke.gd").body_ok(a,rig,mesh) and mesh.is_visible_in_tree() and mesh.get_node_or_null(mesh.skeleton)==rig
+		var visible:=0
+		for m in a.find_children("*","MeshInstance3D",true,false):
+			if m.is_visible_in_tree(): visible+=1
+		checks[key+"one_body"]=visible==1 and mesh.is_visible_in_tree() and mesh.get_node_or_null(mesh.skeleton)==rig
 		var start:=a.global_position
 		var bb:=_world_skin_box(mesh,rig)
-		var wardrobe:=rig.get_node_or_null("DistrictWardrobe")
-		var outfit_bounds:AABB=wardrobe.get_child(0).global_transform*wardrobe.get_child(0).get_aabb() if wardrobe and wardrobe.get_child_count() else AABB(Vector3(0,-99,0),Vector3.ZERO)
-		checks[key+"starts_hidden"]=bb.size.y>0.6 and bb.end.y<start.y and outfit_bounds.end.y<start.y
+		checks[key+"starts_hidden"]=bb.size.y>0.6 and bb.end.y<start.y
 		var pose:=snapshot(rig)
 		var max_changed:=0
 		var hp:int=a.get_meta("hp")
@@ -93,7 +94,7 @@ func run()->void:
 		var player:AnimationPlayer=a.get_meta("walker_player")
 		player.seek(0.0,true,true)
 		var neutral:=_world_skin_box(mesh,rig)
-		checks[key+"standing"]=absf(bb.position.y-start.y)<0.002 and bb.size.y>1.55 and bb.size.y<1.72 # zombie10 knee-bent idle ~1.63 and bb.position.distance_to(neutral.position)<0.001 and bb.end.distance_to(neutral.end)<0.001 and changed(rig,end_pose)==0
+		checks[key+"standing"]=absf(bb.position.y-start.y)<0.002 and absf(bb.size.y-(a.get_meta("walker_idle_bounds") as AABB).size.y)<.004 and absf(bb.size.y-1.63)<.035 and bb.position.distance_to(neutral.position)<0.001 and bb.end.distance_to(neutral.end)<0.001 and changed(rig,end_pose)==0
 		g.process_wave(DT)
 		checks[key+"pursuit"]=a.global_position.distance_to(start)>0.001 and g.wave_actors.has(a)
 		var prior_tokens:Array=g.drops.duplicate()
@@ -101,9 +102,8 @@ func run()->void:
 		g.hit_wave_enemy(a,a.position+Vector3.UP,999)
 		for tick in 85: await process_frame
 		var tokens:Array=g.drops.filter(func(item):return not prior_tokens.has(item) and item.has_meta("value"))
-		checks[key+"single_coin"]=tokens.size()==1 and tokens[0].get_meta("value")==10 and g.money==cash
-		if not checks[key+"single_coin"]: finish();return
-		g.player.position=Vector3(tokens[0].position.x,0,tokens[0].position.z)
+		checks[key+"direct_reward"]=tokens.is_empty() and g.money==cash+10
+		if not checks[key+"direct_reward"]: finish();return
 		g.process_wave(DT)
 		g.process_wave(DT)
 		print(key," cash=",g.money-cash," kills=",g.enemies_downed-kills)

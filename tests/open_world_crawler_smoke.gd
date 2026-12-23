@@ -64,10 +64,10 @@ func run()->void:
 	ok=ok and c.position.distance_to(p)>.05 and g.wave==6 and g.wave_delay<0 and g.wave_actors.has(c)
 	print("CRAWLER moved=",c.position.distance_to(p)," held=",ok)
 	g.hit_wave_enemy(c,c.position,2)
-	var payout:int=g.drops.size()
+	var credit:int=g.money
 	g.hit_wave_enemy(c,c.position,2)
 	for i in 60: await process_frame
-	ok=ok and g.enemies_downed==kills+1 and payout+1==g.drops.size() and int(g.drops.back().get_meta("value"))==10 and g.wave_actors.is_empty()
+	ok=ok and g.enemies_downed==kills+1 and credit==cash+10 and g.money==credit and g.drops.size()==coins and g.wave_actors.is_empty()
 	g.process_wave(.02)
 	g.process_wave(g.wave_delay+.01)
 	ok=ok and g.wave==7 and g==current_scene

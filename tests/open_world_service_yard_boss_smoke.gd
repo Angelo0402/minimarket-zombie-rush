@@ -86,6 +86,7 @@ func run()->void:
 	for i in 65: await process_frame
 	var tokens:Dictionary={}
 	for drop in g.drops: tokens[drop.get_instance_id()]=true
+	var wallet:int=g.money
 	var kills:int=g.enemies_downed
 	g.hit_wave_enemy(boss,boss.position+Vector3.UP,99)
 	g.hit_wave_enemy(boss,boss.position+Vector3.UP,99)
@@ -93,7 +94,7 @@ func run()->void:
 	var rewards:=0
 	for drop in g.drops:
 		if not tokens.has(drop.get_instance_id()) and drop.get_meta("value",0)==25: rewards+=1
-	var paid:bool=rewards==1 and g.enemies_downed==kills+1 and g.wave_delay>0
+	var paid:bool=rewards==0 and g.money==wallet+25 and g.enemies_downed==kills+1 and g.wave_delay>0
 	g.process_wave(g.wave_delay+.01)
 	var next:bool=g.wave==12 and g==current_scene and player==g.player and hud==g.night_hud
 	var ok:=held and hidden and directions==[true,true] and sweep and max_step<.2 and last and paid and next

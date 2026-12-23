@@ -36,6 +36,10 @@ func run() -> void:
 	var rig:Skeleton3D=actor.get_meta("walker_rig")
 	var skin:Node3D=actor.get_meta("walker_mesh")
 	var joints:=["UpperArm.L","UpperArm.R","LowerLeg.L","LowerLeg.R"]
+	var aliases:Dictionary=actor.get_meta("walker_bone_aliases",{})
+	for key in joints:
+		if rig.find_bone(aliases.get(key,key))<0:
+			print("FAIL missing approved limb ",key);quit(1);return
 	var initial:Dictionary={}
 	var shifts:=[0.,0.,0.,0.]
 	var neutral:Array=[]
@@ -59,7 +63,7 @@ func run() -> void:
 			samples+=1
 			if rig.has_meta("window_neutral"): neutral=rig.get_meta("window_neutral")
 			for j in joints.size():
-				var q:=rig.get_bone_pose_rotation(rig.find_bone(actor.get_meta("walker_bone_aliases",{}).get(joints[j],joints[j])))
+				var q:=rig.get_bone_pose_rotation(rig.find_bone(aliases.get(joints[j],joints[j])))
 				if not initial.has(j): initial[j]=q
 				shifts[j]=maxf(shifts[j],q.angle_to(initial[j]))
 		crossed_before_clear = crossed_before_clear or (actor.position.z < window.CENTER.z and window.boards > 0)
@@ -83,14 +87,16 @@ func run() -> void:
 	var nail_ok: bool = g.money == money + 10 and window.boards==1 and window.nail_cue_count==4 and not second_try
 	g.player.position=Vector3(5,0,16)
 	var prior:Array=g.drops.duplicate()
+	var before_cash:int=g.money
+	var before_kills:int=g.enemies_downed
 	g.hit_wave_enemy(actor,actor.position,10000)
 	g.hit_wave_enemy(actor,actor.position,10000)
 	for tick in 85: await process_frame
 	var coins:Array=g.drops.filter(func(item):return not prior.has(item) and item.has_meta("value"))
-	var one_kill:bool=coins.size()==1 and coins[0].get_meta("value")==10
+	var one_kill:bool=coins.is_empty() and g.money==before_cash+10 and g.enemies_downed==before_kills+1
 	print("weighted frames=",samples," limbs=",shifts," one kill=",one_kill," intact=",intact)
 	var advanced := false
-	for i in 520:
+	for i in 1000: # Allow the ten-second open-world intermission.
 		if g.wave != started_wave:
 			advanced = g.wave == started_wave + 1
 			break

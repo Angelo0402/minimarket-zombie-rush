@@ -117,6 +117,7 @@ func run()->void:
 	var p1:=fore.position
 	var c0:=reward_at(p0)
 	var c1:=reward_at(p1)
+	var wallet:int=g.money
 	var n0:int=g.enemies_downed
 	var mount:Node3D=cust.get_meta("boss_visual")
 	hit(cust,999)
@@ -124,13 +125,13 @@ func run()->void:
 	if g.enemies_downed!=n0+1 or g.wave_delay>0 or g.wave!=11 or not g.wave_actors.has(fore) or not mount.top_level: fail("first death, duplication or early clear"); return
 	var basis:=mount.global_basis
 	for i in 45: await process_frame
-	if absf(cust.rotation.x)<.2 or not mount.global_basis.is_equal_approx(basis) or reward_at(p0)!=c0+1: fail("death pose inherited native tilt or wrong payout"); return
+	if absf(cust.rotation.x)<.2 or not mount.global_basis.is_equal_approx(basis) or reward_at(p0)!=c0 or g.money!=wallet+25: fail("death pose inherited native tilt or wrong payout"); return
 	hit(fore,999)
 	hit(fore,999)
 	if g.enemies_downed!=n0+2 or g.wave_delay<=0 or not g.wave_actors.is_empty(): fail("last death, payout count or intermission"); return
 	g.process_wave(g.wave_delay+.01)
 	for i in 430: await process_frame
-	if is_instance_valid(cust) or is_instance_valid(fore) or is_instance_valid(mount) or reward_at(p1)!=c1+1: fail("cleanup or second payout"); return
+	if is_instance_valid(cust) or is_instance_valid(fore) or is_instance_valid(mount) or reward_at(p1)!=c1 or g.money!=wallet+50: fail("cleanup or second payout"); return
 	if g.wave!=12 or current_scene!=g or g.player!=player or g.night_hud!=hud or g.changing_map: fail("R12 continuity"); return
-	print("DUAL BOSS PASS R10->11->12 sites=",sites," bones=66+43 clips=7 hp=28+28 independent_casts=true two_unique_25_drops=true cleanup=true same_map_hud=true")
+	print("DUAL BOSS PASS R10->11->12 sites=",sites," bones=66+43 clips=7 hp=28+28 independent_casts=true two_unique_25_direct_credits=true cleanup=true same_map_hud=true")
 	quit(0)

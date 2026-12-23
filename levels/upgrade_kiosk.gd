@@ -9,6 +9,13 @@ const COST:={"minigun":30,"flame":40,"rapid":25,"extended_mag":18,"quick_reload"
 const TITLE:={"minigun":"MINIGUN","flame":"FLAMETHROWER","rapid":"RAPID FIRE","extended_mag":"EXTENDED MAG","quick_reload":"QUICK RELOAD","coin_magnet":"COIN MAGNET"}
 const DESC:={"minigun":"Sustained fire","flame":"Close-range attack","rapid":"Pistol and rifle","extended_mag":"Rifle +3 on refill","quick_reload":"Auto-loads empty pistol","coin_magnet":"Wider coin pickup"}
 const TINT:={"minigun":"#69ddff","flame":"#ff9b79","rapid":"#ffa0e5","extended_mag":"#ffd58d","quick_reload":"#a9ffd6","coin_magnet":"#ffe288"}
+const Preview:=preload("res://levels/upgrade_shop_preview.gd")
+var inspection:=false
+var selected_offer:=""
+var preview:SubViewportContainer
+var offer_info:Label
+var preview_hint:Label
+var buy_button:Button
 var game
 var action:Button
 var menu:ColorRect
@@ -35,6 +42,7 @@ var touch_mouse_until:=0
 
 func _ready() -> void:
 	game=get_parent()
+	inspection=not night_intermission and game.has_method("is_open_world_run") and game.is_open_world_run()
 	layer=10
 	process_mode=Node.PROCESS_MODE_ALWAYS
 	if not night_intermission:
@@ -110,28 +118,31 @@ func _ready() -> void:
 	arsenal_tab=make_tab(tabs,"ARSENAL",group)
 	upgrades_tab.pressed.connect(show_page.bind("upgrades"))
 	arsenal_tab.pressed.connect(show_page.bind("arsenal"))
-	upgrades_page=VBoxContainer.new()
-	upgrades_page.add_theme_constant_override("separation",11)
-	stack.add_child(upgrades_page)
-	var row:=HBoxContainer.new()
-	row.add_theme_constant_override("separation",14)
-	upgrades_page.add_child(row)
-	var gear_row:=HBoxContainer.new()
-	gear_row.alignment=BoxContainer.ALIGNMENT_CENTER
-	gear_row.add_theme_constant_override("separation",14)
-	upgrades_page.add_child(gear_row)
-	for key in COST:
-		make_card(gear_row if key in ["extended_mag","quick_reload","coin_magnet"] else row,key,Color(TINT[key]),225.0)
-	arsenal_page=VBoxContainer.new()
-	arsenal_page.add_theme_constant_override("separation",11)
-	stack.add_child(arsenal_page)
-	for i in range(2):
-		var arsenal_row:=HBoxContainer.new()
-		arsenal_row.add_theme_constant_override("separation",14)
-		arsenal_page.add_child(arsenal_row)
-		for j in range(2):
-			var key:String=ARSENAL_ORDER[i*2+j]
-			make_card(arsenal_row,key,Color(ARSENAL_TINT[key]),344.0)
+	if inspection:
+		build_inspector(stack)
+	else:
+		upgrades_page=VBoxContainer.new()
+		upgrades_page.add_theme_constant_override("separation",11)
+		stack.add_child(upgrades_page)
+		var row:=HBoxContainer.new()
+		row.add_theme_constant_override("separation",14)
+		upgrades_page.add_child(row)
+		var gear_row:=HBoxContainer.new()
+		gear_row.alignment=BoxContainer.ALIGNMENT_CENTER
+		gear_row.add_theme_constant_override("separation",14)
+		upgrades_page.add_child(gear_row)
+		for key in COST:
+			make_card(gear_row if key in ["extended_mag","quick_reload","coin_magnet"] else row,key,Color(TINT[key]),225.0)
+		arsenal_page=VBoxContainer.new()
+		arsenal_page.add_theme_constant_override("separation",11)
+		stack.add_child(arsenal_page)
+		for i in range(2):
+			var arsenal_row:=HBoxContainer.new()
+			arsenal_row.add_theme_constant_override("separation",14)
+			arsenal_page.add_child(arsenal_row)
+			for j in range(2):
+				var key:String=ARSENAL_ORDER[i*2+j]
+				make_card(arsenal_row,key,Color(ARSENAL_TINT[key]),344.0)
 	notice=Label.new()
 	notice.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	notice.add_theme_font_size_override("font_size",20)
@@ -145,6 +156,100 @@ func _ready() -> void:
 	back.pressed.connect(continue_wave if night_intermission else close_shop)
 	show_page("upgrades")
 	menu.hide()
+
+func build_inspector(stack:VBoxContainer)->void:
+	var content:=HBoxContainer.new()
+	content.add_theme_constant_override("separation",22)
+	stack.add_child(content)
+	upgrades_page=VBoxContainer.new()
+	arsenal_page=VBoxContainer.new()
+	content.add_child(upgrades_page)
+	content.add_child(arsenal_page)
+	for key:String in ["minigun","flame","rapid","extended_mag","quick_reload","smg","burst_rifle","heavy_rifle","sniper"]:
+		var page:=arsenal_page if Arsenal.CATALOG.has(key) else upgrades_page
+		var row:=Button.new()
+		row.custom_minimum_size=Vector2(203,40)
+		row.alignment=HORIZONTAL_ALIGNMENT_LEFT
+		row.toggle_mode=true
+		row.add_theme_font_size_override("font_size",18)
+		row.text=offer_title(key)
+		page.add_child(row)
+		cards[key]=row
+		row.pressed.connect(select_offer.bind(key))
+	var detail:=VBoxContainer.new()
+	detail.custom_minimum_size.x=368
+	content.add_child(detail)
+	offer_info=Label.new()
+	offer_info.add_theme_font_size_override("font_size",20)
+	detail.add_child(offer_info)
+	preview=Preview.new()
+	detail.add_child(preview)
+	preview.setup()
+	preview_hint=Label.new()
+	preview_hint.custom_minimum_size.y=105
+	preview_hint.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	preview_hint.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	detail.add_child(preview_hint)
+	buy_button=Button.new()
+	buy_button.name="BuySelected"
+	buy_button.custom_minimum_size.y=46
+	buy_button.pressed.connect(_buy_selected)
+	detail.add_child(buy_button)
+
+func select_offer(key:String)->void:
+	if not inspection or not cards.has(key):return
+	selected_offer=key
+	for other in cards:cards[other].set_pressed_no_signal(other==key)
+	if opened:
+		preview.display(game,key)
+		notice.text=""
+	refresh_offer()
+
+func refresh_offer()->void:
+	if not inspection or selected_offer.is_empty():return
+	var key:=selected_offer
+	var owned:bool=game.upgrades.has(key)
+	var price:=offer_cost(key)
+	var pack:=preload("res://levels/arsenal_models.gd").is_pack(key)
+	preview_hint.visible=not pack
+	preview_hint.text="PERK" if passive_offer(key) else "3D preview pending"
+	offer_info.text="%s%s\n%s"%[offer_title(key),"   •   OWNED" if owned else "",offer_description(key)]
+	buy_button.text=("ACTIVE" if passive_offer(key) else "EQUIP") if owned else "BUY   $%d"%price
+	buy_button.disabled=(owned and passive_offer(key)) or (not owned and game.money<price)
+
+func _buy_selected()->void:
+	if opened and not buy_button.disabled:choose(selected_offer)
+
+# Paused street gameplay cannot receive these events. Own one native touch so
+# Android mouse emulation cannot select and then purchase from the same tap.
+func _input(e:InputEvent)->void:
+	if not inspection:return
+	if e is InputEventMouseButton and e.device==InputEvent.DEVICE_ID_EMULATION and Time.get_ticks_msec()<touch_mouse_until:
+		get_viewport().set_input_as_handled()
+		return
+	if not opened:return
+	if e is InputEventScreenDrag:
+		get_viewport().set_input_as_handled()
+		return
+	if not e is InputEventScreenTouch:return
+	get_viewport().set_input_as_handled()
+	touch_mouse_until=Time.get_ticks_msec()+350
+	if e.pressed:
+		if touch_owner>=0:return
+		touch_owner=e.index
+		touch_button=null
+		var choices:Array=[back_button,upgrades_tab,arsenal_tab,buy_button]
+		choices.append_array(cards.values())
+		for btn:Button in choices:
+			if btn.is_visible_in_tree() and not btn.disabled and btn.get_global_rect().has_point(e.position):
+				touch_button=btn
+				break
+	elif e.index==touch_owner:
+		var selected:=touch_button
+		touch_button=null
+		touch_owner=-1
+		if not e.canceled and is_instance_valid(selected) and not selected.disabled and selected.is_visible_in_tree() and selected.get_global_rect().has_point(e.position):
+			selected.pressed.emit()
 
 func make_tab(parent:HBoxContainer,text:String,group:ButtonGroup)->Button:
 	var tab:=Button.new()
@@ -183,6 +288,8 @@ func show_page(page:String)->void:
 	arsenal_page.visible=show_arsenal
 	upgrades_tab.set_pressed_no_signal(not show_arsenal)
 	arsenal_tab.set_pressed_no_signal(show_arsenal)
+	if inspection:
+		select_offer("smg" if show_arsenal else "rapid")
 	if opened:
 		notice.text="In-game coins only."
 		update_cards()
@@ -326,14 +433,16 @@ func open_shop() -> void:
 	menu.show()
 	if night_intermission:
 		sync_intermission()
-	show_page("upgrades")
-	upgrades_tab.grab_focus()
+	show_page("arsenal" if inspection else "upgrades")
+	(arsenal_tab if inspection else upgrades_tab).grab_focus()
 
 func close_shop() -> void:
 	if not opened:
 		return
 	opened=false
-	if night_intermission:
+	if inspection:
+		preview.clear_model()
+	if inspection or night_intermission:
 		_release_button_focus()
 		touch_owner=-1
 		touch_button=null
@@ -348,7 +457,7 @@ func passive_offer(key:String)->bool:
 	return key in ["rapid","extended_mag","quick_reload","coin_magnet"]
 
 func choose(key:String) -> bool:
-	if not opened or offer_cost(key)<0 or (night_intermission and not offer_is_live()):
+	if (inspection and not cards.has(key)) or not opened or offer_cost(key)<0 or (night_intermission and not offer_is_live()):
 		return false
 	if game.upgrades.has(key):
 		if passive_offer(key):
@@ -365,6 +474,9 @@ func choose(key:String) -> bool:
 
 func update_cards() -> void:
 	balance.text="COINS: %d" % game.money
+	if inspection:
+		refresh_offer()
+		return
 	for key in cards:
 		var b:Button=cards[key]
 		var owned:bool=game.upgrades.has(key)

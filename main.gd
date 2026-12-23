@@ -172,6 +172,8 @@ var special_weapon:=""
 var special_meshes: Dictionary={}
 var ammo_drops: Array[Node3D]=[]
 var enemies_downed:=0
+var world_ammo_rng:=RandomNumberGenerator.new()
+var world_ammo_round:=-1
 var flame_sound: AudioStreamPlayer
 var minigun_rotor: Node3D
 var shoot_touch:=-1
@@ -441,6 +443,7 @@ func lamp(pos: Vector3, c: Color, energy:float, reach:float) -> OmniLight3D:
 	return l
 
 func _ready() -> void:
+	if is_open_world_run():world_ammo_rng.randomize()
 	Input.joy_connection_changed.connect(_gamepad_connection)
 	var controls_config:=ConfigFile.new()
 	if controls_config.load("user://settings.cfg")==OK:
@@ -1810,6 +1813,7 @@ func special_keys()->Array:
 	return SPECIAL_CAPACITY.keys()+Arsenal.CATALOG.keys()
 
 func buy_upgrade(key:String) -> bool:
+	if key=="coin_magnet" and is_open_world_run():return false
 	var cost:=int(Arsenal.profile(key).get("price",SHOP_COSTS.get(key,0)))
 	if cost<=0 or upgrades.has(key) or money<cost:
 		return false
@@ -2356,7 +2360,8 @@ func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false,force_
 	if at_tower_landing():
 		actor.set_meta(TowerCombat.LOCAL_META,true)
 		actor.set_meta(TowerCombat.FLOOR_META,tower_floor_id())
-	actor.set_meta("hp",RooftopBoss.HP if is_roof_boss else 8 if kind=="brute" else 2 if kind=="runner" else WALKER_HP)
+	var base_hp:int=RooftopBoss.HP if is_roof_boss else 8 if kind=="brute" else 2 if kind=="runner" else WALKER_HP
+	actor.set_meta("hp",OpenWorldRounds.health(base_hp,wave) if is_open_world_run() and not is_roof_boss else base_hp)
 	actor.set_meta("speed",0.87 if kind=="brute" else 2.52 if kind=="runner" else 1.24)
 	actor.set_meta("recoil",0.0)
 	actor.set_meta("swing",0.38+float(i)*0.15)
@@ -2851,6 +2856,10 @@ func hit_wave_enemy(actor: Node3D, where: Vector3, damage: int, travel:=Vector3.
 	last_fallen=actor
 	var elite:bool=is_instance_valid(night_combat) and actor.get_meta(&"night_elite",false)
 	var value:=NightCombat.ELITE_COINS if elite else 25 if actor.get_meta("kind")=="brute" else 10
+	if is_open_world_run():
+		# Already erased from wave_actors: repeated hits cannot credit twice.
+		money+=value
+		if is_instance_valid(combat_feedback_hud):combat_feedback_hud.show_cash_popup(actor.position,value)
 	if is_instance_valid(night_combat):
 		var score_before:=int(night_combat.score)
 		night_combat.record_kill(value)
@@ -2861,7 +2870,7 @@ func hit_wave_enemy(actor: Node3D, where: Vector3, damage: int, travel:=Vector3.
 		if elite:
 			actor.get_node("EliteBadge").hide()
 	enemies_downed+=1
-	var drops_ammo:bool=enemies_downed%3==0 or (actor.get_meta("kind")=="brute" and not elite)
+	var drops_ammo:bool=world_roll_ammo() if is_open_world_run() else enemies_downed%3==0 or (actor.get_meta("kind")=="brute" and not elite)
 	var fall:=create_tween().bind_node(actor).set_parallel()
 	if actor.has_meta(&"firehound"):
 		# Existing canine visual collapses sideways; never pitch its parent
@@ -2875,7 +2884,8 @@ func hit_wave_enemy(actor: Node3D, where: Vector3, damage: int, travel:=Vector3.
 		fall.tween_property(actor,"position:y",0.26*actor.scale.y,0.47)
 	collapse_limbs(actor,fall)
 	fall.chain().tween_callback(tower_reward_on_floor.bind(blood_pool.bind(actor.position),origin_floor))
-	fall.parallel().tween_callback(tower_reward_on_floor.bind(spawn_wave_coin.bind(actor.position,value),origin_floor))
+	if not is_open_world_run():
+		fall.parallel().tween_callback(tower_reward_on_floor.bind(spawn_wave_coin.bind(actor.position,value),origin_floor))
 	if district==1 and wave==1 and not speed_reward_dropped:
 		speed_reward_dropped=true
 		fall.parallel().tween_callback(tower_reward_on_floor.bind(spawn_speed_pickup.bind(actor.position+Vector3(-0.72,0,0)),origin_floor))
@@ -3302,14 +3312,24 @@ func build_special_models(actor: Node3D) -> void:
 			box(mount,Vector3(0,0,-0.53),Vector3(0.25,0.23,0.14),amber)
 			box(mount,Vector3(0,-0.21,0.05),Vector3(0.23,0.25,0.31),tank_blue)
 
+# Commit the quota at the accepted kill, not the delayed fall callback; two
+# simultaneous deaths cannot both reserve one round's ordinary reward.
+func world_roll_ammo()->bool:
+	if world_ammo_round==wave or ammo_drops.size()>=3:return false
+	if has_method("is_hound_round") and bool(call("is_hound_round")):return false
+	if not OpenWorldRounds.ammo_ticket(world_ammo_rng.randi_range(1,10000)):return false
+	world_ammo_round=wave
+	return true
+
 func spawn_ammo_drop(loc:Vector3) -> void:
 	if ammo_drops.size()>=3: return # director: max 3 special drops
 	var crate:=Node3D.new()
 	add_child(crate)
 	crate.position=loc+Vector3.UP*0.45
 	tower_mark_local(crate)
-	var mint:=mat(Color("#63e4b6"),0.51,0.59)
-	var dark:=mat(Color("#285575"),0.64,0.16)
+	var gold:=is_open_world_run()
+	var mint:=mat(Color("#ffbb32") if gold else Color("#63e4b6"),0.51,0.59)
+	var dark:=mat(Color("#875012") if gold else Color("#285575"),0.64,0.16)
 	box(crate,Vector3.ZERO,Vector3(0.60,0.34,0.37),dark)
 	box(crate,Vector3(0,0.16,0),Vector3(0.64,0.08,0.40),mint)
 	for x in [-0.16,0.16]:

@@ -27,7 +27,9 @@ func run()->void:
 	var human:=false
 	var near_ok:=true
 	var overlap:=false
-	var ordinary_receipt:=false
+	var all_dogs_paid_once:=true
+	var ordinary_before:Dictionary={}
+	for crate in g.ammo_drops:ordinary_before[crate.get_instance_id()]=true
 	var witness:Node3D
 	var weather_quiet:=true
 	var ok:bool=g.wave==16 and old_gold.size()==1
@@ -51,13 +53,13 @@ func run()->void:
 					var left:=p+Vector3(-1.3,0,0)
 					var right:=p+Vector3(2.5,0,0)
 					overlap=g.nearest_contact(left+Vector3.UP*.45,right+Vector3.UP*.45).get("actor")==actor and g.nearest_contact(left+Vector3.UP*1.45,right+Vector3.UP*1.45).get("actor")==witness
-				# Stage the third-kill boundary and inspect native callback eligibility.
-				g.enemies_downed+=posmod(2-g.enemies_downed,3)
+				# Mixed dogs receive normal direct cash; the R15 guaranteed crate does not repeat.
+				var cash:int=g.money
+				var kills:int=g.enemies_downed
 				var hp:int=g.health
 				g.hit_wave_enemy(actor,p,999)
 				g.hit_wave_enemy(actor,p,999)
-				var receipts:Array=g.ammo_callback_receipts.get(p+Vector3(.68,0,0),[])
-				ordinary_receipt=ordinary_receipt or (not receipts.is_empty() and receipts.back()==false)
+				all_dogs_paid_once=all_dogs_paid_once and g.money==cash+10 and g.enemies_downed==kills+1
 				near_ok=near_ok and g.health==hp-2
 			else:
 				people[actor.get_instance_id()]=true
@@ -66,10 +68,13 @@ func run()->void:
 		if g.wave_delay>0: break
 		g.process_wave(1./60.)
 		if f%45==0: await process_frame
+	for f in 60: await process_frame
+	var ordinary_count:=0
 	for crate in g.ammo_drops:
+		if not ordinary_before.has(crate.get_instance_id()) and not crate.get_meta("firehound_max_ammo",false): ordinary_count+=1
 		if crate.get_meta("firehound_max_ammo",false) and not old_gold.has(crate.get_instance_id()): ok=false
 	ok=ok and g.wave_delay>0 and g.wave_queue.is_empty() and g.wave_actors.is_empty()
 	if g.wave_delay>0: g.process_wave(g.wave_delay+.01)
-	ok=ok and g.wave==17 and dogs.size()==2 and people.size()>0 and low and not high and human and near_ok and overlap and ordinary_receipt and weather_quiet and g.firehound_weather.alarm_count==alarms and g.district==1 and current_scene==g and not g.changing_map
-	print("MIXED R16 dogs=",dogs.size()," humanoids=",people.size()," low/high/human=",low,"/",high,"/",human," blast_once=",near_ok," overlap/ordinary/weather=",overlap,"/",ordinary_receipt,"/",weather_quiet," next=",g.wave," PASS=",ok)
+	ok=ok and g.wave==17 and dogs.size()==2 and people.size()>0 and low and not high and human and near_ok and overlap and all_dogs_paid_once and ordinary_count<=1 and weather_quiet and g.firehound_weather.alarm_count==alarms and g.district==1 and current_scene==g and not g.changing_map
+	print("MIXED R16 dogs=",dogs.size()," humanoids=",people.size()," low/high/human=",low,"/",high,"/",human," blast_once=",near_ok," overlap/ordinary_count/weather=",overlap,"/",ordinary_count,"/",weather_quiet," next=",g.wave," PASS=",ok)
 	quit(0 if ok else 1)

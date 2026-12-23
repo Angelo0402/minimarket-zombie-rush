@@ -410,11 +410,6 @@ func nearest_contact(a:Vector3,b:Vector3,solid_only:=false)->Dictionary:
 
 const HoundRewards:=preload("res://levels/open_world_firehound_rewards.gd")
 const HOUND_BLAST_RADIUS:=1.85
-# The parent schedules ordinary ammo by position after its fall tween.
-# Record each eligible native callback before the lethal hit, keeping the
-# order for coincident locations across wave changes instead of guessing wave.
-var ammo_callback_receipts:Dictionary={}
-
 func hit_grenade_enemy(actor:Node3D,where:Vector3,damage:int,travel:=Vector3.ZERO)->void:
 	if not tower_actor_active(actor):return
 	var live:=damage>0 and is_instance_valid(actor) and wave_actors.has(actor) and not actor.has_meta(GroundEmergence.ACTIVE)
@@ -448,11 +443,6 @@ func hit_wave_enemy(actor:Node3D,where:Vector3,damage:int,travel:=Vector3.ZERO,w
 	var lethal:bool=live and int(actor.get_meta("hp"))<=damage
 	var dog:bool=lethal and actor.has_meta("firehound")
 	var death_pos:Vector3=actor.position if lethal else Vector3.ZERO
-	if lethal and ((enemies_downed+1)%3==0 or actor.get_meta("kind")=="brute"):
-		var pos:=death_pos+Vector3(.68,0,0)
-		var receipts:Array=ammo_callback_receipts.get(pos,[])
-		receipts.append(dog and is_hound_round())
-		ammo_callback_receipts[pos]=receipts
 	super.hit_wave_enemy(actor,where,damage,travel,weapon_key)
 	if not dog or wave_actors.has(actor): return
 	HoundArt.defeat(self,actor,true)
@@ -465,15 +455,6 @@ func hit_wave_enemy(actor:Node3D,where:Vector3,damage:int,travel:=Vector3.ZERO,w
 			if health<=0:
 				if not resetting_run: restart_run()
 	refresh()
-
-func spawn_ammo_drop(loc:Vector3)->void:
-	var receipts:Array=ammo_callback_receipts.get(loc,[])
-	if not receipts.is_empty():
-		var dog:bool=receipts.pop_front()
-		if receipts.is_empty(): ammo_callback_receipts.erase(loc)
-		else: ammo_callback_receipts[loc]=receipts
-		if dog: return
-	super.spawn_ammo_drop(loc)
 
 const YardChase:=preload("res://levels/open_world_service_yard_route.gd")
 func step_around_cars(actor:Node3D,heading:Vector3,distance:float,goal:=Vector3.INF)->void:

@@ -45,9 +45,10 @@ func run()->void:
 				a.position=Vector3(-8.96,0,90.25)
 			var hp:int=g.health
 			var down:int=g.enemies_downed
+			var wallet_before:int=g.money
 			g.hit_wave_enemy(a,a.position,9999)
 			ash_ok=ash_ok and a.get_node("FirehoundVisual").has_meta("defeat_visual") and not a.get_node("FirehoundVisual/Chest/Embers").visible
-			if g.enemies_downed!=down+1:
+			if g.enemies_downed!=down+1 or g.money!=wallet_before+10:
 				errors.append("real dog did not die")
 				break
 			if seen==0:
@@ -78,7 +79,7 @@ func run()->void:
 	for old in g.ammo_drops: old.queue_free()
 	g.ammo_drops.clear()
 	for i in 45: await process_frame
-	var delayed:bool=g.ammo_drops.is_empty() and g.ammo_callback_receipts.is_empty()
+	var delayed:bool=g.ammo_drops.is_empty() and g.world_ammo_round!=5 # no ordinary quota reserved in a guaranteed dog round
 	var passed:bool=delayed and wall_ok and ash_ok and errors.is_empty() and budget==8 and seen==8 and near_ok and far_ok and duplicate_ok and spent_cap and bounded and gold.size()==1 and refill
 	print("FIREHOUND REWARDS wall=",wall_ok," ash=",ash_ok," delayed=",delayed," budget=",budget," kills=",seen," near=",near_ok," far=",far_ok," duplicate=",duplicate_ok," cap=",spent_cap," bounded=",bounded," gold=",gold.size()," collected=",refill," errors=",errors)
 	quit(0 if passed else 1)
