@@ -1,3 +1,9 @@
+# Operator grip PRUEBA | 2026-12-22
+
+- Based on ce72343 on dot/v930-visual-integration. The optional operator was rendering the legacy arm's held items. main.gd now mounts the existing weapon roots under weapon_socket_r only for the operator. characters/operator/operator_grip.gd solves the arms, uses model-specific grip pivots and drives the separate slide and magazines through the existing 0.32 s pose. Wrist recoil replaces the extra independent mount rotation. No default character replacement or economy changes.
+- Rebuilt all five 1.63 m operator meshes with space inside the gloves and enabled their vertex colours in the shared lobby/game spawn. Original credits in art/weapons/CREDITS.md. Updated generator in operator_review/operator3d.py and sidearm preparation in characters/operator/build_sidearm.py.
+- tests/operator_grip_capture.gd launches Title to D1 at fixed 60 fps. Each of the five looks passed 240 sampled gameplay frames covering pistol movement, firing, reload, rifle, SMG and heavy rifle. Maximum measured right-hand grip error 0.00191 mm. This checks transforms, not every possible mesh collision. Four gameplay captures use an inspection camera and hidden HUD. Reload is slowed down. See [grip proofs](operator_review/grip/). Physical Android and full regression suite pending.
+
 # Operator and Mystery Box | Isolated review, 2026-12-22
 
 Angelo requested a GitHub backup before integration. All preview files are under `operator_review/` with a Godot import exclusion. No gameplay or balance change. See [the review notes](operator_review/README.md).
