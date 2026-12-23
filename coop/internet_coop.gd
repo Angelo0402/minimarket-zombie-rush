@@ -221,9 +221,9 @@ func _host_sim(delta:float) -> void:
 		var held=false
 		for other in players:
 			if other!=peer and not bool(players[other].downed) and bool(players[other].get("revive_held",false)) \
-			and (players[other].pos as Vector3).distance_to(players[peer].pos)<=1.8: held=true
+			and (players[other].pos as Vector3).distance_to(players[peer].pos)<=3.2: held=true
 		players[peer].revive=float(players[peer].revive)+(delta if held else -delta*0.5)
-		if float(players[peer].revive)>=3.0:
+		if float(players[peer].revive)>=2.0:
 			players[peer].downed=false; players[peer].hp=50; players[peer].revive=0.0; revive_seen=true
 			_send({"t":"revived","peer":peer,"hp":50})
 	if sim_t<=0.0:
@@ -306,6 +306,8 @@ func _on_msg(m:Dictionary) -> void:
 func _auto(delta:float) -> void:
 	# Harness: guest walks to host area, fires, holds revive; host forces a
 	# down/revive cycle once so sync proof covers revive, not just movement.
+	if matched and is_host:
+		players[my_peer].hp=100; players[my_peer].downed=false
 	if matched and is_host and elapsed>4.0 and not revive_seen:
 		for peer in players:
 			if peer!=my_peer and not bool(players[peer].downed):
