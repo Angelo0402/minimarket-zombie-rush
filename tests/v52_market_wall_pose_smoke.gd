@@ -61,6 +61,7 @@ func fresh()->void:
 	g.horde_delay=1000
 func run()->void:
 	var outside=args_out()
+	var slot:=1 if OS.get_cmdline_user_args().has("--cashier") else 0
 	await fresh()
 	if not g.endless_open_world or g.intro_playing or not g.player.has_meta("angelo_character") or not is_instance_valid(g.operator_grip.grip) or g.camera.projection!=Camera3D.PROJECTION_PERSPECTIVE:
 		push_error("Expected actual playable open-world operator with grip and shoulder camera")
@@ -75,7 +76,7 @@ func run()->void:
 	g.move_camera(1.)
 	# Standard AI chooses its own direction, animation, clearance and attacks.
 	g.player.position=Vector3(-2.65,0,7.95)
-	g.spawn_wave_actor("walker",Vector3(-2.65,0,10.05),0)
+	g.spawn_wave_actor("walker",Vector3(-2.65,0,10.05),slot)
 	var live:Node3D=g.wave_actors.back()
 	var live_peak:=0.
 	var live_min_gap:=INF
@@ -97,7 +98,7 @@ func run()->void:
 		for x:float in [-2.65,2.65]:
 			for kind:String in ["walker","runner","brute"]:
 				var start:=Vector3(x,0,10.0 if outer else 8.1)
-				g.spawn_wave_actor(kind,start,0)
+				g.spawn_wave_actor(kind,start,slot)
 				var a:Node3D=g.wave_actors.back()
 				a.rotation.y=PI if outer else 0.0
 				var direct:=Vector3.FORWARD if outer else Vector3.BACK
@@ -143,4 +144,6 @@ func run()->void:
 	quit(0 if ok else 1)
 func args_out()->String:
 	var a:=OS.get_cmdline_user_args()
-	return "" if a.is_empty() else a[0]
+	for arg in a:
+		if not arg.begins_with("--"):return arg
+	return ""

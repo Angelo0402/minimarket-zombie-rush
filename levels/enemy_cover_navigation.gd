@@ -4,6 +4,7 @@ const WAIST:=0.71
 const BODY_RADIUS:=0.24
 const CORNER_PAD:=0.20
 const NEXT_CORNER:= &"cover_turn"
+const WallClearance=preload("res://levels/open_world_wall_clearance.gd")
 
 static func sight_clear(g:Node3D,origin:Vector3,target:Vector3)->bool:
 	var a:=origin+Vector3.UP*WAIST
@@ -20,7 +21,7 @@ static func sight_clear(g:Node3D,origin:Vector3,target:Vector3)->bool:
 static func _penetration(face:AABB,p:Vector3)->float:
 	return minf(minf(p.x-face.position.x,face.end.x-p.x),minf(p.z-face.position.z,face.end.z-p.z))
 
-static func first_solid(g:Node3D,origin:Vector3,target:Vector3)->AABB:
+static func first_solid(g:Node3D,origin:Vector3,target:Vector3,actor:Node3D=null)->AABB:
 	var a:=origin+Vector3.UP*WAIST
 	var b:=target+Vector3.UP*WAIST
 	var segment:=b-a
@@ -28,10 +29,17 @@ static func first_solid(g:Node3D,origin:Vector3,target:Vector3)->AABB:
 	var t:=INF
 	if segment.length_squared()<=0.000001:
 		return best
-	for raw:AABB in g.map_boxes:
+	var extra:=WallClearance.extra_panels(g,actor)
+	for idx in extra.size()+g.map_boxes.size():
+		var raw:AABB=extra[idx] if idx<extra.size() else g.map_boxes[idx-extra.size()]
 		# Grow just the horizontal footprint; a floor or canopy is not a wall.
-		var body:=AABB(raw.position-Vector3(BODY_RADIUS,0,BODY_RADIUS),raw.size+Vector3(BODY_RADIUS*2,0,BODY_RADIUS*2))
+		var z_pad:=WallClearance.padding(actor) if idx<extra.size() else BODY_RADIUS
+		var body:=AABB(raw.position-Vector3(BODY_RADIUS,0,z_pad),raw.size+Vector3(BODY_RADIUS*2,0,z_pad*2))
 		if body.has_point(a):
+			# Within the expanded front panel allow lateral/outward exit, not
+			# deeper wall-normal movement merely because the jamb is nearer.
+			if z_pad>BODY_RADIUS and body.has_point(b) and absf(b.z-raw.get_center().z)<absf(a.z-raw.get_center().z)-.0005:
+				return body
 			# A legacy spawn on a prop edge can step out, never go deeper.
 			if body.has_point(b) and _penetration(body,b)>_penetration(body,a)+0.0005:
 				return body
@@ -45,9 +53,9 @@ static func first_solid(g:Node3D,origin:Vector3,target:Vector3)->AABB:
 				best=body
 	return best
 
-static func normal_step(g:Node3D,origin:Vector3,target:Vector3)->Vector3:
+static func normal_step(g:Node3D,origin:Vector3,target:Vector3,actor:Node3D=null)->Vector3:
 	var constrained:Vector3=g.constrain_move(origin,target)
-	if g.night_district or not first_solid(g,origin,constrained).has_volume():
+	if g.night_district or not first_solid(g,origin,constrained,actor).has_volume():
 		return constrained
 	return origin
 
@@ -60,7 +68,7 @@ static func remember_turn(g:Node3D,actor:Node3D,blocked:AABB,goal:Vector3)->Vect
 	for x in [blocked.position.x-CORNER_PAD,blocked.end.x+CORNER_PAD]:
 		for z in [blocked.position.z-CORNER_PAD,blocked.end.z+CORNER_PAD]:
 			var q:=Vector3(x,from.y,z)
-			if q.distance_to(from)<CORNER_PAD or first_solid(g,from,q).has_volume():
+			if q.distance_to(from)<CORNER_PAD or first_solid(g,from,q,actor).has_volume():
 				continue
 			if q.distance_to(g.constrain_move(q,q))>0.02:
 				continue

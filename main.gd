@@ -2968,28 +2968,28 @@ func _enemy_cover_step(actor:Node3D,heading:Vector3,distance:float,goal:Vector3)
 	var h:=heading
 	var next:Vector3=actor.get_meta(EnemyCover.NEXT_CORNER,Vector3.INF)
 	if next.is_finite():
-		var can_resume:=goal.is_finite() and (not night_district or old.distance_to(goal)<8.0) and EnemyCover.sight_clear(self,old,goal) and not EnemyCover.first_solid(self,old,goal).has_volume()
+		var can_resume:=goal.is_finite() and (not night_district or old.distance_to(goal)<8.0) and EnemyCover.sight_clear(self,old,goal) and not EnemyCover.first_solid(self,old,goal,actor).has_volume()
 		if old.distance_to(next)<=0.18 or can_resume:
 			actor.remove_meta(EnemyCover.NEXT_CORNER)
 			actor.set_meta(&"cover_last",next)
 		else:
 			h=(next-old).normalized()
-	var proposed:=EnemyCover.normal_step(self,old,old+h*distance)
+	var proposed:=EnemyCover.normal_step(self,old,old+h*distance,actor)
 	if proposed.distance_to(old)<distance*0.38:
 		if goal.is_finite() and (not night_district or tick>=float(actor.get_meta(&"cover_retry",0.0))):
-			var block:=EnemyCover.first_solid(self,old,old+h*maxf(distance,0.28 if night_district else distance))
+			var block:=EnemyCover.first_solid(self,old,old+h*maxf(distance,0.28 if night_district else distance),actor)
 			if night_district:
 				actor.set_meta(&"cover_retry",tick+0.20)
 			if block.has_volume():
 				var detour:=EnemyCover.remember_turn(self,actor,block,goal)
 				if detour.is_finite():
-					proposed=EnemyCover.normal_step(self,old,old+(detour-old).normalized()*distance)
+					proposed=EnemyCover.normal_step(self,old,old+(detour-old).normalized()*distance,actor)
 		if proposed.distance_to(old)<distance*0.38:
 			var side:=Vector3(h.z,0,-h.x)
 			var sign_value:float=1.0 if int(actor.get_meta("alarm_slot",0))%2==0 else -1.0
-			var across:=EnemyCover.normal_step(self,old,old+side*distance*sign_value)
+			var across:=EnemyCover.normal_step(self,old,old+side*distance*sign_value,actor)
 			if across.distance_to(old)<distance*0.30:
-				across=EnemyCover.normal_step(self,old,old-side*distance*sign_value)
+				across=EnemyCover.normal_step(self,old,old-side*distance*sign_value,actor)
 			if across.distance_to(old)>proposed.distance_to(old):
 				proposed=across
 	if is_instance_valid(chapter_world):
