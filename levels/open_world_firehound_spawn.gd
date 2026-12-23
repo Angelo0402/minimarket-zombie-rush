@@ -39,4 +39,16 @@ static func select(g: Node3D) -> Vector3:
 		# A yaw-independent box includes the longer horizontal muzzle and tail.
 		if Visibility.hidden(cam, planes, interior, site, cover,1.10,1.35):
 			safe.append(site)
+	# The road ends here; both sidewalks are on the playable side of the fence.
+	if safe.is_empty() and not local_yard and p.z >= 150.0:
+		for x: float in [-7.0, 7.0]:
+			for z: float in [157.0, 159.5, 162.0]:
+				var site := Vector3(x, 0.0, z)
+				var d2 := p.distance_squared_to(site)
+				if d2 < 49.0 or d2 > 576.0 or not g.call("horde_site_clear", site):
+					continue
+				if not g.call("d1_standing_hull_clear", site, 1.10, 1.35):
+					continue
+				if Visibility.hidden(cam, planes, interior, site, cover, 1.10, 1.35):
+					safe.append(site)
 	return Vector3.INF if safe.is_empty() else safe.pick_random()
