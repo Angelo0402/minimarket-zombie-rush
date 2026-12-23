@@ -4,13 +4,21 @@ extends Node3D
 ## Decorative + local-only: deterministic placement, zero network sync.
 ## Animations: alarm sway + door creak (GLB), hazard blink, light flicker.
 
-const SEDAN := preload("res://art/props/car_sedan.glb")
-const PICKUP := preload("res://art/props/car_pickup.glb")
+## "Generic passenger car pack" by Comrade1280, CC BY 4.0 (art/props/CREDITS.md).
+## Angelo approved Pack 3 + shot alarm; extracted/normalized by
+## tools/extract_pack3_cars.py (1.96 m wide, ground y=0, length along Z).
+const SEDAN := preload("res://art/props/car_pack3_sedan.glb")
+const HATCHBACK := preload("res://art/props/car_pack3_hatchback.glb")
+const WAGON := preload("res://art/props/car_pack3_wagon.glb")
+const PICKUP := preload("res://art/props/car_pack3_pickup.glb")
+const CAR_CYCLE := [SEDAN, HATCHBACK, WAGON]
+static var _car_index := 0
 const STREETLIGHT := preload("res://art/props/streetlight.glb")
 ## "Apocalyptic City" by ruslans3d, CC BY 4.0 (see art/props/CREDITS.md).
 ## Optimized copy: textures capped at 512px, 3.41 MiB (raw was 14.5 MB).
 const CITY := preload("res://art/props/apocalyptic_city.glb")
 const Self := preload("res://levels/blender_street_assets.gd")
+const MuseFacades := preload("res://levels/muse_facades.gd")
 
 var kind := ""
 var alarm_on := false
@@ -29,7 +37,11 @@ static func spawn_car(parent: Node, at: Vector3, tint: Color, reverse: bool, pic
 	parent.add_child(node)
 	node.position = at
 	node.rotation.y = PI if reverse else 0.0
-	var model: Node3D = (PICKUP if pickup else SEDAN).instantiate()
+	var scene: PackedScene = PICKUP
+	if not pickup:
+		scene = CAR_CYCLE[_car_index % CAR_CYCLE.size()]
+		_car_index += 1
+	var model: Node3D = scene.instantiate()
 	node.add_child(model)
 	node._paint(model, tint)
 	node._collect(model)
@@ -58,6 +70,7 @@ static func spawn_streetlight(parent: Node, at: Vector3, yaw: float, light: Omni
 				node._led_mat = m.duplicate()
 				mesh.set_surface_override_material(0, node._led_mat)
 	spawn_city(parent)
+	MuseFacades.spawn(parent)
 	return node
 
 ## Apocalyptic City backdrop (PRUEBA): cherry-picked building pieces from the
@@ -155,16 +168,31 @@ func _meshes(root_node: Node) -> Array[MeshInstance3D]:
 	return out
 
 func _paint(model: Node, tint: Color) -> void:
-	var paint := StandardMaterial3D.new()
-	paint.albedo_color = tint
-	paint.roughness = 0.35
-	paint.metallic = 0.15
 	for mesh in _meshes(model):
 		var m: Material = null
 		if mesh.mesh and mesh.mesh.get_surface_count() > 0:
 			m = mesh.mesh.surface_get_material(0)
-		if m and m.resource_name == "paint":
+		if m == null:
+			continue
+		if m.resource_name == "paint" or mesh.name.contains("_Body_"):
+			# Pack3 body texture is already painted; tint would shift hue
+			# (teal tint turned the yellow hatchback lime). Keep pack paint.
+			var paint: Material = m.duplicate()
+			if paint is StandardMaterial3D:
+				var sm := paint as StandardMaterial3D
+				sm.roughness = 0.38
+				sm.metallic = 0.12
 			mesh.set_surface_override_material(0, paint)
+		elif mesh.name.contains("_Optics_"):
+			# Hazard optics: own emissive copy, blinked by set_alarm/_process.
+			var optic: Material = m.duplicate()
+			if optic is StandardMaterial3D:
+				var om := optic as StandardMaterial3D
+				om.emission_enabled = true
+				om.emission = Color("#ffb347")
+				om.emission_energy_multiplier = 0.25
+			mesh.set_surface_override_material(0, optic)
+			_hazards.append(mesh)
 
 func _collect(model: Node) -> void:
 	var stack: Array[Node] = [model]
@@ -175,6 +203,7 @@ func _collect(model: Node) -> void:
 		if n is Node3D and n.name.begins_with("hazard"):
 			_hazards.append(n)
 			n.visible = false
+		# Pack3 optics stay visible; alarm blinks their emission instead.
 		for c in n.get_children():
 			stack.append(c)
 	if _anim:
@@ -187,7 +216,12 @@ func set_alarm(on: bool) -> void:
 	alarm_on = on
 	if not on:
 		for h in _hazards:
-			h.visible = false
+			if h is MeshInstance3D:
+				var om := (h as MeshInstance3D).get_surface_override_material(0) as StandardMaterial3D
+				if om:
+					om.emission_energy_multiplier = 0.25
+			else:
+				h.visible = false
 	if _anim:
 		for anim_name in _anim.get_animation_list():
 			if anim_name.contains("alarm_sway"):
@@ -218,4 +252,9 @@ func _process(dt: float) -> void:
 	elif alarm_on:
 		var blink := fmod(_t, 0.5) < 0.27
 		for h in _hazards:
-			h.visible = blink
+			if h is MeshInstance3D:
+				var om := (h as MeshInstance3D).get_surface_override_material(0) as StandardMaterial3D
+				if om:
+					om.emission_energy_multiplier = 2.6 if blink else 0.25
+			else:
+				h.visible = blink
