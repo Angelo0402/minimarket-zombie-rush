@@ -166,6 +166,7 @@ func _attach_game() -> bool:
 	peers[my_peer].seat = seat
 	_send({"t": "hello", "look": Chars.selected_id(), "campaign": true})
 	status = ("HOST campaign room " + room) if is_host else ("JOINED campaign room " + room)
+	print("CAMPAIGN_COOP attached campaign host=", is_host, " peer=", my_peer)
 	return true
 
 func _ensure_peer(peer: int, look: String) -> void:
@@ -497,6 +498,7 @@ func _on_msg(m: Dictionary) -> void:
 			my_peer = int(m.peer); status = "In queue... waiting for player"
 		"matched":
 			my_peer = int(m.peer); is_host = bool(m.host); room = String(m.room); matched = true
+			print("CAMPAIGN_COOP matched peer=", my_peer, " host=", is_host, " room=", room)
 			_ensure_peer(my_peer, Chars.selected_id())
 			peers[my_peer].seat = 0 if is_host else 1
 			_start_campaign()
