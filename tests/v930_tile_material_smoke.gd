@@ -9,6 +9,7 @@ func run() -> void:
 	current_scene.play.pressed.emit()
 	await scene_changed
 	var g = current_scene
+	while g.intro_playing:await process_frame
 	var market = g.get_node_or_null("ReferenceMarketArt")
 	var uses := 0
 	var correct := false
@@ -20,7 +21,12 @@ func run() -> void:
 		correct = n.get_parent()==market and n.visible and n.mesh is BoxMesh and n.mesh.size.is_equal_approx(Vector3(14.0,0.044,18.0)) and n.position.is_equal_approx(Vector3(0,-0.022,0)) and material.get_shader_parameter("market_worn_finish")==true
 	var lights := g.find_children("*","Light3D",true,false).size()
 	var collision_hash := hash(var_to_bytes(g.map_boxes))
-	var ok: bool = g.district==1 and uses==1 and correct and lights==38 and g.map_boxes.size()==367 and collision_hash==420495087
+	# Current open-world baseline includes stockroom geometry and ten upstairs
+	# practical lights; all upstairs lights are hidden on the street.
+	var ok: bool = g.district==1 and uses==1 and correct and lights==54 and g.map_boxes.size()==404 and collision_hash==3751155918
+	for id in range(2,6):
+		for light:Light3D in g.tower_floor_nodes[id].find_children("*","Light3D",true,false):
+			ok=ok and not light.is_visible_in_tree()
 	var initial:Vector3=g.player.position
 	for target in [Vector3(0,0,7.8), Vector3(3.5,0,7.8), Vector3(3.5,0,3.5)]:
 		for i in 1200:

@@ -51,10 +51,13 @@ func run()->void:
 	var north:Node=g.get_node("OpenWorldNorth")
 	var block:Node=g.get_node("MercerBlockExpansion")
 	var counts:=[north.get_child_count(),block.get_child_count(),g.find_children("*","CollisionObject3D",true,false).size(),g.find_children("*","Light3D",true,false).size()]
-	# Measured on the pre-polish Title→Play tree: 31/12/0/40 and 397 boxes.
-	# The three allowed additions are a pool node and two invisible-to-collision films;
-	# the four additional lights are permanently pooled, never new per traversal.
-	expect(counts==[32,14,0,44] and boxes.size()==397,"baseline geometry and bounded lighting")
+	# Prior wet block: 32/14/0/44 and 397 boxes. Stockroom adds seven
+	# purposeful map AABBs; lighting adds four F2 pooled + six upper lights,
+	# all hidden when street active. No change to the road/route geometry.
+	expect(counts==[32,14,0,54] and boxes.size()==404,"bounded geometry and lighting")
+	for floor_id in range(2,6):
+		for lamp:Light3D in g.tower_floor_nodes[floor_id].find_children("*","Light3D",true,false):
+			expect(not lamp.is_visible_in_tree(),"upper lamp spilled onto street")
 	var pool:=north.get_node_or_null("StreetLightPool")
 	expect(pool!=null and pool.get_child_count()==4,"four pooled lamps")
 	if pool!=null:

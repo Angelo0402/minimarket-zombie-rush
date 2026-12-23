@@ -3,6 +3,7 @@ extends RefCounted
 ## vertical scale, health, gait, or collision. Shared outline one extra pass
 ## per existing surface, depth test remains enabled so walls hide enemies.
 const Outline:=preload("res://levels/open_world_zombie_outline.gdshader")
+const RIM_WIDTH:=0.0055
 const WIDTH:=1.17
 const DEPTH:=1.11
 static var outline:ShaderMaterial
@@ -15,8 +16,7 @@ static func apply(actor:Node3D)->bool:
 	if not outline:
 		outline=ShaderMaterial.new()
 		outline.shader=Outline
-		outline.set_shader_parameter("outline_width",.018)
-		outline.set_shader_parameter("outline_color",Color(.80,.64,.39))
+		outline.set_shader_parameter("outline_width",RIM_WIDTH)
 	for i in mesh.mesh.get_surface_count():
 		var base:Material=mesh.get_active_material(i)
 		if not is_instance_valid(base):continue
@@ -25,14 +25,14 @@ static func apply(actor:Node3D)->bool:
 		var lit:Material=styled.get(id)
 		if not is_instance_valid(lit):
 			lit=base.duplicate() as Material
-			# Preserve any prior pass instead of overwriting it: current normal
-			# zombie10 imports have no next pass, but a future asset may.
-			if not lit.next_pass:
-				lit.next_pass=outline
-			else:
-				var pass_copy:=lit.next_pass.duplicate() as Material
-				pass_copy.next_pass=outline
-				lit.next_pass=pass_copy
+			if lit is StandardMaterial3D:
+				var surface:=lit as StandardMaterial3D
+				# Retain authored albedo/normal/alpha and non-metallic skin. Broaden
+				# the response to scene lights without adding emission or lamps.
+				surface.roughness=minf(surface.roughness,0.84)
+			# Respect future assets' authored passes rather than extending an
+			# unknown chain; the current zombie10 base has no next pass.
+			if not lit.next_pass:lit.next_pass=outline
 			styled[id]=lit
 		mesh.set_surface_override_material(i,lit)
 	mount.scale*=Vector3(WIDTH,1.,DEPTH)

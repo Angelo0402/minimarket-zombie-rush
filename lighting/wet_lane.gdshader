@@ -45,8 +45,19 @@ void fragment() {
     cyan+=glow_at(world_pos,eye,vec3(-1.46,-1.64,9.43),vec2(0.28,1.51));
     cyan+=glow_at(world_pos,eye,vec3(1.46,-1.64,9.43),vec2(0.28,1.51));
     float amber=glow_at(world_pos,eye,vec3(-9.75,-3.27,9.55),vec2(2.5,0.60));
+    // All street practical light positions (existing StreetWetLook/front/parking
+    // and South Loop fixtures). Mirrored y is relative to the film at .019m.
     float warm_posts=post_reflect(world_pos,eye,vec3(-5.43,-3.58,12.50));
     warm_posts+=post_reflect(world_pos,eye,vec3(5.43,-3.58,12.50));
+    warm_posts+=post_reflect(world_pos,eye,vec3(-12.2,-3.862,20.7));
+    warm_posts+=post_reflect(world_pos,eye,vec3(12.2,-3.862,20.7));
+    warm_posts+=post_reflect(world_pos,eye,vec3(-11.8,-3.862,29.1));
+    warm_posts+=post_reflect(world_pos,eye,vec3(11.8,-3.862,29.1));
+    float warm_canopy=post_reflect(world_pos,eye,vec3(-10.5,-2.262,10.38));
+    float cool_threshold=post_reflect(world_pos,eye,vec3(-0.3,-2.442,9.86));
+    float blue_pool=post_reflect(world_pos,eye,vec3(8.5,-4.662,17.0));
+    cyan+=cool_threshold*0.70;
+    amber+=warm_canopy*0.80;
     amber+=glow_at(world_pos,eye,vec3(12.45,-2.55,11.43),vec2(1.48,0.31));
     // Coarser world-space puddle islands split the projected fixture shapes.
     // A weak base film preserves glints outside pockets; grain only breaks
@@ -56,9 +67,10 @@ void fragment() {
     float wet = mix(0.15,0.79,islands) * (0.80+0.20*grain);
     float broken_posts = mix(0.34,0.96,islands);
     amber += warm_posts * broken_posts * 1.24;
-    float weight=cyan+amber;
+    float blue=blue_pool*broken_posts*0.88;
+    float weight=cyan+amber+blue;
     float far_fade=1.0-smoothstep(15.0,26.0,length(world_pos-org));
-    vec3 palette=vec3(0.12,0.55,0.72)*cyan + vec3(0.93,0.49,0.23)*amber;
+    vec3 palette=vec3(0.12,0.55,0.72)*cyan + vec3(0.93,0.49,0.23)*amber + vec3(.30,.44,.88)*blue;
     ALBEDO=palette/max(0.002,weight);
     ALPHA=clamp(weight*wet*far_fade*0.61,0.0,0.55);
 }

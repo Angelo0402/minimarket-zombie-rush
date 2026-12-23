@@ -86,6 +86,7 @@ static func build(g:Node3D)->Node3D:
 		mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(mesh)
 	Hatch.build(root)
+	preload("res://levels/tower_arcade_lighting.gd").install(g,root)
 	return root
 
 static func add_floor(b:Array)->void:

@@ -1457,7 +1457,7 @@ func aim(p: Vector2) -> void:
 	var sx:= -1.0 if invert_look_x else 1.0
 	var sy:= -1.0 if invert_look_y else 1.0
 	yaw=wrapf(yaw-p.x*0.004*look_sensitivity*sx,-PI,PI)
-	pitch=clampf(pitch-p.y*0.003*look_sensitivity*sy,-0.27,0.98 if is_open_world_run() else 0.26)
+	pitch=clampf(pitch-p.y*0.003*look_sensitivity*sy,-0.27,1.57 if is_open_world_run() else 0.26)
 
 func obstruction_distance(pivot:Vector3, ideal:Vector3, volume:AABB, limit:float)->float:
 	var expanded:=volume.grow(CAMERA_CLEARANCE)
@@ -1506,7 +1506,14 @@ func move_camera(dt:float=-1.0) -> void:
 			camera_extension=visible_boom
 	camera.position=pivot+boom.normalized()*camera_extension
 	# Use identical sight direction during wall compression; don't yaw off the reticle.
-	var target:=camera.position+b*Vector3(0.0,-SHOULDER_LOOK_DOWN+pitch*11.0,-10.0)
+	var sight:=Vector3(0.0,-SHOULDER_LOOK_DOWN+pitch*11.0,-10.0)
+	if is_open_world_run() and pitch>.26:
+		# Continue the original angular response at its tangent, not raw slope:
+		# near-vertical aim stays responsive without reaching look_at's UP singularity.
+		var slope:float=(-SHOULDER_LOOK_DOWN+.26*11.0)/10.0
+		var elevation:=minf(deg_to_rad(89.0),atan(slope)+(pitch-.26)*1.1/(1.0+slope*slope))
+		sight=Vector3(0.0,sin(elevation),-cos(elevation))*10.0
+	var target:=camera.position+b*sight
 	camera.look_at(target,Vector3.UP)
 	if camera_extension<SHOULDER_HIDE_NEAR:
 		player.hide()

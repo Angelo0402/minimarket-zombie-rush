@@ -1,7 +1,7 @@
 extends RefCounted
-## Isolated destination visuals only: no new level root, physics, sky or lights.
+## Isolated destination visuals only: no new level root, physics or sky. Lighting inherits destination visibility.
 const Landing := preload("res://levels/open_world_tower_landing.gd")
-const Tile := preload("res://lighting/reference_rooftop_tile.gdshader")
+const Tile := preload("res://lighting/tower_upper_practical_wet.gdshader")
 const ORIGIN := Vector3(59.5,0,84.5)
 # Upper rooms have their own 9×21 footprint independently of Arcade expansion.
 const WALLS:Array[AABB]=[
@@ -40,19 +40,39 @@ static func build(g:Node3D,floor_id:int)->Node3D:
 	var b:=[[],[],[],[],[],[]]
 	var roof:=floor_id==5
 	var h:=.95 if roof else 3.3
-	if roof:
-		var mesh:=BoxMesh.new()
-		mesh.size=Vector3(9,.18,21)
-		var surface:=ShaderMaterial.new()
-		surface.shader=Tile
-		mesh.material=surface
-		var deck:=MeshInstance3D.new()
-		deck.name="RelayDeck"
-		deck.mesh=mesh
-		deck.position.y=-.09
-		root.add_child(deck)
-	else:
-		Landing.add(b,0,0,-.09,0,9,.18,21)
+	# Actual emissive geometry: common elevator strip and east wall/parapet strip.
+	var lamp_a:=Vector3(-4.28,2.63,-.5)
+	var lamp_b:=Vector3(4.4 if roof else 4.34,.72 if roof else 2.43,2.3)
+	var tint_a:=Color(PALETTE[4])
+	var tint_b:=Color(PALETTE[4 if floor_id==3 else 5])
+	for index in 2:
+		var lamp:=OmniLight3D.new()
+		lamp.name="ElevatorPractical" if index==0 else "EastPractical"
+		lamp.position=lamp_a+Vector3(.16,0,0) if index==0 else lamp_b-Vector3(.16,0,0)
+		lamp.light_color=tint_a if index==0 else tint_b
+		lamp.light_energy=.92 if index==0 else .83
+		lamp.omni_range=4.8 if index==0 else 4.2
+		lamp.shadow_enabled=false
+		root.add_child(lamp)
+	var mesh:=BoxMesh.new()
+	mesh.size=Vector3(9,.18,21)
+	var surface:=ShaderMaterial.new()
+	surface.shader=Tile
+	surface.set_shader_parameter("origin",ORIGIN)
+	surface.set_shader_parameter("source_a",lamp_a)
+	surface.set_shader_parameter("source_b",lamp_b)
+	surface.set_shader_parameter("tint_a",tint_a)
+	surface.set_shader_parameter("tint_b",tint_b)
+	surface.set_shader_parameter("half_widths",Vector2(.975,.13 if roof else .725))
+	surface.set_shader_parameter("is_roof",roof)
+	surface.set_shader_parameter("base_tone",Color("#42334e") if roof else Color("#474c55"))
+	mesh.material=surface
+	var deck:=MeshInstance3D.new()
+	deck.name="RelayDeck" if roof else "ServiceDeck"
+	deck.mesh=mesh
+	deck.position.y=-.09
+	root.add_child(deck)
+	if not roof:
 		Landing.add(b,1,0,3.37,0,9,.14,21)
 	for s:float in [-1.,1.]:
 		Landing.add(b,1,s*4.48,h*.5,0,.12,h,21)
