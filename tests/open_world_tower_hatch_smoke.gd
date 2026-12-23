@@ -16,7 +16,7 @@ func cutout_ok()->bool:
 		var rect:=Rect2(Vector2(t.origin.x,t.origin.z)-dims*.5,dims)
 		if rect.intersection(hole).get_area()>.0001: return false
 		area+=rect.get_area()
-	return absf(area+hole.get_area()-9.0*21.0)<.001
+	return absf(area+hole.get_area()-15.5*21.0)<.001
 
 func run_state(g)->Array:
 	var actors:Array=[]

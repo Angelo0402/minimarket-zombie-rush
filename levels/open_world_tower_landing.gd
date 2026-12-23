@@ -5,11 +5,12 @@ const WetTile:=preload("res://lighting/tower_arcade_wet_tile.gdshader")
 const ORIGIN:=Vector3(59.5,0,84.5)
 const VIEW_WALLS:Array[AABB]=[
 	AABB(Vector3(54.96,0,74),Vector3(.12,3.2,21)),
-	AABB(Vector3(63.92,0,74),Vector3(.12,3.2,21)),
-	AABB(Vector3(55,0,73.96),Vector3(9,3.2,.12)),
-	AABB(Vector3(55,0,94.92),Vector3(9,3.2,.12))
+	AABB(Vector3(70.42,0,74),Vector3(.12,3.2,21)),
+	AABB(Vector3(55,0,73.96),Vector3(15.5,3.2,.12)),
+	AABB(Vector3(55,0,94.92),Vector3(15.5,3.2,.12))
 ]
-const CABINETS:=[Vector2(62.8,81.4),Vector2(62.8,83.1),Vector2(62.8,77.4),Vector2(62.8,86.8),Vector2(62.8,90.1),Vector2(62.8,92.6),Vector2(55.9,77.4),Vector2(55.9,90.1)]
+const CABINETS:=[Vector2(62.8,81.4),Vector2(62.8,83.1),Vector2(62.8,77.4),Vector2(62.8,86.8),Vector2(62.8,90.1),Vector2(62.8,92.6),Vector2(55.9,77.4),Vector2(55.9,90.1),
+	Vector2(69.3,77.4),Vector2(69.3,80.1),Vector2(69.3,83.1),Vector2(69.3,86.8),Vector2(69.3,90.1),Vector2(69.3,92.6)]
 static func build(g:Node3D)->Node3D:
 	var root:=Node3D.new()
 	root.name="TowerArcadeLanding"
@@ -19,11 +20,11 @@ static func build(g:Node3D)->Node3D:
 	var palette:=["#272433","#48445b","#442958","#181927","#35ccda","#fa5893","#9b8d88"]
 	var b:=[[],[],[],[],[],[],[]]
 	add_floor(b)
-	add(b,1,0,3.3,0,9,.16,21)
+	add(b,1,3.25,3.3,0,15.5,.16,21)
 	for d in [-1.,1.]:
-		add(b,2,d*4.48,1.6,0,.12,3.2,21)
-		add(b,1,0,1.6,d*10.48,9,3.2,.12)
-		add(b,4,0,2.62,d*10.37,8.75,.045,.05)
+		add(b,2,(-4.48 if d<0 else 10.98),1.6,0,.12,3.2,21)
+		add(b,1,3.25,1.6,d*10.48,15.5,3.2,.12)
+		add(b,4,3.25,2.62,d*10.37,15.25,.045,.05)
 	for z in [-.98,-.02]:
 		add(b,6,-4.36,1.25,z,.08,2.5,.92)
 	add(b,5,-4.28,2.63,-.5,.06,.12,1.95)
@@ -48,15 +49,16 @@ static func build(g:Node3D)->Node3D:
 	for side in [-1.,1.]:
 		for row in 8:
 			var z:float=-8.9+row*2.55
-			add(b,1,side*4.36,1.0,z,.08,1.85,.12)
-			add(b,4+row%2,side*4.33,2.60,z,.06,.06,1.88)
+			add(b,1,(-4.36 if side<0 else 10.86),1.0,z,.08,1.85,.12)
+			add(b,4+row%2,(-4.33 if side<0 else 10.83),2.60,z,.06,.06,1.88)
 			add(b,2,side*2.12,.008,z,.12,.012,.66)
 	# Acoustic panels and ceiling light housings frame the long central aisle.
 	for j in 5:
 		var z:float=-8.+4.*j
-		add(b,3,0,3.13,z,2.36,.18,.36)
-		add(b,4+j%2,0,3.02,z,1.94,.04,.13)
-	for j in 7:
+		for aisle_x:float in [0.,6.5]:
+			add(b,3,aisle_x,3.13,z,2.36,.18,.36)
+			add(b,4+j%2,aisle_x,3.02,z,1.94,.04,.13)
+	for j in 14:
 		add(b,2,-3.+j,1.62,10.34,.65,1.36,.12)
 		add(b,4+j%2,-3.+j,1.62,10.25,.07,.30+.19*(j%4),.055)
 	for i in palette.size():
@@ -95,7 +97,7 @@ static func add_floor(b:Array)->void:
 	var near:=center.z-half.y
 	var far:=center.z+half.y
 	floor_rect(b,-4.5,left,-10.5,10.5)
-	floor_rect(b,right,4.5,-10.5,10.5)
+	floor_rect(b,right,11.0,-10.5,10.5)
 	floor_rect(b,left,right,-10.5,near)
 	floor_rect(b,left,right,far,10.5)
 
@@ -106,7 +108,7 @@ static func add(b:Array,i:int,x:float,y:float,z:float,w:float,h:float,d:float)->
 	b[i].append(Transform3D(Basis.from_scale(Vector3(w,h,d)),Vector3(x,y,z)))
 
 static func valid(p:Vector3)->bool:
-	if p.x<55.45 or p.x>63.55 or p.z<74.45 or p.z>94.55:return false
+	if p.x<55.45 or p.x>70.05 or p.z<74.45 or p.z>94.55:return false
 	for c in CABINETS:
 		if absf(p.x-c.x)<.94 and absf(p.z-c.y)<.88:return false
 	return true

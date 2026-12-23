@@ -2676,8 +2676,11 @@ func process_wave(dt: float) -> void:
 				# cancel a lane's movement or act as a push force on the player.
 				separation=separation.limit_length(0.46)
 			var velocity:=(heading+separation).limit_length()*float(actor.get_meta("speed"))
+			var before_step:=actor.position
 			step_around_cars(actor,velocity.normalized(),velocity.length()*dt*(0.34 if recoil>0.06 else 1.0), actor.position+steer)
-			actor.rotation.y=lerp_angle(actor.rotation.y,atan2(heading.x,heading.z),minf(dt*15.0,1.0))
+			var travel:=actor.position-before_step
+			var facing:=travel if tower_floor_id()==2 and travel.length_squared()>0.0000001 else heading
+			actor.rotation.y=lerp_angle(actor.rotation.y,atan2(facing.x,facing.z),minf(dt*15.0,1.0))
 			stride=0.32 if recoil>0.06 else 1.0
 		var pose_left:=float(actor.get_meta(&"arcade_pose_left",0.0))
 		if pose_left>0.0:

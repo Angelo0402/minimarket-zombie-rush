@@ -47,8 +47,10 @@ func run()->void:
 	g.move_camera()
 	var cover:Dictionary=g.nearest_contact(Vector3(60.2176,1,83.9),Vector3(60.2176,1,73.0))
 	if cover.kind!=2 or cover.actor!=target:return fail("local corridor target not traceable")
-	var wall:Dictionary=g.nearest_contact(Vector3(59.5,1,84.),Vector3(66,1,84.),true)
-	if wall.kind!=1:return fail("arcade wall not solid to shots")
+	var old_seam:Dictionary=g.nearest_contact(Vector3(59.5,1,84.),Vector3(66,1,84.),true)
+	if old_seam.kind!=0:return fail("old east wall still blocks shots")
+	var wall:Dictionary=g.nearest_contact(Vector3(59.5,1,84.),Vector3(72,1,84.),true)
+	if wall.kind!=1 or absf(float(wall.point.x)-70.42)>.02:return fail("new arcade wall not solid to shots")
 	var center:=root.get_visible_rect().size*.5
 	print("camera=",g.camera.position," ray=",g.camera.project_ray_normal(center)," contact=",g.nearest_contact(g.camera.project_ray_origin(center),g.camera.project_ray_origin(center)+g.camera.project_ray_normal(center)*31.0)," target=",target.position)
 	var ammo:int=g.pistol_ammo

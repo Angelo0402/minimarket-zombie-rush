@@ -3,12 +3,19 @@ extends RefCounted
 const Landing := preload("res://levels/open_world_tower_landing.gd")
 const Tile := preload("res://lighting/reference_rooftop_tile.gdshader")
 const ORIGIN := Vector3(59.5,0,84.5)
+# Upper rooms have their own 9×21 footprint independently of Arcade expansion.
+const WALLS:Array[AABB]=[
+	AABB(Vector3(54.96,0,74),Vector3(.12,3.2,21)),
+	AABB(Vector3(63.92,0,74),Vector3(.12,3.2,21)),
+	AABB(Vector3(55,0,73.96),Vector3(9,3.2,.12)),
+	AABB(Vector3(55,0,94.92),Vector3(9,3.2,.12))
+]
 const PALETTE := ["#353b46","#5a6573","#252e3b","#84919a","#73cbd6","#e5a063"]
 
 static func solids(floor_id:int)->Array[AABB]:
 	var walls:Array[AABB]=[]
 	if floor_id not in [3,4,5]:return walls
-	for original:AABB in Landing.VIEW_WALLS:
+	for original:AABB in WALLS:
 		var wall:=original
 		if floor_id==5:wall.size.y=.95
 		walls.append(wall)

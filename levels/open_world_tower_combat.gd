@@ -15,6 +15,16 @@ const ROOM_SITES:Array[Vector3]=[
 	Vector3(57.8,0,90.0),Vector3(60.8,0,89.6),Vector3(59.6,0,86.5),
 	Vector3(57.9,0,81.5),Vector3(60.9,0,84.6),Vector3(59.5,0,74.8)
 ]
+# Interleave east and west candidates rather than filling the original aisle first.
+const ARCADE_SITES:Array[Vector3]=[
+	HATCH,Vector3(66.6,0,76.0),Vector3(57.8,0,78.5),Vector3(65.8,0,78.5),
+	Vector3(60.8,0,79.0),Vector3(67.4,0,82.3),Vector3(59.5,0,92.2),Vector3(66.2,0,92.7),
+	Vector3(57.8,0,90.0),Vector3(67.1,0,88.6),Vector3(60.8,0,89.6),Vector3(65.4,0,90.8),
+	Vector3(59.6,0,86.5),Vector3(66.1,0,85.1),Vector3(57.9,0,81.5),Vector3(65.1,0,81.0),
+	Vector3(60.9,0,84.6),Vector3(67.0,0,94.0),Vector3(59.5,0,74.8)
+]
+const AISLE_ORIGIN:=Vector2(55.5,74.5)
+static var aisle_grid:AStarGrid2D
 const STREET_SITES:Array[Vector3]=[
 	Vector3(0,0,78),Vector3(-3.4,0,81),Vector3(3.1,0,85),Vector3(-3.4,0,89),
 	Vector3(0,0,93),Vector3(3.2,0,96),Vector3(-3.5,0,95),Vector3(0,0,70),
@@ -54,8 +64,9 @@ static func select_room(g:Node3D,allow_ground:bool)->Dictionary:
 	var ground:=Vector3.INF
 	var cam:Camera3D=g.camera
 	var cover:=solids(g)
-	for i in ROOM_SITES.size():
-		var site:=ROOM_SITES[(i+g.horde_spawned)%ROOM_SITES.size()]
+	var sites:Array[Vector3]=ARCADE_SITES if _floor(g)==2 else ROOM_SITES
+	for i in sites.size():
+		var site:=sites[(i+g.horde_spawned)%sites.size()]
 		if not free_room(g,site,3.6):continue
 		if allow_ground and _floor(g)==2 and site.is_equal_approx(HATCH):
 			return {"site":site,"ground":true}
@@ -92,7 +103,7 @@ static func _finish_entry(g:Node3D,actor:Node3D)->void:
 	actor.set_meta("swing",.45)
 	actor.set_meta("investigating",false)
 	actor.set_meta("parked_car",-1)
-	for key in [&"cover_turn",&"cover_last",&"cover_retry",&"yard_chase_stage"]:
+	for key in [&"cover_turn",&"cover_last",&"cover_retry",&"yard_chase_stage",&"arcade_path",&"arcade_goal",&"arcade_retry"]:
 		if actor.has_meta(key):actor.remove_meta(key)
 	actor.rotation.x=0.
 static func _street_site(g:Node3D,actor:Node3D)->Vector3:
@@ -101,7 +112,8 @@ static func _street_site(g:Node3D,actor:Node3D)->Vector3:
 		return site
 	return Vector3.INF
 static func _room_site(g:Node3D,actor:Node3D)->Vector3:
-	for site in ROOM_SITES:
+	var sites:Array[Vector3]=ARCADE_SITES if _floor(g)==2 else ROOM_SITES
+	for site in sites:
 		if free_room(g,site,3.6,actor):return site
 	return Vector3.INF
 static func transfer(g:Node3D,upstairs:bool)->void:
@@ -148,8 +160,79 @@ static func _restore_visible(actor:Node3D)->void:
 	if actor.has_meta(&"tower_prior_visibility"):
 		actor.visible=bool(actor.get_meta(&"tower_prior_visibility"))
 		actor.remove_meta(&"tower_prior_visibility")
+# Used only when a full step slides against a cabinet or an active detour exists.
+# The grid is shared, static, and made only once from the movement clearance,
+# not the smaller visible model. No diagonal corner-cutting between machines.
+static func _grid()->AStarGrid2D:
+	if aisle_grid!=null:return aisle_grid
+	aisle_grid=AStarGrid2D.new()
+	aisle_grid.region=Rect2i(0,0,30,41)
+	aisle_grid.cell_size=Vector2(.5,.5)
+	aisle_grid.offset=AISLE_ORIGIN
+	aisle_grid.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	aisle_grid.update()
+	for x in 30:
+		for z in 41:
+			var cell:=Vector2i(x,z)
+			var at:=aisle_grid.get_point_position(cell)
+			aisle_grid.set_point_solid(cell,not Landing.valid(Vector3(at.x,0,at.y)))
+	return aisle_grid
+
+static func _cell(grid:AStarGrid2D,p:Vector3)->Vector2i:
+	var center:=Vector2i(((Vector2(p.x,p.z)-AISLE_ORIGIN)*2.).round())
+	var best:=Vector2i(-1,-1)
+	var dist:=INF
+	for x in range(-1,2):
+		for z in range(-1,2):
+			var cell:=center+Vector2i(x,z)
+			if not grid.region.has_point(cell) or grid.is_point_solid(cell):continue
+			var at:=grid.get_point_position(cell)
+			var q:=Vector3(at.x,p.y,at.y)
+			var d:=p.distance_squared_to(q)
+			if d<dist and Landing.constrain(p,q).distance_squared_to(q)<.00001:
+				best=cell
+				dist=d
+	return best
+
+static func _arcade_step(g:Node3D,actor:Node3D,heading:Vector3,distance:float,goal:Vector3)->void:
+	var origin:=actor.position
+	var partial:Vector3=g.constrain_move(origin,origin+heading*distance)
+	var path:PackedVector2Array=actor.get_meta(&"arcade_path",PackedVector2Array())
+	if path.is_empty() and partial.distance_squared_to(origin+heading*distance)<.000001:
+		actor.position=partial
+		return
+	var last:Vector3=actor.get_meta(&"arcade_goal",Vector3.INF)
+	if path.is_empty() or last.distance_squared_to(goal)>1.0:
+		if float(actor.get_meta(&"arcade_retry",0.0))>float(g.tick):
+			actor.position=partial
+			return
+		var grid:=_grid()
+		var start:=_cell(grid,origin)
+		var finish:=_cell(grid,goal)
+		if start.x<0 or finish.x<0:
+			actor.set_meta(&"arcade_retry",float(g.tick)+.18)
+			actor.position=partial
+			return
+		path=grid.get_point_path(start,finish)
+		actor.set_meta(&"arcade_goal",goal)
+	while not path.is_empty() and Vector2(origin.x,origin.z).distance_to(path[0])<.035:
+		path.remove_at(0)
+	actor.set_meta(&"arcade_path",path)
+	if path.is_empty():
+		actor.position=partial
+	else:
+		var next:=Vector3(path[0].x,origin.y,path[0].y)
+		actor.position=g.constrain_move(origin,origin.move_toward(next,distance))
+		if actor.position.distance_squared_to(origin)<.0000001 and origin.distance_to(next)>.035:
+			actor.set_meta(&"arcade_path",PackedVector2Array())
+			actor.set_meta(&"arcade_retry",float(g.tick)+.18)
+			actor.position=partial
+
 static func advance_actor(g:Node3D,actor:Node3D,heading:Vector3,distance:float,goal:Vector3)->void:
 	if distance<=0.0001:return
+	if _floor(g)==2 and goal.is_finite():
+		_arcade_step(g,actor,heading,distance,goal)
+		return
 	var origin:=actor.position
 	var desired:Vector3=g.constrain_move(origin,origin+heading*distance)
 	if origin.distance_to(desired)>=distance*.35:

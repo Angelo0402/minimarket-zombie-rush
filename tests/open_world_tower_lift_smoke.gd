@@ -76,7 +76,7 @@ func run()->void:
 	g.stick=Vector2.ZERO
 	var walked:bool=g.player.position.x>original.x+.2
 	var far:Vector3=g.constrain_move(g.player.position,g.player.position+Vector3.RIGHT*100.)
-	var bounded:bool=far.x<65. and far.x>54.
+	var bounded:bool=far.x<=70.051 and far.x>54. # expanded room; exact east-wall gate covered by expansion smoke
 	for i in 100:
 		var diff:Vector3=original-g.player.position
 		if diff.length()<.16:break
