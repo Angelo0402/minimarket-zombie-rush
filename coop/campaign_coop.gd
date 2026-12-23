@@ -44,6 +44,7 @@ var last_wave := 1
 var mystery_owner := 0
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	rng.randomize()
 	_build_lobby()
 	var args := OS.get_cmdline_user_args()
