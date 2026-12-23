@@ -172,10 +172,10 @@ func setup(lobby:Node3D,feedback:CanvasLayer)->void:
 	v.add_child(wp)
 	wardrobe_label=_label("WARDROBE  /  CHOOSE YOUR SURVIVOR",21,CYAN);wardrobe_label.name="InfoLabel";wp.add_child(wardrobe_label)
 	var scroll:=ScrollContainer.new();scroll.name="WardrobeScroll";scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.custom_minimum_size.y=112;wp.add_child(scroll)
+	scroll.custom_minimum_size.y=60;wp.add_child(scroll)
 	grid=GridContainer.new();grid.name="SkinsGrid";grid.columns=5;grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	grid.add_theme_constant_override("h_separation",8);grid.add_theme_constant_override("v_separation",8);scroll.add_child(grid)
-	for id in Chars.ALL_IDS:
+	for id in Chars.PLAYABLE_IDS:
 		var b:=Button.new();b.name="Skin_"+id;b.text=Chars.NAMES[id]
 		b.set_meta("character_id",id);b.toggle_mode=true;b.focus_mode=Control.FOCUS_NONE
 		b.custom_minimum_size=Vector2(0,52);b.size_flags_horizontal=Control.SIZE_EXPAND_FILL

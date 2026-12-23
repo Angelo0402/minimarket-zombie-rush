@@ -1,6 +1,6 @@
 extends SceneTree
 ## Operator option PRUEBA: 5 looks spawn, 42 bones, 1.63 m, feet y=0,
-## drive maps reload/flinch/walk, default remains tactical, co-op valid.
+## drive maps reload/flinch/walk, operator default, co-op valid.
 const Chars := preload("res://characters/angelo/angelo_characters.gd")
 const Session := preload("res://coop/coop_session.gd")
 
@@ -30,7 +30,7 @@ func _initialize() -> void:
 
 func run() -> void:
 	var failures := 0
-	if Chars.IDS[0] != "tactical":
+	if Chars.DEFAULT_ID != "operator_sand" or Chars.PLAYABLE_IDS != Chars.OPERATOR_IDS:
 		failures += 1
 	for id in Chars.OPERATOR_IDS:
 		if not Session.valid_character(id):
@@ -60,6 +60,6 @@ func run() -> void:
 	Chars.select("operator_sand")
 	if Chars.selected_id() != "operator_sand":
 		failures += 1
-	Chars.select("tactical")
+	Chars.select("operator_sand")
 	print("OPERATOR_CHARACTER_SMOKE ", "PASS" if failures == 0 else "FAIL %d" % failures)
 	quit(0 if failures == 0 else 1)

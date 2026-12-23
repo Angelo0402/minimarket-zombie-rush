@@ -1,5 +1,5 @@
 extends SceneTree
-## Angelo 5 characters: every GLB loads, skeleton has exactly 36 bones,
+## Archived Angelo 5 characters: every GLB loads, skeleton has exactly 36 bones,
 ## all 8 animations exist, same spawn path serves lobby and match.
 const Chars := preload("res://characters/angelo/angelo_characters.gd")
 
@@ -27,9 +27,9 @@ func _init() -> void:
 			failures += 1
 		print("ANGELO_CHAR %s bones=%d anims=8" % [id, bones])
 		root.queue_free()
-	if Chars.select("medic") != "medic" or Chars.selected_id() != "medic":
+	if Chars.select("operator_olive") != "operator_olive" or Chars.selected_id() != "operator_olive":
 		push_error("FAIL selection persistence")
 		failures += 1
-	Chars.select("tactical")
+	Chars.select("operator_sand")
 	print("ANGELO_CHARACTERS_SMOKE ", "PASS" if failures == 0 else "FAIL %d" % failures)
 	quit(0 if failures == 0 else 1)

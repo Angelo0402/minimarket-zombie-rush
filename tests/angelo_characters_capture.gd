@@ -12,9 +12,9 @@ func _initialize() -> void:
 	if out.size() > 0: dir = out[0]
 	call_deferred("run")
 func run() -> void:
-	# Lobby first: same GLB, picker selects Military (the one that never showed).
+	# Lobby first: same GLB, picker selects Op Street, one of the live Operator looks.
 	var chars = preload("res://characters/angelo/angelo_characters.gd")
-	chars.select("military")
+	chars.select("operator_street")
 	set_meta("coop_from_menu", true)
 	var lobby: Node = (load("res://coop/coop_lobby.tscn") as PackedScene).instantiate()
 	root.add_child(lobby)
@@ -22,7 +22,7 @@ func run() -> void:
 	for i in 20:
 		await process_frame
 		if i % 2 == 0: shot()
-	lobby._choose_character("military")
+	lobby._choose_character("operator_street")
 	for i in 20:
 		await process_frame
 		if i % 2 == 0: shot()
@@ -71,6 +71,6 @@ func run() -> void:
 		await process_frame
 		shot()
 	print("ANGELO_CAPTURE lobby_char=", lobby_char, " char=", char_id, " has=", has_char, " frames=", frame_no)
-	var ok: bool = has_char and lobby_char == "military" and char_id == "military" and frame_no > 40
+	var ok: bool = has_char and lobby_char == "operator_street" and char_id == "operator_street" and frame_no > 40
 	print("ANGELO_CAPTURE RESULT ", "PASS" if ok else "FAIL")
 	quit(0 if ok else 1)

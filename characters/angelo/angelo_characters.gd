@@ -2,10 +2,12 @@ extends RefCounted
 ## Angelo's 5 characters (Blender, 36 bones each). Same GLB in lobby and match.
 ## Selection persists in user://wardrobe.cfg [character] id; co-op exchanges the id.
 const IDS: Array[String] = ["tactical", "rescue", "police", "medic", "military"]
-## Codex operator (60503a6) as an OPTION, PRUEBA: 5 looks, 42 bones.
-## Default stays tactical; total replacement only after Angelo tests the APK.
+## Angelo requested the existing Codex Operator as the playable character.
+## Keep the legacy assets/addressable IDs for rollback; only Operator looks are selectable.
 const OPERATOR_IDS: Array[String] = ["operator_sand", "operator_black",
 	"operator_gray", "operator_olive", "operator_street"]
+const DEFAULT_ID := "operator_sand"
+const PLAYABLE_IDS: Array[String] = OPERATOR_IDS
 const ALL_IDS: Array[String] = ["tactical", "rescue", "police", "medic",
 	"military", "operator_sand", "operator_black", "operator_gray",
 	"operator_olive", "operator_street"]
@@ -31,10 +33,12 @@ static func is_operator(id: String) -> bool:
 	return OPERATOR_IDS.has(id)
 
 static func scale_for(id: String) -> float:
-	var clean := id if ALL_IDS.has(id) else IDS[0]
+	var clean := id if ALL_IDS.has(id) else DEFAULT_ID
 	return TARGET_HEIGHT / float(NATIVE_HEIGHTS[clean])
 
 static func path_for(id: String) -> String:
+	if not ALL_IDS.has(id):
+		id = DEFAULT_ID
 	if is_operator(id):
 		return "res://characters/operator/%s.glb" % id
 	return "res://characters/angelo/%s.glb" % (id if IDS.has(id) else IDS[0])
@@ -42,13 +46,16 @@ static func path_for(id: String) -> String:
 static func selected_id() -> String:
 	var cfg := ConfigFile.new()
 	if cfg.load("user://wardrobe.cfg") == OK:
-		var id := String(cfg.get_value("character", "id", IDS[0]))
-		if ALL_IDS.has(id):
-			return id
-	return IDS[0]
+		var saved := String(cfg.get_value("character", "id", DEFAULT_ID))
+		if PLAYABLE_IDS.has(saved):
+			return saved
+		# Migrate an old/invalid character without touching other wardrobe keys.
+		cfg.set_value("character", "id", DEFAULT_ID)
+		cfg.save("user://wardrobe.cfg")
+	return DEFAULT_ID
 
 static func select(id: String) -> String:
-	var clean := id if ALL_IDS.has(id) else IDS[0]
+	var clean := id if PLAYABLE_IDS.has(id) else DEFAULT_ID
 	var cfg := ConfigFile.new()
 	cfg.load("user://wardrobe.cfg")
 	cfg.set_value("character", "id", clean)
@@ -58,6 +65,8 @@ static func select(id: String) -> String:
 ## Spawn one character instance. Returns root Node3D with meta character_id,
 ## skeleton (36 bones) and AnimationPlayer, or null if the GLB is missing.
 static func spawn(id: String) -> Node3D:
+	if not ALL_IDS.has(id):
+		id = DEFAULT_ID
 	var packed := load(path_for(id)) as PackedScene
 	if packed == null:
 		return null
@@ -65,7 +74,7 @@ static func spawn(id: String) -> Node3D:
 	if root == null:
 		return null
 	root.name = "AngeloCharacter"
-	root.set_meta("character_id", id if ALL_IDS.has(id) else IDS[0])
+	root.set_meta("character_id", id)
 	# Uniform scale to exactly 1.63 m. GLB feet sit at y=-0.005 native,
 	# so lift by that amount scaled: feet land on y=0, no sink/float.
 	var s := scale_for(id)

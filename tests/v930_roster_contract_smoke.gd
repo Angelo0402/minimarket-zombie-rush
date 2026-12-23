@@ -6,7 +6,7 @@ func _initialize()->void:
 
 func run()->void:
 	create_timer(25).timeout.connect(func():quit(2))
-	var ok:=Session.CHARACTERS==["tactical","rescue","police","medic","military","operator_sand","operator_black","operator_gray","operator_olive","operator_street"]
+	var ok:=Session.CHARACTERS==["operator_sand","operator_black","operator_gray","operator_olive","operator_street"]
 	var accepted:=0
 	for preset in 5:
 		var s=Session.new()

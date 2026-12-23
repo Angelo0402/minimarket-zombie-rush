@@ -2,7 +2,7 @@ extends RefCounted
 ## Isolated co-op session rules (PRUEBA, Angelo/Dot 2026-12-18).
 ## Host-authoritative seat/Ready/timer logic. No transport, no services:
 ## the lobby node feeds validated RPC intents in here. Solo untouched.
-## Rules: 2-4 seats, Angelo 5 unique characters (no duplicates), 5 presets each,
+## Rules: 2-4 seats, 5 unique Operator looks (no duplicates), 5 presets each,
 ## wardrobe before Ready (locked while Ready), all-connected Ready starts
 ## early at min 2, lobby 60s expiry starts with everyone present (min 2,
 ## never alone), then loading, then 60s map prep only after ALL loaded.
@@ -20,8 +20,7 @@ const DISCOVERY_MAGIC := "MINIMARKET_ZOMBIE_RUSH_LAN_V1"
 const DISCOVERY_PORT := 24568
 const GAME_PORT := 24567
 # IDs only over the wire; art/presets are Dot's track. Same skeleton/stats.
-const CHARACTERS: Array[String] = ["tactical", "rescue", "police", "medic", "military",
-	"operator_sand", "operator_black", "operator_gray", "operator_olive", "operator_street"]
+const CHARACTERS: Array[String] = preload("res://characters/angelo/angelo_characters.gd").PLAYABLE_IDS
 
 var lobby_seconds := LOBBY_SECONDS
 var prep_seconds := PREP_SECONDS

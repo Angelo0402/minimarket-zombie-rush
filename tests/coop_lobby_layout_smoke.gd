@@ -41,9 +41,9 @@ func run():
 		return
 	var wardrobe:GridContainer=null
 	for grid in g.find_children("*","GridContainer",true,false):
-		if grid.find_children("*","Button",true,false).size()>=10: wardrobe=grid
+		if grid.find_children("*","Button",true,false).size()==5: wardrobe=grid
 	if not wardrobe:
-		print("FAIL no grid with 10 buttons")
+		print("FAIL no grid with 5 buttons")
 		quit(1)
 		return
 	var picks=wardrobe.find_children("*","Button",true,false)
@@ -91,7 +91,7 @@ func run():
 		for other in picks:
 			if cyan(other): selected+=1
 		verify(cyan(b) and selected==1,"not uniquely cyan: "+id)
-	verify(actor_ids.size()==10,"expected 10 selectable IDs")
+	verify(actor_ids.size()==5,"expected 5 selectable IDs")
 	h.pressed.emit()
 	await process_frame
 	var seat:Dictionary=g.session.seat_of(1)
@@ -99,9 +99,9 @@ func run():
 	verify(not bool(seat.get("ready",true)),"host auto-ready")
 	# Authoritative four-seat fixture: verifies layout with all slots without
 	# claiming four physical network clients. Separate loopback uses two.
-	verify(g.session.join(2,"rescue",1)=="","fixture seat 2")
-	verify(g.session.join(3,"police",1)=="","fixture seat 3")
-	verify(g.session.join(4,"medic",1)=="","fixture seat 4")
+	verify(g.session.join(2,"operator_black",1)=="","fixture seat 2")
+	verify(g.session.join(3,"operator_gray",1)=="","fixture seat 3")
+	verify(g.session.join(4,"operator_olive",1)=="","fixture seat 4")
 	g._refresh()
 	await process_frame
 	var avatars:int=0
@@ -109,11 +109,11 @@ func run():
 		if holder.visible and holder.get_child_count()==1:avatars+=1
 	verify(avatars==4 and g.session.seats.size()==4,"all four live stage avatars")
 	var local_id:String=g.session.seat_of(1)["character"]
-	g._choose_character("rescue")
+	g._choose_character("operator_black")
 	verify(g.session.seat_of(1)["character"]==local_id and g.my_character==local_id,"duplicate skin incorrectly accepted")
 	r.pressed.emit()
 	verify(bool(g.session.seat_of(1).get("ready",false)),"READY did not set host ready")
-	g._choose_character("tactical")
+	g._choose_character("operator_sand")
 	verify(g.session.seat_of(1)["character"]==local_id and g.my_character==local_id,"ready lock failed")
 	r.pressed.emit()
 	verify(not bool(g.session.seat_of(1).get("ready",true)),"second READY did not unset")

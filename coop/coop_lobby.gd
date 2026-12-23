@@ -490,7 +490,7 @@ func _own_seat()->Dictionary:
 
 func _choose_character(id: String) -> void:
 	var angelo_chars=preload("res://characters/angelo/angelo_characters.gd")
-	if not angelo_chars.ALL_IDS.has(id):return
+	if not angelo_chars.PLAYABLE_IDS.has(id):return
 	var own:=_own_seat()
 	if session.phase!="lobby" or bool(own.get("ready",false)):
 		_refresh()
@@ -571,8 +571,8 @@ func _refresh() -> void:
 
 func _capture() -> void:
 	# Honest stills: 2 seated + Ready, then loading, then prep. 2 seats open.
-	session.join(1, "tactical", 1)
-	session.join(2, "military", 2)
+	session.join(1, "operator_sand", 1)
+	session.join(2, "operator_street", 2)
 	session.set_ready(1, true)
 	session.set_ready(2, true)
 	_refresh()

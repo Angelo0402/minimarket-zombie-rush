@@ -21,6 +21,16 @@ func avatar_state(player:Node3D,avatar:Node3D)->Array:
 		var n:Node=stack.pop_back()
 		for child in n.get_children(): stack.append(child)
 		if not (n is GeometryInstance3D) or not enabled_under_player(n,player): continue
+		var a:Node=n
+		var equipment:=false
+		while a!=null and a!=player:
+			if a.has_meta("held_item"):
+				equipment=true
+				break
+			a=a.get_parent()
+		if equipment:
+			held+=1
+			continue
 		if avatar.is_ancestor_of(n) or n==avatar:
 			var material_ids:Array=[]
 			if n is MeshInstance3D and n.mesh:
@@ -29,15 +39,7 @@ func avatar_state(player:Node3D,avatar:Node3D)->Array:
 					material_ids.append(m.get_instance_id() if m else 0)
 			visible_model.append([String(avatar.get_path_to(n)),n.get_instance_id(),material_ids])
 			continue
-		var a:Node=n
-		var equipment:=false
-		while a!=null and a!=player:
-			if a.has_meta("held_item"):
-				equipment=true
-				break
-			a=a.get_parent()
-		if equipment: held+=1
-		else: stray+=1
+		stray+=1
 	return [visible_model,stray,held]
 
 func create_run():
@@ -53,7 +55,7 @@ func create_run():
 
 func run()->void:
 	var failures:Array[String]=[]
-	for id in Chars.IDS:
+	for id in Chars.PLAYABLE_IDS:
 		Chars.select(id)
 		var g=await create_run()
 		var p:Node3D=g.player
@@ -63,7 +65,7 @@ func run()->void:
 			continue
 		var rig:=Chars.skeleton_of(avatar)
 		var base:=avatar_state(p,avatar)
-		if rig==null or rig.get_bone_count()!=36 or base[0].is_empty() or base[1]!=0 or base[2]==0:
+		if rig==null or rig.get_bone_count()!=42 or base[0].is_empty() or base[1]!=0 or base[2]==0:
 			failures.append(id+": invalid starting visual")
 			continue
 		# Stage near existing boundaries, then cross with gameplay stick input.
