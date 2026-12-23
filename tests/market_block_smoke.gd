@@ -58,6 +58,9 @@ func area()->void:
 			if seen.has(near):
 				continue
 			var p:=Vector3(near.x*0.5,0,near.y*0.5)
+			# Later open-world districts must not inflate MarketBlock coverage.
+			if p.z > preload("res://levels/market_block_expansion.gd").END_Z:
+				continue
 			var out:Vector3=g.constrain_move(a,p)
 			if out.distance_squared_to(p)>0.002:
 				continue
@@ -75,11 +78,17 @@ func shot_cover()->bool:
 	return false
 
 func run()->void:
-	change_scene_to_file("res://main.tscn")
+	change_scene_to_file("res://menu/title.tscn")
+	await scene_changed
+	current_scene.play.pressed.emit()
 	await scene_changed
 	g=current_scene
+	for i in range(1000):
+		if not g.intro_playing:
+			break
+		await process_frame
+	checks["title_play_open_world"]=g.is_open_world_run() and not g.intro_playing
 	g.set_process(false)
-	g.set_camera_mode(false)
 	g.yaw=0.0
 	g.pitch=-0.07
 	for actor:Node3D in g.wave_actors:
@@ -95,8 +104,7 @@ func run()->void:
 	checks["plaza_loop_ne_corner"]=tint_points([Vector2(10.65,51.6),Vector2(3.7,51.6),Vector2(3.7,58.75),Vector2(-3.4,58.75),Vector2(-3.4,52.3)])
 	checks["west_link_returns_to_legacy"]=tint_points([Vector2(-3.4,48.65),northwest,Vector2(-10.65,35.8),Vector2(-10.65,28.7),Vector2(0.0,28.7)])
 	checks["central_old_facade_solid"]=not walk(Vector2(0.0,35.0),170) and g.player.position.z<33.0
-	g.set_camera_mode(true)
-	checks["topdown_walks_same_links"]=tint_points([Vector2(0.0,28.7),Vector2(10.65,28.7),Vector2(10.65,38.0),Vector2(10.65,48.65)])
+	checks["shoulder_retraces_same_links"]=tint_points([Vector2(0.0,28.7),Vector2(10.65,28.7),Vector2(10.65,38.0),Vector2(10.65,48.65)])
 	checks["shot_blocks_on_wreck"]=shot_cover()
 	# A spawned production walker must path around the seam rather than stop
 	# against the back of the original facades.

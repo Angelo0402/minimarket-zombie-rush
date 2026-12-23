@@ -25,11 +25,13 @@ func button(b:int, pressed:bool)->void:
 	root.push_input(e)
 
 func run()->void:
-	Settings.save_value("top_down",false)
-	change_scene_to_file("res://main.tscn")
+	change_scene_to_file("res://menu/title.tscn")
 	await scene_changed
-	await frames(3)
+	current_scene.play.pressed.emit()
+	await scene_changed
 	g=current_scene
+	while g.intro_playing: await process_frame
+	checks.world=g.scene_file_path=="res://open_world.tscn"
 	g.set_process(false)
 	axis(JOY_AXIS_LEFT_X,0.10)
 	checks.no_drift=g.movement_input().is_zero_approx()
@@ -49,16 +51,15 @@ func run()->void:
 	checks.quick_trigger_shoulder=g.pistol_ammo==before-1 and g.yaw<yaw_before
 	button(JOY_BUTTON_BACK,true)
 	button(JOY_BUTTON_BACK,false)
-	checks.camera_cancels=g.top_down and g.gamepad.aim_vector().is_zero_approx()
-	axis(JOY_AXIS_RIGHT_X,0.9)
-	checks.no_held_stick_on_switch=g.gamepad.aim_vector().is_zero_approx()
-	axis(JOY_AXIS_RIGHT_X,0.0)
-	axis(JOY_AXIS_RIGHT_X,0.9)
-	g._process(1.0/60.0)
-	checks.topdown_aim=absf(angle_difference(g.yaw,-PI/2.0))<0.02
+	checks.shoulder_only=g.camera.projection==Camera3D.PROJECTION_PERSPECTIVE and g.gamepad.aim_vector().length()>0
+	axis(JOY_AXIS_RIGHT_X,0.19)
+	checks.aim_hysteresis=g.gamepad.aim_vector().length()>0
+	axis(JOY_AXIS_RIGHT_X,0.16)
+	checks.aim_releases=g.gamepad.aim_vector().is_zero_approx()
 	button(JOY_BUTTON_A,true)
 	button(JOY_BUTTON_A,false)
 	checks.dash=g.player_dash.active_left>0
+	g.weapon_collected=true
 	g.rifle_ammo=5
 	button(JOY_BUTTON_RIGHT_SHOULDER,true)
 	button(JOY_BUTTON_RIGHT_SHOULDER,false)
@@ -76,17 +77,5 @@ func run()->void:
 	checks.trigger_rearms=g.gamepad.trigger
 	g._gamepad_connection(2,false)
 	checks.disconnect_safe=not g.gamepad.trigger and not g.gamepad.pending and g.movement_input().is_zero_approx()
-	change_scene_to_file("res://levels/night_district.tscn")
-	await scene_changed
-	await frames(3)
-	g=current_scene
-	g.set_process(false)
-	g.set_camera_mode(true)
-	g.set_night_low_angle(true)
-	axis(JOY_AXIS_RIGHT_X,0.9)
-	axis(JOY_AXIS_RIGHT_Y,-0.9)
-	g._process(1.0/60.0)
-	var night=load("res://levels/night_district_camera.gd")
-	checks.night_projection=absf(angle_difference(g.yaw,night.aim_yaw(Vector2(1,-1),true)))<0.02
 	print("GAMEPAD_QA ",JSON.stringify(checks))
 	quit(0 if not checks.values().has(false) else 1)

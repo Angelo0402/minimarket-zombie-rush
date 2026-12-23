@@ -41,12 +41,12 @@ func run() -> void:
 		t.play.pressed.emit()
 		await scene_changed
 		var g = current_scene
-		check(g.scene_file_path == "res://main.tscn" and g.district == 1 and is_instance_valid(g.mobile_combat_hud), "solo still enters D1 with HUD")
 		check(is_equal_approx(root.scaling_3d_scale, 0.75), "game inherits 3D scale")
 		var frames := 0
 		while g.intro_playing and frames < 1000:
 			await process_frame
 			frames += 1
+		check(g.scene_file_path == "res://open_world.tscn" and g.district == 1 and is_instance_valid(g.night_hud) and g.night_hud.is_visible_in_tree() and not g.mobile_combat_hud.is_visible_in_tree(), "solo still enters D1 with HUD")
 		g.pause_panel.toggle_pause()
 		g.pause_panel.open_settings()
 		await process_frame

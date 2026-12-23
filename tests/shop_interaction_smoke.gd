@@ -24,10 +24,13 @@ func touch(p:Vector2,down:bool,cancel:=false)->void:
 func state()->bool:
 	return bool(g.player.get_meta("shop_reference_sunglasses",false))
 func run()->void:
-	g=load("res://main.tscn").instantiate()
-	root.add_child(g)
-	await process_frame
-	g.top_down=false
+	change_scene_to_file("res://menu/title.tscn")
+	await scene_changed
+	current_scene.play.pressed.emit()
+	await scene_changed
+	g=current_scene
+	while g.intro_playing:
+		await process_frame
 	g.health=100
 	var ammo:int=g.pistol_ammo
 	var n:int=g.map_boxes.size()
