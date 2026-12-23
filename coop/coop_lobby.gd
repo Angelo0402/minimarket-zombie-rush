@@ -117,7 +117,8 @@ func _start_host() -> void:
 	_refresh()
 
 func _start_online() -> void:
-	get_tree().change_scene_to_file("res://coop/internet_coop.tscn")
+	# Angelo 2026-12-23: online = campaign co-op, not the arena PRUEBA.
+	get_tree().change_scene_to_file("res://coop/campaign_coop.tscn")
 
 func _start_find() -> void:
 	role = "client"

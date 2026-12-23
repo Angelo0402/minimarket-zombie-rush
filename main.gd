@@ -1,4 +1,37 @@
 extends Node3D
+## Campaign co-op seam (Angelo 2026-12-23): same open-world campaign scene
+## for solo/host/guest. Host simulates; guest mirrors host snapshots.
+## coop/campaign_coop.gd owns transport, wallets, revive and remotes.
+signal coop_remote_hurt(peer:int,damage:int,attacker:Vector3)
+signal coop_interact_request(id:String)
+signal coop_shot_request(origin:Vector3,dir:Vector3,weapon_key:String,damage:int)
+signal coop_credit(peer:int,amount:int,reason:String)
+var coop_role:="" # "" solo, "host", "guest"
+var coop_peer:=0
+var coop_down:=false
+var coop_remote_players:={} # peer -> {pos:Vector3,hp:int,down:bool}
+var coop_next_zombie_id:=1
+var coop_replica_spawn:=false
+var coop_grant_apply:=false
+func coop_active()->bool: return coop_role!=""
+func coop_is_host()->bool: return coop_role=="host"
+func coop_is_guest()->bool: return coop_role=="guest"
+func coop_request(id:String)->bool:
+	if not coop_is_guest(): return false
+	coop_interact_request.emit(id)
+	return true
+func coop_apply_health(hp:int,down:bool)->void:
+	var before:=health
+	health=clampi(hp,0,100)
+	coop_down=down
+	if health<before and health>0: flinch(Vector3.INF,before-health)
+	if down and before>0:
+		reset_controls()
+		if is_instance_valid(player) and player.has_meta("angelo_character"):
+			preload("res://characters/angelo/angelo_characters.gd").play(player.get_meta("angelo_character"),"death_front",0.08)
+	elif not down and before<=0 and is_instance_valid(player) and player.has_meta("angelo_character"):
+		preload("res://characters/angelo/angelo_characters.gd").play(player.get_meta("angelo_character"),"idle",0.12)
+	refresh()
 
 const GamepadControls=preload("res://gamepad_controls.gd")
 var gamepad:=GamepadControls.new()
@@ -313,7 +346,8 @@ func hurt_player(amount: int, attacker:=Vector3.INF) -> void:
 			combat_feedback_hud.show_hit(attacker)
 		hero_react("grunt",2)
 	elif health==0 and before>0:
-		begin_death()
+		if coop_active(): coop_apply_health(0,true)
+		else: begin_death()
 
 ## Angelo 2026-12-23: al morir no pasaba nada (restart instantáneo).
 ## Reproduce death_front (1.2 s, ya en los 5 GLB Operator) y aguanta
@@ -462,6 +496,10 @@ func lamp(pos: Vector3, c: Color, energy:float, reach:float) -> OmniLight3D:
 	return l
 
 func _ready() -> void:
+	if get_tree().has_meta("coop_campaign_role"):
+		coop_role=String(get_tree().get_meta("coop_campaign_role"))
+		coop_peer=int(get_tree().get_meta("coop_campaign_peer",0))
+		money=500
 	if is_open_world_run():world_ammo_rng.randomize()
 	Input.joy_connection_changed.connect(_gamepad_connection)
 	var controls_config:=ConfigFile.new()
@@ -1574,6 +1612,7 @@ func move_camera(dt:float=-1.0) -> void:
 		player.rotation.y=yaw
 
 func movement_input()->Vector2:
+	if coop_down: return Vector2.ZERO
 	var keyboard:=Vector2(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
 	var local := (keyboard+stick).limit_length()
 	return local if local.length_squared()>0.0 or touch_id>=0 else gamepad.move_vector()
@@ -1913,9 +1952,14 @@ func special_keys()->Array:
 func buy_upgrade(key:String) -> bool:
 	if key=="coin_magnet" and is_open_world_run():return false
 	var cost:=int(Arsenal.profile(key).get("price",SHOP_COSTS.get(key,0)))
-	if cost<=0 or upgrades.has(key) or money<cost:
+	if cost<=0 or upgrades.has(key):
 		return false
-	money-=cost
+	if coop_is_guest() and not coop_grant_apply:
+		coop_request("buy:"+key)
+		return false
+	if not coop_grant_apply and money<cost:
+		return false
+	if not coop_grant_apply: money-=cost
 	upgrades[key]=true
 	var capacity:=special_capacity(key)
 	if capacity>0:
@@ -2269,7 +2313,7 @@ func launch_shot(muzzle: Vector3, rifle_shot: bool, mode: String="") -> void:
 	var damage:int=int(profile.get("damage",2 if rifle_shot or mode=="flame" else 1))+rarity_damage()
 	var life:float=float(profile.get("life",0.24 if mode=="flame" else 1.25))
 	var weapon_key:=mode if not mode.is_empty() else "rifle" if rifle_shot else "pistol"
-	shots_in_flight.append({ "node":node,"velocity":direction*velocity,"damage":damage,"life":life,"mode":mode,"weapon_key":weapon_key })
+	shots_in_flight.append({ "node":node,"velocity":direction*velocity,"damage":damage,"life":life,"mode":mode,"weapon_key":weapon_key,"origin":muzzle,"dir":direction })
 
 func advance_shots(dt: float) -> void:
 	for i in range(shots_in_flight.size()-1,-1,-1):
@@ -2285,8 +2329,11 @@ func advance_shots(dt: float) -> void:
 		shot.life-=dt
 		if contact.kind!=0 or shot.life<=0.0:
 			if contact.kind==2:
-				if wave_mode:
-					hit_wave_enemy(contact.actor,contact.point,shot.damage,velocity,String(shot.get("weapon_key","")))
+				if coop_is_guest() and wave_mode:
+					coop_shot_request.emit(shot.get("origin",a),shot.get("dir",velocity.normalized()),String(shot.get("weapon_key","pistol")),int(shot.damage))
+					impact_pixels(contact.point,true)
+				elif wave_mode:
+					hit_wave_enemy(contact.actor,contact.point,shot.damage,velocity,String(shot.get("weapon_key","")),coop_peer)
 				else:
 					hit_enemy(contact.point,shot.damage)
 			elif contact.kind==3:
@@ -2368,6 +2415,8 @@ var horde_spawned:=0
 var horde_seen_waits:=0
 
 func start_wave() -> void:
+	if coop_is_guest():
+		wave_queue.clear(); wave_delay=-1.0; announce("ROUND %d"%wave); return
 	# Angelo 2026-12-18: every round starts with 2 grenades (top-up;
 	# bought extras above 2 survive). Co-op host logic: coop/grenades.gd.
 	grenades=2
@@ -2434,7 +2483,9 @@ func start_wave() -> void:
 func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false,force_ground:=false)->void:
 	var north_site:=is_open_world_run() and where.z>=64.5
 	var window:Node3D=null
-	if not north_site and not is_roof_boss:
+	if coop_replica_spawn:
+		force_ground=false
+	elif not north_site and not is_roof_boss:
 		window=d1_choose_window(kind) if is_open_world_run() else (d1_boarded_entry if is_instance_valid(d1_boarded_entry) and d1_boarded_entry.can_route(kind) else null)
 	var route:=is_instance_valid(window)
 	if is_open_world_run() and d1_windows.size()>1 and not route and WindowStockroom.contains(where):
@@ -2457,6 +2508,8 @@ func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false,force_
 			roof_boss.setup(self)
 		roof_boss.set_hp(RooftopBoss.HP)
 	actor.set_meta("kind",kind)
+	if coop_is_host():
+		actor.set_meta("net_id",coop_next_zombie_id); coop_next_zombie_id+=1
 	if at_tower_landing():
 		actor.set_meta(TowerCombat.LOCAL_META,true)
 		actor.set_meta(TowerCombat.FLOOR_META,tower_floor_id())
@@ -2477,6 +2530,8 @@ func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false,force_
 		preload("res://levels/reference_rooftop_brute_art.gd").equip(self,actor)
 	wave_actors.append(actor)
 	horde_spawned+=1
+	if coop_replica_spawn:
+		return
 	if route:
 		window.assign_route(actor)
 		# If the protected authored window source is visible, use the already
@@ -2492,6 +2547,27 @@ func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false,force_
 		ground_routed_wave = wave
 		GroundEmergence.begin(actor)
 
+func coop_spawn_replica(kind:String,where:Vector3,net_id:int,hp:int)->Node3D:
+	coop_replica_spawn=true
+	var before:=wave_actors.size()
+	spawn_wave_actor(kind,where,net_id%3,false,false)
+	coop_replica_spawn=false
+	if wave_actors.size()<=before: return null
+	var actor:Node3D=wave_actors[wave_actors.size()-1]
+	actor.position=where
+	actor.set_meta("net_id",net_id)
+	actor.set_meta("hp",hp)
+	actor.set_meta("net_pos",where)
+	actor.set_meta("net_yaw",actor.rotation.y)
+	return actor
+func coop_kill_replica(actor:Node3D)->void:
+	wave_actors.erase(actor)
+	var fall:=create_tween().bind_node(actor).set_parallel()
+	fall.tween_property(actor,"rotation:x",-PI*0.49,0.47).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	fall.tween_property(actor,"position:y",0.26*actor.scale.y,0.47)
+	collapse_limbs(actor,fall)
+	fall.chain().tween_interval(4.0)
+	fall.chain().tween_callback(actor.queue_free)
 func spawn_unseen(where:Vector3)->bool:
 	# Director rule: never pop in view. Behind camera or far lateral.
 	if not is_instance_valid(camera): return true
@@ -2743,6 +2819,11 @@ func pose_zombie(actor:Node3D,kind:String,stride:float,attack:float,recoil:float
 	ZombieMotion.animate(actor,kind,stride,attack,recoil,dt)
 
 func process_wave(dt: float) -> void:
+	if coop_is_guest():
+		banner_left-=dt
+		if banner_left<=0.0: banner.hide()
+		refresh()
+		return
 	if chapter_transfer_active:
 		return
 	if day_chapter_active:
@@ -2788,7 +2869,17 @@ func process_wave(dt: float) -> void:
 		var reach:=RooftopBoss.TRIGGER_REACH if is_roof_boss else 1.40 if kind=="brute" else 1.02 if kind=="runner" else 0.92
 		var cooldown:=maxf(0.0,float(actor.get_meta("swing"))-dt)
 		actor.set_meta("swing",cooldown)
-		var to_player:=player.position-actor.position
+		var target_pos:Vector3=player.position
+		var target_peer:=coop_peer
+		if coop_is_host():
+			var best_d:=INF if coop_down else actor.position.distance_squared_to(player.position)
+			for rp in coop_remote_players:
+				var rd:Dictionary=coop_remote_players[rp]
+				if bool(rd.get("down",false)): continue
+				var dd:=actor.position.distance_squared_to(rd.pos)
+				if dd<best_d: best_d=dd; target_pos=rd.pos; target_peer=int(rp)
+			actor.set_meta("target_peer",target_peer)
+		var to_player:=target_pos-actor.position
 		var range_to_player:=to_player.length()
 		var lane_occluded:=district==1 and wave_mode and range_to_player<1.75 and (WestServiceLane.blocked(actor.position,player.position) or MarketBlock.crosses(actor.position,player.position))
 		if is_instance_valid(night_combat) and range_to_player<1.85:
@@ -2834,10 +2925,13 @@ func process_wave(dt: float) -> void:
 					var damage:=RooftopBoss.DAMAGE if is_roof_boss else 23 if kind=="brute" else 8 if kind=="runner" else WALKER_DAMAGE
 					if is_instance_valid(night_combat) and actor.get_meta(&"night_elite",false):
 						damage=WALKER_DAMAGE*NightCombat.ELITE_MULTIPLIER
-					hurt_player(damage,actor.global_position)
-					if health==0:
-						restart_run()
-						return
+					if coop_is_host() and int(actor.get_meta("target_peer",coop_peer))!=coop_peer:
+						coop_remote_hurt.emit(int(actor.get_meta("target_peer")),damage,actor.global_position)
+					else:
+						hurt_player(damage,actor.global_position)
+						if health==0 and not coop_active():
+							restart_run()
+							return
 			if advance.finished:
 				actor.set_meta("swing",0.25 if kind=="brute" else 0.14)
 			attack=advance.elapsed
@@ -2852,8 +2946,8 @@ func process_wave(dt: float) -> void:
 			var steer:=to_player
 			if not at_tower_landing() and district==1 and wave_mode and WestServiceLane.needs_connection(actor.position,player.position):
 				steer=WestServiceLane.connection(actor.position,player.position)-actor.position
-			elif district==1 and (actor.position.z>DOOR_Z)!=(player.position.z>DOOR_Z):
-				var door_sign:float=-1.0 if player.position.z<DOOR_Z else 1.0
+			elif district==1 and (actor.position.z>DOOR_Z)!=(target_pos.z>DOOR_Z):
+				var door_sign:float=-1.0 if target_pos.z<DOOR_Z else 1.0
 				steer=Vector3(0,0,DOOR_Z+door_sign*0.60)-actor.position
 			var northward:=not at_tower_landing() and is_open_world_run() and maxf(actor.position.z,player.position.z)>MarketBlock.END_Z
 			if northward:
@@ -2935,7 +3029,7 @@ func process_wave(dt: float) -> void:
 		load_next_district()
 	refresh()
 
-func hit_wave_enemy(actor: Node3D, where: Vector3, damage: int, travel:=Vector3.ZERO, weapon_key:String="") -> void:
+func hit_wave_enemy(actor: Node3D, where: Vector3, damage: int, travel:=Vector3.ZERO, weapon_key:String="", killer_peer:=0) -> void:
 	if damage<=0 or not tower_actor_active(actor) or not wave_actors.has(actor) or actor.has_meta(GroundEmergence.ACTIVE):
 		return
 	var hp:=int(actor.get_meta("hp"))-damage
@@ -2977,8 +3071,11 @@ func hit_wave_enemy(actor: Node3D, where: Vector3, damage: int, travel:=Vector3.
 	var value:=NightCombat.ELITE_COINS if elite else 25 if actor.get_meta("kind")=="brute" else 10
 	if is_open_world_run():
 		# Already erased from wave_actors: repeated hits cannot credit twice.
-		money+=value
-		if is_instance_valid(combat_feedback_hud):combat_feedback_hud.show_cash_popup(actor.position,value)
+		if coop_is_host() and killer_peer!=0 and killer_peer!=coop_peer:
+			coop_credit.emit(killer_peer,value,"kill:%d"%int(actor.get_meta("net_id",0)))
+		else:
+			money+=value
+			if is_instance_valid(combat_feedback_hud):combat_feedback_hud.show_cash_popup(actor.position,value)
 	if is_instance_valid(night_combat):
 		var score_before:=int(night_combat.score)
 		night_combat.record_kill(value)

@@ -134,10 +134,20 @@ func commit(peer: int) -> Dictionary:
 		return {"ok":false,"reason":"cancelled"}
 	return super.commit(peer)
 
+func coop_apply_boards(n:int) -> void:
+	n=clampi(n,0,MAX_BOARDS)
+	while boards<n:
+		boards+=1; revision+=1; _build(); _sync_board(boards-1)
+	while boards>n:
+		boards-=1; revision+=1; _build(); _sync_board(boards)
+	_sync_block()
 func in_range() -> bool:
 	return game.health > 0 and is_instance_valid(game.player) and not game.intro_playing and not game.changing_map and not game.resetting_run and not game.day_chapter_active and not get_tree().paused and game.player.position.z < center_site.z and game.player.position.distance_to(center_site) < 1.85
 
 func try_repair() -> bool:
+	if game.has_method("coop_is_guest") and game.coop_is_guest():
+		if in_range() and boards<MAX_BOARDS: game.coop_request("window:"+name)
+		return true
 	if repair_sequence or crossing or not in_range() or not repair(1):
 		return false
 	repair_sequence = true
@@ -148,7 +158,9 @@ func pointer_blocks(point: Vector2) -> bool:
 
 func _grant_cash(peer: int) -> void:
 	_sync_block()
-	if peer == 1:
+	if peer != 1 and game.has_signal("coop_credit"):
+		game.coop_credit.emit(peer,REPAIR_PAY,"board:"+name)
+	elif peer == 1:
 		game.money += REPAIR_PAY
 		if is_instance_valid(game.combat_feedback_hud):
 			game.combat_feedback_hud.show_cash_popup(center_site + Vector3.UP * 1.35, REPAIR_PAY)

@@ -45,6 +45,9 @@ func in_range()->bool:
 	return p.x>=CENTER.x+.27 and p.x<=CENTER.x+1.70 and absf(p.z-CENTER.z)<=.97 and absf(p.y)<.7
 
 func purchase()->bool:
+	if game.has_method("coop_is_guest") and game.coop_is_guest():
+		if in_range(): game.coop_request("door:north_service")
+		return true
 	if not in_range(): return false
 	if game.money<PRICE:
 		game.announce("NEED $%d"%PRICE,1.1)
@@ -58,6 +61,12 @@ func purchase()->bool:
 	motion.tween_callback(_clear_panel)
 	return true
 
+func coop_apply_open() -> void:
+	if purchased: return
+	purchased=true; action.hide()
+	var motion:=create_tween()
+	motion.tween_property(panel,"position:y",2.35,.26).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	motion.tween_callback(_clear_panel)
 func _clear_panel()->void:
 	game.map_boxes.erase(PANEL)
 	panel.hide()

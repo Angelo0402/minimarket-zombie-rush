@@ -22,9 +22,12 @@ func can_buy_garage_upgrade()->bool:
 	return can_offer_garage_upgrade() and money>=GARAGE_PRICE
 
 func buy_garage_upgrade()->bool:
-	if not can_buy_garage_upgrade(): return false
+	if coop_is_guest() and not coop_grant_apply:
+		if can_offer_garage_upgrade(): coop_request("garage:d1")
+		return false
+	if not can_offer_garage_upgrade() or (not coop_grant_apply and money<GARAGE_PRICE): return false
 	var key:=arcade_weapon_key()
-	money-=GARAGE_PRICE
+	if not coop_grant_apply: money-=GARAGE_PRICE
 	garage_upgrades[key]=true
 	sync_weapon()
 	refresh()
@@ -44,9 +47,12 @@ func launch_shot(muzzle:Vector3,rifle_shot:bool,mode:String="")->void:
 			shot["damage"]=int(shot["damage"])+1
 
 func buy_solo_armor()->bool:
-	if not is_instance_valid(armor_shop) or not armor_shop.in_range() or armor_points>=ARMOR_CAP or money<ARMOR_PRICE:
+	if coop_is_guest() and not coop_grant_apply:
+		if is_instance_valid(armor_shop) and armor_shop.in_range() and armor_points<ARMOR_CAP: coop_request("armor:d1")
 		return false
-	money-=ARMOR_PRICE
+	if not is_instance_valid(armor_shop) or not armor_shop.in_range() or armor_points>=ARMOR_CAP or (not coop_grant_apply and money<ARMOR_PRICE):
+		return false
+	if not coop_grant_apply: money-=ARMOR_PRICE
 	armor_points=ARMOR_CAP
 	refresh()
 	return true
@@ -150,6 +156,8 @@ func is_mixed_hound_round()->bool:
 	return is_open_world_run() and wave>15
 
 func start_wave()->void:
+	if coop_is_guest():
+		wave_queue.clear(); wave_delay=-1.0; announce("ROUND %d"%wave); return
 	if is_open_world_run() and wave==11 and street_boss_scheduled_round==wave:
 		return # A duplicate start cannot discard the reserved boss or reopen the wave.
 	if not is_hound_round():
@@ -303,6 +311,8 @@ func _process(dt:float)->void:
 	super._process(dt)
 
 func process_wave(dt:float)->void:
+	if coop_is_guest():
+		super.process_wave(dt); return
 	if at_tower_landing() and banner_left<=0.0:
 		var parked_boss:=false
 		var local_enemy:=false
@@ -348,7 +358,7 @@ func process_wave(dt:float)->void:
 					continue
 				CustodianMotion.prepare_fire_pose(actor,dt)
 			BossFire.tick(self,actor,dt)
-			if health<=0:
+			if health<=0 and not coop_active():
 				if not resetting_run: restart_run()
 				return
 			if actor.has_meta(&"boss_player"):
@@ -437,13 +447,13 @@ func hit_grenade_enemy(actor:Node3D,where:Vector3,damage:int,travel:=Vector3.ZER
 		return
 	hit_wave_enemy(actor,where,damage,travel)
 
-func hit_wave_enemy(actor:Node3D,where:Vector3,damage:int,travel:=Vector3.ZERO,weapon_key:String="")->void:
+func hit_wave_enemy(actor:Node3D,where:Vector3,damage:int,travel:=Vector3.ZERO,weapon_key:String="",killer_peer:=0)->void:
 	if not tower_actor_active(actor):return
 	var live:=damage>0 and is_instance_valid(actor) and wave_actors.has(actor) and not actor.has_meta(GroundEmergence.ACTIVE)
 	var lethal:bool=live and int(actor.get_meta("hp"))<=damage
 	var dog:bool=lethal and actor.has_meta("firehound")
 	var death_pos:Vector3=actor.position if lethal else Vector3.ZERO
-	super.hit_wave_enemy(actor,where,damage,travel,weapon_key)
+	super.hit_wave_enemy(actor,where,damage,travel,weapon_key,killer_peer)
 	if not dog or wave_actors.has(actor): return
 	HoundArt.defeat(self,actor,true)
 	if is_hound_round() and wave_actors.is_empty() and wave_queue.is_empty():

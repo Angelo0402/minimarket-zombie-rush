@@ -162,6 +162,9 @@ func mouse_over(e:InputEvent)->bool:
 	return e is InputEventMouseButton and button.visible and button.get_global_rect().has_point(e.position)
 
 func interact()->bool:
+	if game.has_method("coop_is_guest") and game.coop_is_guest():
+		if near(): game.coop_request("mystery:d1")
+		return true
 	if not near():
 		return false
 	if state==&"reveal":
@@ -199,6 +202,12 @@ func interact()->bool:
 	game.refresh()
 	return true
 
+func coop_apply_state(s:String,key:String,tier:String,idx:int) -> void:
+	state=StringName(s); reward_key=key; rarity=tier; reward_index=idx
+	if state==&"rolling": roll_elapsed=0.0; _show_result(0); open_audio.play(); music_audio.play()
+	elif state==&"reveal": _show_result(maxi(0,idx)); music_audio.stop()
+	elif state==&"closed": _hide_result(); lid.rotation.x=0.0
+	elif state==&"closing": remaining=0.40; _hide_result()
 func _process(dt:float)->void:
 	if not is_instance_valid(button):
 		return
