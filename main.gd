@@ -206,6 +206,7 @@ var tick := 0.0
 var aim_desktop := false
 var fire_focus_left := 0.0
 var fire_focus_blend := 0.0
+var aim_assist_locks := 0
 var dry_click:AudioStreamPlayer
 var dry_click_count:=0
 var dry_click_next:=0.0
@@ -1581,6 +1582,48 @@ func movement_world(v:Vector2)->Vector3:
 	var flat:=Vector3(v.x,0,v.y)
 	return Basis(Vector3.UP,yaw)*flat
 
+# Mobile aim assist while FIRE is held. Pulls shoulder aim onto a zombie already
+# in front of the camera. Does not turn through walls and does not touch mouse aim.
+func mobile_aim_assist(dt:float)->void:
+	if shoot_touch<0 and not gamepad.trigger:
+		return
+	if not is_instance_valid(player) or wave_actors.is_empty() or health<=0:
+		return
+	var forward:=Basis(Vector3.UP,yaw)*Vector3.FORWARD
+	var origin:=player.position+Vector3.UP*1.35
+	var best:Node3D=null
+	var best_dot:=0.72
+	for actor in wave_actors:
+		if not is_instance_valid(actor) or not tower_actor_active(actor) or actor.has_meta(GroundEmergence.ACTIVE):
+			continue
+		var chest:=actor.position+Vector3.UP*1.15
+		var to:=chest-origin
+		var dist:=to.length()
+		if dist<0.85 or dist>16.0:
+			continue
+		var dir:=to/dist
+		var dot:=dir.dot(forward)
+		if dot<best_dot:
+			continue
+		var wall:=nearest_contact(origin,chest,true)
+		if wall.kind!=0 and origin.distance_to(wall.point)<dist-0.35:
+			continue
+		best_dot=dot
+		best=actor
+	if best==null:
+		return
+	var flat:=best.position-player.position
+	flat.y=0.0
+	if flat.length_squared()<0.04:
+		return
+	var desired:=atan2(flat.x,-flat.z)
+	var diff:=wrapf(desired-yaw,-PI,PI)
+	var step:=diff if absf(diff)<0.42 else clampf(diff,-7.5*dt,7.5*dt)
+	if absf(step)<0.0001:
+		return
+	yaw=wrapf(yaw+step,-PI,PI)
+	aim_assist_locks+=1
+
 func _process(dt: float) -> void:
 	if is_instance_valid(tower_lift) and (tower_lift.riding or tower_lift.selecting):
 		return
@@ -1678,6 +1721,7 @@ func _process(dt: float) -> void:
 		if is_instance_valid(operator_grip):
 			operator_grip.pitch=pitch
 			operator_grip.step(dt,float(player.get_meta("hero_reload_pose_left",0.0)))
+	mobile_aim_assist(dt)
 	move_camera(dt)
 	muzzle_sprite.tick(dt)
 	advance_shots(dt)

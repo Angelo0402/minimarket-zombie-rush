@@ -1069,3 +1069,12 @@ Six seats. Angelo direct order overrides Dot HUD lane for this PRUEBA; coordinat
 - FIND MATCH ONLINE queue pairs 2-4 across networks; CREATE CODE/JOIN private 6-char room. LAN Wi-Fi kept.
 - Host authority in coop/internet_coop.gd: movement, zombies, separate money, downed + teammate-hold revive.
 - VM Godot wss fails TLS handshake -29184 through sandbox egress MITM; real PC/phone TLS + two-phone different-network test still required. Not final.
+
+## 2026-12-23 — Grok block 1 PRUEBA (joystick, revive net, arena read, mobile aim assist)
+Parent HEAD was 037021f. main not touched. No new branch.
+- Internet arena had keyboard-only move and a REVIVE button that never wrote `revive_held` or sent it. Host sim only saw the flag, so a phone could not move and a guest hold did nothing. Fixed in `coop/internet_coop.gd`: left-side touch stick (keyboard still works), FIRE/REVIVE anchored bottom-right, hold is published on the local peer and on `state.revive_held`. Moving or letting go cancels. Host still requires a living teammate within 2.4 m for 2.0 s, then HP 50. No self-revive.
+- Arena camera was a high spectator (y 5.2) looking through shelves at zombies spawned on the back wall. Now shoulder follow, shorter shelves, spawns in aisle mouths and side gaps, moon+rim without shadows, ambient up but still night. Zombies in this arena are an original stocker silhouette (big head, navy vest, one shoe, amber eyes). The reference image Angelo sent is Plants vs. Zombies military gear; it was not copied and it is not in the game.
+- Solo/mobile aim assist in `main.gd`: only while the touch FIRE button or gamepad trigger is held. Pulls yaw toward a zombie already in front (dot ≥ 0.72, 0.85–16 m) if a solid trace does not block. Mouse aim unchanged. Not a 360 aimbot.
+- Proof: Godot 4.8 headless `tests/internet_block1_smoke.gd` PASS — stick moves, move cancels hold, hold revives to HP 50, release does not, guest `state.revive_held` revives the host, shot prefers the zombie in front (locks=1). `main.gd` parses. No rendered GIF: this machine has no working GL context (Xvfb OpenGL crash). Not a Galaxy 60 fps test. Not two phones. Not final.
+- Six seats: QA gate PASS on the smoke, not on device. Net: revive flag now on the wire, relay itself not retested (known TLS MITM). Gameplay: revive 2.0 s / 2.4 m / HP 50, front-cone shot. Art: original stocker primitives in the arena only, no new GLB. Feel: touch stick + aim assist. Perf: no new dynamic shadows; no fps numbers.
+
