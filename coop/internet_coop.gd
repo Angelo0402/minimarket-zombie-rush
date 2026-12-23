@@ -313,9 +313,9 @@ func _auto(delta:float) -> void:
 			if peer!=my_peer and not bool(players[peer].downed):
 				players[peer].hp=0; players[peer].downed=true
 				_send({"t":"hurt","peer":peer,"hp":0,"downed":true})
-	if matched and not is_host:
+	if matched and is_host:
 		revive_held=true
-		if int(elapsed*4)!=int((elapsed-delta)*4): _send({"t":"revive_held","held":true})
+		if players.has(my_peer): players[my_peer].revive_held=true
 	if capture_dir!="" and int(elapsed*3)!=int((elapsed-delta)*3):
 		DirAccess.make_dir_recursive_absolute(capture_dir)
 		var img=get_viewport().get_texture().get_image()
