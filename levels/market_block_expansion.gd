@@ -331,6 +331,29 @@ static func build(g:Node3D)->void:
 	for sx in [-8.9,8.9]:
 		put(b,"stone",Vector3(float(sx),2.70,63.12),Vector3(12.2,5.40,0.72))
 	put(b,"stone",Vector3(0,4.56,63.06),Vector3(5.60,0.62,0.68))
+	if g.has_method("is_open_world_run") and g.is_open_world_run():
+		# Service road only: below raised props and markings, inside both sidewalks.
+		var wet := MeshInstance3D.new()
+		wet.name="ServiceRoadRainFilm"
+		var road := PlaneMesh.new()
+		road.size=Vector2(25.2,14.002)
+		var film := ShaderMaterial.new()
+		film.shader=preload("res://lighting/market_block_wet.gdshader")
+		road.material=film
+		wet.mesh=road
+		wet.position=Vector3(0,-.048,41.601)
+		wet.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(wet)
+		# The first paver begins at 49.16−1.117/2; end inside the final tile.
+		var square := MeshInstance3D.new()
+		square.name="PlazaRainFilm"
+		var pavers := PlaneMesh.new()
+		pavers.size=Vector2(25.2,13.65)
+		pavers.material=film
+		square.mesh=pavers
+		square.position=Vector3(0,.003,55.427)
+		square.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(square)
 	service(root,b,l)
 	plaza(root,b,l)
 	wear(b)

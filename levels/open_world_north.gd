@@ -95,6 +95,7 @@ static func build(g:Node3D)->void:
 		batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(batch)
 	EXTENSION.build(g,root)
+	preload("res://levels/north_street_lighting.gd").install(g,root)
 	YARD.build(g,root)
 	WET.build(root)
 	TOWER.build(g)
