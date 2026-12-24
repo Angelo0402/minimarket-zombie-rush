@@ -50,6 +50,12 @@ static func spawn(parent: Node) -> Node3D:
 	node._apply_lod(model)
 	node._register_colliders(parent)
 	node._stage_spots()
+	var expand: Node3D = load("res://levels/distrito_expand.gd").spawn(parent)
+	if parent.has_method("is_open_world_run") and parent.is_open_world_run() and not parent.has_node("DistritoSwarm"):
+		var swarm: Node3D = load("res://levels/distrito_swarm.gd").new()
+		parent.add_child(swarm)
+		swarm.configure(parent)
+		parent.set_meta("distrito_swarm", swarm)
 	return node
 
 func _apply_lod(model: Node) -> void:

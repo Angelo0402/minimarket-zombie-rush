@@ -54,6 +54,14 @@ func _ready()->void:
 	resolution.add_theme_font_size_override("font_size", 24)
 	graphics.add_child(resolution)
 	resolution.item_selected.connect(update_render_scale)
+	add_label("Horde density",24,Color("#fafff1"),graphics)
+	var density_row:=HBoxContainer.new()
+	density_row.add_theme_constant_override("separation",8)
+	graphics.add_child(density_row)
+	for pair in [["Sparse",0.6],["Normal",1.0],["Swarm",1.6]]:
+		var b:=make_button(density_row,String(pair[0]),20)
+		b.custom_minimum_size=Vector2(110,44)
+		b.pressed.connect(update_density.bind(float(pair[1])))
 	save_error=add_label("Could not save settings.",20,Color("#ffa5a0"))
 	save_error.hide()
 	back_button=make_button(self,"BACK",24)
@@ -117,6 +125,14 @@ func sync_from_disk()->void:
 	invert_horizontal.set_pressed_no_signal(Settings.read_invert(file,"invert_look_x"))
 	invert_vertical.set_pressed_no_signal(Settings.read_invert(file,"invert_look_y"))
 	resolution.select(1 if is_equal_approx(Settings.read_render_scale(file),0.75) else 0)
+
+func update_density(value:float)->void:
+	if Settings.save_value("horde_density",value)!=OK:
+		save_error.show()
+		return
+	save_error.hide()
+	if is_instance_valid(game) and game.has_meta("distrito_swarm") and is_instance_valid(game.get_meta("distrito_swarm")):
+		game.get_meta("distrito_swarm").density=value
 
 func update_sensitivity(value:float)->void:
 	if Settings.save_value("look_sensitivity",value)!=OK:

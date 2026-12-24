@@ -2003,6 +2003,8 @@ func constrain_move(old: Vector3, target: Vector3) -> Vector3:
 	if is_instance_valid(mystery_box) and not day_chapter_active:
 		out=mystery_box.constrain(old,out)
 	var wide:=district==1 and wave_mode
+	if is_open_world_run() and preload("res://levels/distrito_expand.gd").covers(old,out):
+		return preload("res://levels/distrito_expand.gd").constrain(self,old,out)
 	if is_open_world_run() and maxf(old.z,out.z)>=MarketBlock.END_Z:
 		return OpenWorldNorth.constrain(old,out)
 	if wide and is_instance_valid(chapter_world):
@@ -2276,7 +2278,10 @@ func nearest_contact(a: Vector3,b: Vector3,solid_only:=false) -> Dictionary:
 	if solid_only:
 		return contact
 	var tie_t:=CONTACT_TIE_DISTANCE/sqrt(d2)
-	var targets: Array=wave_actors if wave_mode else [enemy]
+	var targets: Array=wave_actors.duplicate() if wave_mode else [enemy]
+	if has_meta("distrito_swarm") and is_instance_valid(get_meta("distrito_swarm")):
+		for swarm_actor in get_meta("distrito_swarm").shootable():
+			targets.append(swarm_actor)
 	for actor in targets:
 		if not tower_actor_active(actor) or actor.has_meta(GroundEmergence.ACTIVE):
 			continue
@@ -2290,6 +2295,8 @@ func nearest_contact(a: Vector3,b: Vector3,solid_only:=false) -> Dictionary:
 	return contact
 
 func launch_shot(muzzle: Vector3, rifle_shot: bool, mode: String="") -> void:
+	if has_meta("distrito_swarm") and is_instance_valid(get_meta("distrito_swarm")):
+		get_meta("distrito_swarm").hear_noise(player.position)
 	var center:=get_viewport().get_visible_rect().size*0.5
 	var eye:=camera.project_ray_origin(center)
 	var sight:=camera.project_ray_normal(center)
@@ -3036,6 +3043,9 @@ func process_wave(dt: float) -> void:
 	refresh()
 
 func hit_wave_enemy(actor: Node3D, where: Vector3, damage: int, travel:=Vector3.ZERO, weapon_key:String="", killer_peer:=0) -> void:
+	if has_meta("distrito_swarm") and is_instance_valid(get_meta("distrito_swarm")) and get_meta("distrito_swarm").owns(actor):
+		get_meta("distrito_swarm").hit(actor,where,damage)
+		return
 	if damage<=0 or not tower_actor_active(actor) or not wave_actors.has(actor) or actor.has_meta(GroundEmergence.ACTIVE):
 		return
 	var hp:=int(actor.get_meta("hp"))-damage
