@@ -1,0 +1,4 @@
+body = box(1.72, 4.15, 0.70, z0=0.22) | mat("paint", color="#3d5265")
+cabin = box(1.50, 1.95, 0.52, z0=0.90, at=(0, -0.12, 0)) | mat("glass", color="#1b2a33")
+wheel_l = box(0.22, 3.0, 0.42, z0=0.08, at=(-0.86, 0, 0)) | mat("rubber", color="#191e22")
+wheel_r = box(0.22, 3.0, 0.42, z0=0.08, at=(0.86, 0, 0)) | mat("rubber", color="#191e22")

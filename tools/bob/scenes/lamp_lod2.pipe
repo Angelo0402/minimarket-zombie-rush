@@ -1,0 +1,2 @@
+pole = box(0.12, 0.12, 4.5, z0=0) | mat("steel", color="#303a42")
+head = box(0.28, 0.28, 0.18, z0=4.4) | mat("neon", color="#c9a15a")

@@ -1,0 +1,2 @@
+walls = box(10.0, 10.0, 19.20, z0=0) | mat("brick", color="#343e48", grime=.4)
+roof = box(10.2, 10.2, 0.22, z0=19.20) | mat("concrete", color="#8aa0b0")

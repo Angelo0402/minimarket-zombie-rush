@@ -1,0 +1,1 @@
+bin = cyl(0.32, 0.82, z0=0, segs=8) | mat("steel", color="#3a4440")

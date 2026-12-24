@@ -1,0 +1,2 @@
+pole = cyl(0.08, 4.4, z0=0, segs=8) | mat("steel", color="#303a42")
+head = box(0.26, 0.4, 0.16, z0=4.22) | mat("neon", color="#ffc874", emissive="#ffc874", emission=0.9)

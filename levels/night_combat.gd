@@ -60,6 +60,8 @@ func sight_clear(g:Node3D,a:Vector3,b:Vector3)->bool:
 	return true
 
 func spawn_position(g:Node3D)->Vector3:
+	if g.get("open_world")==true:
+		return preload("res://levels/open_world.gd").spawn_position(g)
 	for j in range(SITES.size()):
 		var site:Vector3=SITES[(g.horde_spawned+j)%SITES.size()]
 		if g.horde_site_clear(site):

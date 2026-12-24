@@ -1,0 +1,5 @@
+rail_a = box(2.4, 0.06, 0.06, z0=0.42) | mat("steel", color="#596774")
+rail_b = box(2.4, 0.06, 0.06, z0=1.05) | mat("steel", color="#596774")
+post_l = box(0.08, 0.08, 1.35, z0=0, at=(-1.16, 0, 0)) | mat("steel", color="#415057")
+post_r = box(0.08, 0.08, 1.35, z0=0, at=(1.16, 0, 0)) | mat("steel", color="#415057")
+picket = join([box(0.04, 0.04, 1.22, z0=0.08, at=(x, 0, 0)) for x in (-0.9,-0.6,-0.3,0,0.3,0.6,0.9)]) | mat("steel", color="#4a5560")

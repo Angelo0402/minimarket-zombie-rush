@@ -5,6 +5,7 @@ var gamepad:=GamepadControls.new()
 
 @export var district:=1
 @export var night_district:bool=false
+@export var open_world:bool=false
 var night_low_angle:=false
 const NightCombat=preload("res://levels/night_combat.gd")
 const NightAtmosphere=preload("res://lighting/night_district_atmosphere.gd")
@@ -403,13 +404,15 @@ func _ready() -> void:
 		var boiler:=BoilerTunnels.new()
 		add_child(boiler)
 		boiler.build(self)
+	elif open_world:
+		preload("res://levels/open_world.gd").build(self,env)
 	elif district>=5:
 		Campaign.build_geometry(district,self,env)
 	if district>=4 and has_next_district():
 		build_local_gate()
 	player=Node3D.new()
 	add_child(player)
-	player.position=Vector3(0,0,16.1)
+	player.position=Vector3(0,0,14.0) if open_world else Vector3(0,0,16.1)
 	character(player,false)
 	if district==1 and wave_mode:
 		day_exteriors=DayExteriors.new()
@@ -421,9 +424,15 @@ func _ready() -> void:
 	equip(false)
 	if district==1:
 		place_rifle()
+	elif open_world:
+		place_rifle()
+		if is_instance_valid(rifle_drop):
+			rifle_drop.position=Vector3(0,0,8.4)
 	camera=Camera3D.new()
 	camera.fov=65
 	camera.current=true
+	if open_world:
+		camera.far=480.0
 	if top_down:
 		configure_overhead_camera()
 	add_child(camera)
@@ -447,6 +456,8 @@ func _ready() -> void:
 		var atmosphere:=NightAtmosphere.new()
 		add_child(atmosphere)
 		atmosphere.configure(self,env)
+		if open_world:
+			preload("res://levels/open_world.gd").tune_after_night(self,env)
 		night_hud=NightHUD.attach(self)
 	build_audio()
 	fx=CombatEffects.new()
@@ -550,6 +561,9 @@ func perform_restart()->void:
 		tree.remove_meta(&"riverfront_route_phase")
 	if saved:
 		tree.set_meta("restore_checkpoint",true)
+	if open_world and not saved:
+		tree.change_scene_to_file("res://levels/open_world.tscn")
+		return
 	tree.change_scene_to_file(Campaign.path_at(district if saved else 1))
 
 func active_weapon_rarity()->String:
@@ -896,6 +910,8 @@ func refresh() -> void:
 			hint.text=day_exteriors.guidance_text()
 		elif wave_mode and wave_cleared:
 			hint.text="ALL WAVES CLEARED  •  Go through the green gate" if has_next_district() else "RUN COMPLETE  •  All districts secured"
+		elif open_world:
+			hint.text="NIGHT DISTRICT OPEN WORLD  •  E: ARC DISCHARGE"
 		elif night_district:
 			hint.text="NIGHT DISTRICT  •  E: ARC DISCHARGE"
 		elif district>=2:
@@ -1452,6 +1468,8 @@ func trigger_interval() -> float:
 	return (0.13 if using_rifle else 0.29)*(0.64 if upgrades.has("rapid") else 1.0)*float({"Common":1.0,"Uncommon":0.86,"Rare":0.76,"Ultra":0.64}.get(active_weapon_rarity(),1.0))
 
 func constrain_move(old: Vector3, target: Vector3) -> Vector3:
+	if open_world:
+		return preload("res://levels/open_world.gd").constrain(self,old,target)
 	var out:=target
 	var wide:=district==1 and wave_mode
 	if wide and is_instance_valid(day_exteriors) and maxf(old.z,out.z)>DayExteriors.START_Z:

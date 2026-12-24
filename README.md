@@ -4,7 +4,7 @@
 
 ## Run the game
 1. Open **Godot 4.8 stable (standard, GDScript)**. Import the folder containing `project.godot`; let the project finish importing its assets.
-2. Press **F5** for the title screen and select **PLAY**. No backend, credentials, paid services or editor plugins are required to run the project.
+2. Press **F5** for the title screen and select **PLAY**, or **OPEN WORLD** for the Night District city with multi-level LOD. No backend, credentials, paid services or editor plugins are required to run the project. Mesh authoring for that city uses the vendored Bob tool in `tools/bob/` (see `tools/bob/README.md` and `levels/OPEN_WORLD_LOD.md`).
 3. Mobile: touch the left side to move; use the right side to aim and the fire control to shoot. In top-down view, use both sticks. The in-game camera button changes the view; **START** opens pause, settings and test options where available. Pickups, shop and usable fixtures have contextual prompts.
 4. Desktop: **WASD** move, right-mouse drag look, left click fire, **Q** cycle weapons, **G** grenade, **Esc** pause. Gamepad: left/right sticks move/aim, right trigger fire, **A** dash, **RB** cycle, **Back/View** camera, **Start** pause. The gameplay HUD and menus are in English.
 

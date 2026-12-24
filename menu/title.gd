@@ -38,6 +38,9 @@ func _ready()->void:
 	line(items,"SURVIVE THE STREET",24,Color("#a9eaf0"))
 	play=button(items,"PLAY")
 	play.pressed.connect(start_run)
+	var open_world:=button(items,"OPEN WORLD")
+	open_world.name="OpenWorldButton"
+	open_world.pressed.connect(start_open_world)
 	settings_button=button(items,"SETTINGS")
 	settings_button.pressed.connect(open_settings)
 	settings=SettingsPanel.new()
@@ -85,3 +88,10 @@ func start_run()->void:
 	get_tree().remove_meta(&"riverfront_route_phase")
 	get_tree().set_meta("play_intro",true)
 	get_tree().change_scene_to_file("res://main.tscn")
+
+func start_open_world()->void:
+	play.disabled=true
+	get_tree().remove_meta("run_checkpoint")
+	get_tree().remove_meta(&"riverfront_aid_claimed")
+	get_tree().remove_meta(&"riverfront_route_phase")
+	get_tree().change_scene_to_file("res://levels/open_world.tscn")

@@ -18,6 +18,7 @@ pointing/emulate_mouse_from_touch=true
 [rendering]
 renderer/rendering_method="mobile"
 renderer/rendering_method.mobile="mobile"
+occlusion_culling/use_occlusion_culling=true
 textures/default_filters/use_nearest_mipmap_filter=true
 scaling_3d/scale=1.0
 
