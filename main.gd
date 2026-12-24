@@ -6,6 +6,7 @@ var gamepad:=GamepadControls.new()
 @export var district:=1
 @export var night_district:bool=false
 @export var open_world:bool=false
+var swarm:Node3D
 var night_low_angle:=false
 const NightCombat=preload("res://levels/night_combat.gd")
 const NightAtmosphere=preload("res://lighting/night_district_atmosphere.gd")
@@ -458,6 +459,9 @@ func _ready() -> void:
 		atmosphere.configure(self,env)
 		if open_world:
 			preload("res://levels/open_world.gd").tune_after_night(self,env)
+			swarm=preload("res://levels/open_world_swarm.gd").new()
+			add_child(swarm)
+			swarm.configure(self)
 		night_hud=NightHUD.attach(self)
 	build_audio()
 	fx=CombatEffects.new()
@@ -1624,6 +1628,8 @@ func emit_round(mode:String,rifle_shot:bool)->void:
 	var visual_mount:Node3D=(special_meshes.get(mode) as Node3D) if not mode.is_empty() else rifle_mesh if rifle_shot else pistol_mesh
 	muzzle_sprite.trigger(light_flash.global_position,player,yaw,visual_mount)
 	launch_shot(light_flash.position,rifle_shot,mode)
+	if open_world and is_instance_valid(swarm):
+		swarm.hear_noise(player.position)
 	if (not mode.is_empty() and int(special_ammo[mode])==0) or (rifle_shot and rifle_ammo==0):
 		equip(false)
 	else:
@@ -1661,7 +1667,10 @@ func nearest_contact(a: Vector3,b: Vector3,solid_only:=false) -> Dictionary:
 	if solid_only:
 		return contact
 	var tie_t:=CONTACT_TIE_DISTANCE/sqrt(d2)
-	var targets: Array=wave_actors if wave_mode else [enemy]
+	var targets: Array=wave_actors.duplicate() if wave_mode else [enemy]
+	if open_world and is_instance_valid(swarm):
+		for swarm_actor:Node3D in swarm.shootable():
+			targets.append(swarm_actor)
 	for actor in targets:
 		if not is_instance_valid(actor):
 			continue
@@ -2054,6 +2063,9 @@ func process_wave(dt: float) -> void:
 	refresh()
 
 func hit_wave_enemy(actor: Node3D, where: Vector3, damage: int, travel:=Vector3.ZERO) -> void:
+	if open_world and is_instance_valid(swarm) and swarm.owns(actor):
+		swarm.hit(actor,where,damage,travel)
+		return
 	if not is_instance_valid(actor) or not wave_actors.has(actor):
 		return
 	var hp:=int(actor.get_meta("hp"))-damage

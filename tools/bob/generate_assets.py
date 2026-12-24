@@ -19,43 +19,92 @@ def write(name: str, body: str) -> Path:
     return path
 
 
+SIGNS = {
+    "brick": "MARKET",
+    "flats": "FLATS",
+    "warehouse": "DEPOT",
+    "office": "OFFICE",
+}
+
+
 def building_lod0(kind: str, w: float, d: float, floors: int, wall: str, trim: str, glow: str) -> str:
     h = 3.2 * floors
-    win_rows = []
+    panes = []
+    frames = []
+    acs = []
+    xs = [-w * 0.32, -w * 0.10, w * 0.10, w * 0.32]
     for floor in range(floors):
         z = 1.15 + floor * 3.2
-        xs = [-w * 0.32, -w * 0.10, w * 0.10, w * 0.32]
         for x in xs:
-            win_rows.append(f"box(1.15, 0.08, 1.35, z0={z:.2f}, at=({x:.2f}, {-d/2 - 0.03:.2f}, 0))")
-            win_rows.append(f"box(1.15, 0.08, 1.35, z0={z:.2f}, at=({x:.2f}, {d/2 + 0.03:.2f}, 0))")
-        zs_side = [-d * 0.28, 0.0, d * 0.28]
-        for y in zs_side:
-            win_rows.append(f"box(0.08, 1.05, 1.35, z0={z:.2f}, at=({-w/2 - 0.03:.2f}, {y:.2f}, 0))")
-            win_rows.append(f"box(0.08, 1.05, 1.35, z0={z:.2f}, at=({w/2 + 0.03:.2f}, {y:.2f}, 0))")
-    windows = "join([" + ", ".join(win_rows) + "])"
+            panes.append(f"box(1.05, 0.07, 1.22, z0={z:.2f}, at=({x:.2f}, {-d/2 - 0.04:.2f}, 0))")
+            panes.append(f"box(1.05, 0.07, 1.22, z0={z:.2f}, at=({x:.2f}, {d/2 + 0.04:.2f}, 0))")
+            frames.append(f"box(1.22, 0.10, 1.40, z0={z - 0.08:.2f}, at=({x:.2f}, {-d/2 - 0.02:.2f}, 0))")
+            frames.append(f"box(1.22, 0.10, 1.40, z0={z - 0.08:.2f}, at=({x:.2f}, {d/2 + 0.02:.2f}, 0))")
+            if floor > 0 and (int(abs(x) * 10) + floor) % 3 == 0:
+                acs.append(f"box(0.62, 0.38, 0.42, z0={z - 0.55:.2f}, at=({x:.2f}, {-d/2 - 0.28:.2f}, 0))")
+        for y in (-d * 0.28, 0.0, d * 0.28):
+            panes.append(f"box(0.07, 0.95, 1.22, z0={z:.2f}, at=({-w/2 - 0.04:.2f}, {y:.2f}, 0))")
+            panes.append(f"box(0.07, 0.95, 1.22, z0={z:.2f}, at=({w/2 + 0.04:.2f}, {y:.2f}, 0))")
+            frames.append(f"box(0.10, 1.12, 1.40, z0={z - 0.08:.2f}, at=({-w/2 - 0.02:.2f}, {y:.2f}, 0))")
+            frames.append(f"box(0.10, 1.12, 1.40, z0={z - 0.08:.2f}, at=({w/2 + 0.02:.2f}, {y:.2f}, 0))")
+    fire = []
+    if kind in ("brick", "flats", "office") and floors >= 3:
+        for floor in range(1, floors):
+            z = 0.4 + floor * 3.2
+            fire.append(f"box(1.6, 0.7, 0.08, z0={z:.2f}, at=({w/2 + 0.45:.2f}, {-d * 0.15:.2f}, 0))")
+            fire.append(f"box(0.06, 0.06, 3.1, z0={z:.2f}, at=({w/2 + 1.15:.2f}, {-d * 0.15 - 0.28:.2f}, 0))")
+            fire.append(f"box(0.06, 0.06, 3.1, z0={z:.2f}, at=({w/2 + 1.15:.2f}, {-d * 0.15 + 0.28:.2f}, 0))")
+    shop = ""
+    if kind in ("brick", "warehouse"):
+        shop = f"""
+awning = box({min(w - 1.2, 7.5):.2f}, 1.35, 0.10, z0=2.85, at=(0, {-d/2 - 0.72:.2f}, 0)) | mat("fabric", color="#7a2430")
+shopglass = box({min(w - 2.4, 6.4):.2f}, 0.08, 2.05, z0=0.45, at=(0, {-d/2 - 0.05:.2f}, 0)) | mat("glass", color="#87cbe4", emissive="#87cbe4", emission=0.28)
+"""
+    sign = SIGNS.get(kind, "SHOP")
+    ac_join = "join([" + ", ".join(acs) + "])" if acs else "box(0.7, 0.4, 0.4, z0=1.6, at=(0, 0, 0))"
+    fire_join = "join([" + ", ".join(fire) + "])" if fire else "box(0.2, 0.2, 0.2, z0=0.2, at=(0, 0, 0))"
     return f"""
 walls = box({w}, {d}, {h:.2f}, z0=0) | mat("brick", color="{wall}", grime=.7)
 roof = box({w + 0.35}, {d + 0.35}, 0.28, z0={h:.2f}) | mat("concrete", color="{trim}")
 cornice = box({w + 0.18}, {d + 0.18}, 0.16, z0={h - 0.16:.2f}) | mat("steel", color="{trim}")
-door = box(1.35, 0.10, 2.25, z0=0, at=(0, {-d/2 - 0.04:.2f}, 0)) | mat("plastic", color="#1a2228")
-windows = {windows} | mat("plastic", color="#1b2a33", emissive="{glow}", emission=0.42)
+door = box(1.25, 0.10, 2.20, z0=0, at=(0, {-d/2 - 0.05:.2f}, 0)) | mat("plastic", color="#1a2228")
+doorframe = box(1.48, 0.12, 2.38, z0=0, at=(0, {-d/2 - 0.03:.2f}, 0)) | mat("steel", color="{trim}")
+windows = join([{', '.join(panes)}]) | mat("plastic", color="#1b2a33", emissive="{glow}", emission=0.42)
+frames = join([{', '.join(frames)}]) | mat("steel", color="{trim}")
 sill = box({w - 0.4}, 0.12, 0.10, z0=1.05, at=(0, {-d/2 - 0.05:.2f}, 0)) | mat("concrete", color="{trim}")
-ac = box(1.1, 0.7, 0.55, z0={h + 0.28:.2f}, at=({w * 0.22:.2f}, {d * 0.18:.2f}, 0)) | mat("steel", color="#6b7380")
+ac_roof = box(1.1, 0.7, 0.55, z0={h + 0.28:.2f}, at=({w * 0.22:.2f}, {d * 0.18:.2f}, 0)) | mat("steel", color="#6b7380")
+vent = cyl(0.28, 0.7, z0={h + 0.28:.2f}, at=({-w * 0.2:.2f}, {-d * 0.15:.2f}, 0), segs=10) | mat("steel", color="#596774")
+tank = cyl(0.55, 1.1, z0={h + 0.28:.2f}, at=({-w * 0.28:.2f}, {d * 0.22:.2f}, 0), segs=12) | mat("steel", color="#4d5964")
+wall_ac = {ac_join} | mat("steel", color="#6b7380")
+escape = {fire_join} | mat("steel", color="#596774")
+sign = text3d("{sign}", size=0.42, depth=0.08) | rot(90, 0, 0) | move(0, {-d/2 - 0.12:.2f}, 3.15) | mat("neon", color="#ffcd72", emissive="#ffcd72", emission=0.7)
+{shop}
 """
 
 
-def building_lod1(w: float, d: float, floors: int, wall: str, trim: str, glow: str) -> str:
+def building_lod1(kind: str, w: float, d: float, floors: int, wall: str, trim: str, glow: str) -> str:
     h = 3.2 * floors
     bands = []
+    frames = []
     for floor in range(floors):
         z = 1.25 + floor * 3.2
         bands.append(f"box({w - 0.8:.2f}, 0.07, 1.15, z0={z:.2f}, at=(0, {-d/2 - 0.03:.2f}, 0))")
         bands.append(f"box({w - 0.8:.2f}, 0.07, 1.15, z0={z:.2f}, at=(0, {d/2 + 0.03:.2f}, 0))")
+        frames.append(f"box({w - 0.55:.2f}, 0.09, 1.28, z0={z - 0.06:.2f}, at=(0, {-d/2 - 0.02:.2f}, 0))")
+    sign = SIGNS.get(kind, "SHOP")
+    escape = ""
+    if kind in ("brick", "flats") and floors >= 3:
+        escape = f'escape = box(0.12, 0.7, {h - 2.2:.2f}, z0=1.6, at=({w/2 + 0.4:.2f}, 0, 0)) | mat("steel", color="#596774")'
     return f"""
 walls = box({w}, {d}, {h:.2f}, z0=0) | mat("brick", color="{wall}", grime=.55)
 roof = box({w + 0.3}, {d + 0.3}, 0.26, z0={h:.2f}) | mat("concrete", color="{trim}")
 windows = join([{', '.join(bands)}]) | mat("plastic", color="#1b2a33", emissive="{glow}", emission=0.28)
+frames = join([{', '.join(frames)}]) | mat("steel", color="{trim}")
 door = box(1.3, 0.08, 2.2, z0=0, at=(0, {-d/2 - 0.03:.2f}, 0)) | mat("plastic", color="#1a2228")
+doorframe = box(1.5, 0.10, 2.35, z0=0, at=(0, {-d/2 - 0.02:.2f}, 0)) | mat("steel", color="{trim}")
+ac = box(1.0, 0.65, 0.5, z0={h + 0.26:.2f}, at=({w * 0.2:.2f}, {d * 0.15:.2f}, 0)) | mat("steel", color="#6b7380")
+sign = text3d("{sign}", size=0.38, depth=0.07) | rot(90, 0, 0) | move(0, {-d/2 - 0.10:.2f}, 3.1) | mat("neon", color="#ffcd72", emissive="#ffcd72", emission=0.45)
+{escape}
 """
 
 
@@ -73,17 +122,27 @@ walls = box(16.0, 11.0, 4.6, z0=0) | mat("brick", color="#3a4552", grime=.65)
 roof = box(16.4, 11.4, 0.32, z0=4.6) | mat("concrete", color="#2a333c")
 awning = box(10.5, 1.6, 0.12, z0=3.35, at=(0, -6.1, 0)) | mat("fabric", color="#7a2430")
 sign = box(8.4, 0.16, 1.05, z0=3.55, at=(0, -5.62, 0)) | mat("neon", color="#ffcd72", emissive="#ffcd72", emission=1.1)
+letters = text3d("MINIMARKET", size=0.38, depth=0.07) | rot(90, 0, 0) | move(0, -5.74, 3.55) | mat("neon", color="#fff4d4", emissive="#ffcd72", emission=0.8)
 glass_l = box(4.4, 0.08, 2.3, z0=0.7, at=(-3.5, -5.54, 0)) | mat("glass", color="#87cbe4", emissive="#87cbe4", emission=0.35)
 glass_r = box(4.4, 0.08, 2.3, z0=0.7, at=(3.5, -5.54, 0)) | mat("glass", color="#87cbe4", emissive="#87cbe4", emission=0.35)
+frame_l = box(4.6, 0.10, 2.48, z0=0.62, at=(-3.5, -5.50, 0)) | mat("steel", color="#596774")
+frame_r = box(4.6, 0.10, 2.48, z0=0.62, at=(3.5, -5.50, 0)) | mat("steel", color="#596774")
 door = box(2.2, 0.10, 2.6, z0=0, at=(0, -5.55, 0)) | mat("plastic", color="#1d4f78", emissive="#5bdaff", emission=0.25)
+doorframe = box(2.45, 0.12, 2.78, z0=0, at=(0, -5.50, 0)) | mat("steel", color="#8aa0b0")
 stripe = box(16.1, 0.12, 0.18, z0=3.15, at=(0, -5.52, 0)) | mat("steel", color="#ffcd72")
 crate = box(1.1, 0.8, 0.9, z0=0, at=(6.4, -6.3, 0)) | mat("wood", color="#695246")
+ac = box(1.3, 0.8, 0.6, z0=4.92, at=(4.2, 2.4, 0)) | mat("steel", color="#6b7380")
+vent = cyl(0.32, 0.75, z0=4.92, at=(-3.6, 1.8, 0), segs=10) | mat("steel", color="#596774")
+poster = box(1.1, 0.06, 1.5, z0=1.1, at=(-6.6, -5.54, 0)) | mat("paper", color="#c9a15a")
 """,
     "minimarket_lod1.pipe": """
 walls = box(16.0, 11.0, 4.6, z0=0) | mat("brick", color="#3a4552", grime=.5)
 roof = box(16.4, 11.4, 0.3, z0=4.6) | mat("concrete", color="#2a333c")
 sign = box(8.4, 0.14, 1.0, z0=3.55, at=(0, -5.6, 0)) | mat("neon", color="#ffcd72", emissive="#ffcd72", emission=0.8)
 door = box(2.2, 0.08, 2.6, z0=0, at=(0, -5.54, 0)) | mat("plastic", color="#1d4f78")
+doorframe = box(2.45, 0.10, 2.75, z0=0, at=(0, -5.50, 0)) | mat("steel", color="#8aa0b0")
+glass = box(10.4, 0.07, 2.1, z0=0.75, at=(0, -5.52, 0)) | mat("glass", color="#87cbe4", emissive="#87cbe4", emission=0.22)
+ac = box(1.2, 0.7, 0.55, z0=4.9, at=(4.0, 2.2, 0)) | mat("steel", color="#6b7380")
 """,
     "minimarket_lod2.pipe": """
 walls = box(16.0, 11.0, 4.6, z0=0) | mat("brick", color="#3a4552")
@@ -156,7 +215,7 @@ def add_buildings() -> None:
     }
     for name, (w, d, floors, wall, trim, glow) in styles.items():
         SCENES_SPEC[f"{name}_lod0.pipe"] = building_lod0(name, w, d, floors, wall, trim, glow)
-        SCENES_SPEC[f"{name}_lod1.pipe"] = building_lod1(w, d, floors, wall, trim, glow)
+        SCENES_SPEC[f"{name}_lod1.pipe"] = building_lod1(name, w, d, floors, wall, trim, glow)
         SCENES_SPEC[f"{name}_lod2.pipe"] = building_lod2(w, d, floors, wall, trim)
 
 

@@ -129,7 +129,11 @@ func reinforce(g:Node3D,dt:float)->void:
 func arc_target(g:Node3D,a:Vector3,heading:Vector3,seen:Array[Node3D])->Node3D:
 	var best:Node3D=null
 	var best_dist:=INF
-	for target:Node3D in g.wave_actors:
+	var pool:Array[Node3D]=g.wave_actors.duplicate()
+	if g.get("open_world")==true and is_instance_valid(g.get("swarm")):
+		for extra:Node3D in g.swarm.shootable():
+			pool.append(extra)
+	for target:Node3D in pool:
 		if not is_instance_valid(target) or seen.has(target):
 			continue
 		var b:=target.position+Vector3.UP*0.95

@@ -15,6 +15,8 @@ var save_error:Label
 var back_button:Button
 var selected_top_down:=true
 var night_angle:CheckButton
+var density_label:Label
+var density_row:HBoxContainer
 
 func _ready()->void:
 	add_theme_constant_override("separation",10)
@@ -46,6 +48,16 @@ func _ready()->void:
 	add_child(night_angle)
 	night_angle.hide()
 	night_angle.toggled.connect(update_night_angle)
+	density_label=add_label("Open world horde density",21,Color("#a9eaf0"))
+	density_label.hide()
+	density_row=HBoxContainer.new()
+	density_row.add_theme_constant_override("separation",8)
+	add_child(density_row)
+	density_row.hide()
+	for pair in [["Sparse",0.6],["Normal",1.0],["Swarm",1.6]]:
+		var b:=make_button(density_row,String(pair[0]),20)
+		b.custom_minimum_size=Vector2(120,48)
+		b.pressed.connect(update_density.bind(float(pair[1])))
 	sensitivity=add_label("",24,Color("#fafff1"))
 	slider=HSlider.new()
 	slider.min_value=0.25
@@ -123,6 +135,11 @@ func show_mode(top_down:bool)->void:
 	shoulder_button.set_pressed_no_signal(not top_down)
 	view.text="Selected: Top-Down" if top_down else "Selected: Over-the-Shoulder"
 	night_angle.visible=top_down and is_instance_valid(game) and bool(game.get("night_district"))
+	var open:=is_instance_valid(game) and bool(game.get("open_world"))
+	density_label.visible=open
+	density_row.visible=open
+	if open:
+		density_label.text="Open world horde density  %.1fx" % Settings.read_density()
 
 func select_mode(top_down:bool)->void:
 	var result:=Settings.save_value("top_down",top_down)
@@ -154,6 +171,16 @@ func update_invert(enabled:bool,key:String)->void:
 	if is_instance_valid(game) and key in game:
 		game.set(key,enabled)
 
+
+func update_density(value:float)->void:
+	if Settings.save_value("horde_density",value)!=OK:
+		sync_from_disk()
+		save_error.show()
+		return
+	save_error.hide()
+	density_label.text="Open world horde density  %.1fx" % value
+	if is_instance_valid(game) and is_instance_valid(game.get("swarm")):
+		game.swarm.density=value
 
 func update_night_angle(enabled:bool)->void:
 	if not is_instance_valid(game) or not bool(game.get("night_district")):

@@ -74,6 +74,11 @@ static func constrain(game:Node3D, old:Vector3, target:Vector3)->Vector3:
 			out=old
 	return out
 
+static func street_points()->Array[Vector3]:
+	if spawn_sites.is_empty():
+		_fill_spawn_sites()
+	return spawn_sites
+
 static func spawn_position(game:Node3D)->Vector3:
 	if spawn_sites.is_empty():
 		_fill_spawn_sites()
