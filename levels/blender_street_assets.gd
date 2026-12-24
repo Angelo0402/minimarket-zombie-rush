@@ -19,6 +19,7 @@ const STREETLIGHT := preload("res://art/props/streetlight.glb")
 const CITY := preload("res://art/props/apocalyptic_city.glb")
 const Self := preload("res://levels/blender_street_assets.gd")
 const MuseFacades := preload("res://levels/muse_facades.gd")
+const DistritoV3 := preload("res://levels/distrito_v3.gd")
 
 var kind := ""
 var alarm_on := false
@@ -71,6 +72,7 @@ static func spawn_streetlight(parent: Node, at: Vector3, yaw: float, light: Omni
 				mesh.set_surface_override_material(0, node._led_mat)
 	spawn_city(parent)
 	MuseFacades.spawn(parent)
+	DistritoV3.spawn(parent)
 	return node
 
 ## Apocalyptic City backdrop (PRUEBA): cherry-picked building pieces from the
