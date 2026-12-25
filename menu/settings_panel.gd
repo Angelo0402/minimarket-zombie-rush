@@ -65,6 +65,26 @@ func _ready()->void:
 	visual_profile.add_theme_font_size_override("font_size", 24)
 	graphics.add_child(visual_profile)
 	visual_profile.item_selected.connect(update_visual_profile)
+	add_label("Atmosphere FX",24,Color("#fafff1"),graphics)
+	var fx_quality:=OptionButton.new()
+	fx_quality.name="AtmosphereQuality"
+	fx_quality.add_item("Mobile low")
+	fx_quality.add_item("Mobile high")
+	fx_quality.custom_minimum_size.y=48
+	graphics.add_child(fx_quality)
+	fx_quality.item_selected.connect(func(index:int)->void:
+		if get_node_or_null("/root/AtmosphereFx"):
+			get_node("/root/AtmosphereFx").set_quality(index)
+	)
+	for effect in ["sss","reflect","caustics","fog"]:
+		var toggle:=CheckButton.new()
+		toggle.text=effect
+		toggle.button_pressed=true
+		toggle.toggled.connect(func(on:bool)->void:
+			if get_node_or_null("/root/AtmosphereFx"):
+				get_node("/root/AtmosphereFx").set_effect(effect,on)
+		)
+		graphics.add_child(toggle)
 	save_error=add_label("Could not save settings.",20,Color("#ffa5a0"))
 	save_error.hide()
 	back_button=make_button(self,"BACK",24)
