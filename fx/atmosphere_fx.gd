@@ -22,10 +22,30 @@ var _mirror: Camera3D
 var _reflect_mat: ShaderMaterial
 var _sheet: MeshInstance3D
 var _wet_y := 0.02
-var _skinned: Array[MeshInstance3D] = []
+var _skinned: Dictionary = {} # instance ID -> WeakRef; never retain departed actors
+
+# These meshes live under AtmosphereFx for teardown, not under the surface
+# or lamp they depict. Mirror inherited visibility as well as source lifetime.
+class SourceBoundEffect extends MeshInstance3D:
+	var _source: Node3D
+
+	func follow(source: Node3D) -> void:
+		_source = source
+		source.visibility_changed.connect(_sync_visibility)
+		source.tree_exiting.connect(_source_leaving)
+		_sync_visibility()
+
+	func _sync_visibility() -> void:
+		visible = is_instance_valid(_source) and _source.is_visible_in_tree()
+
+	func _source_leaving() -> void:
+		hide()
+		queue_free()
 
 func _ready() -> void:
 	_load()
+	get_tree().node_added.connect(_skin_node_added)
+	get_tree().node_removed.connect(_skin_node_removed)
 	set_process(true)
 
 func set_effect(effect: String, enabled: bool) -> void:
@@ -71,7 +91,6 @@ func _process(dt: float) -> void:
 	_scan -= dt
 	if _scan <= 0.0:
 		_scan = 0.6
-		_apply_sss(scene)
 		if caustics_on:
 			_build_caustics(scene)
 		if fog_on and _root and _root.get_node_or_null("FogShafts") == null:
@@ -104,34 +123,48 @@ func _rebuild() -> void:
 	if fog_on:
 		_build_shafts(scene)
 
+func _remove_skin_overlay(mesh: MeshInstance3D) -> void:
+	if is_instance_valid(mesh) and mesh.material_overlay is ShaderMaterial and (mesh.material_overlay as ShaderMaterial).shader == SssShader:
+		mesh.material_overlay = null
+
 func _clear_sss() -> void:
-	for mesh in _skinned:
-		if is_instance_valid(mesh) and mesh.material_overlay is ShaderMaterial and (mesh.material_overlay as ShaderMaterial).shader == SssShader:
-			mesh.material_overlay = null
+	for ref: WeakRef in _skinned.values():
+		_remove_skin_overlay(ref.get_ref() as MeshInstance3D)
 	_skinned.clear()
+
+func _skin_node_added(node: Node) -> void:
+	if sss_on and node is MeshInstance3D and _is_under_named(node, ["Operator", "WalkerWeightedVisual", "CharacterSkeleton", "AngeloCharacter"]):
+		# Outfit builders finish binding the source materials in this same tick.
+		call_deferred("_apply_new_skin", node.get_instance_id())
+
+func _skin_node_removed(node: Node) -> void:
+	if _skinned.erase(node.get_instance_id()) and node is MeshInstance3D:
+		_remove_skin_overlay(node as MeshInstance3D)
+
+func _apply_new_skin(id: int) -> void:
+	if not sss_on or not is_instance_id_valid(id):
+		return
+	var mesh := instance_from_id(id) as MeshInstance3D
+	var scene := get_tree().current_scene
+	if mesh and scene is Node3D and scene.is_ancestor_of(mesh):
+		_style_skin(mesh)
 
 func _apply_sss(scene: Node) -> void:
 	if not sss_on:
 		_clear_sss()
 		return
-	var strength := 0.78 if quality == 0 else 1.0
 	for node in scene.find_children("*", "MeshInstance3D", true, false):
-		var mesh := node as MeshInstance3D
-		if mesh == null or not mesh.visible or not _looks_like_skin(mesh):
-			continue
-		if mesh.material_overlay is ShaderMaterial and (mesh.material_overlay as ShaderMaterial).shader == SssShader:
-			if not _skinned.has(mesh):
-				_skinned.append(mesh)
-			continue
-		if mesh.material_overlay != null:
-			continue
-		var mat := ShaderMaterial.new()
-		mat.shader = SssShader
-		mat.set_shader_parameter("strength", strength)
-		_bind_albedo(mesh, mat)
-		mesh.material_overlay = mat
-		if not _skinned.has(mesh):
-			_skinned.append(mesh)
+		_style_skin(node as MeshInstance3D)
+
+func _style_skin(mesh: MeshInstance3D) -> void:
+	if not mesh or not mesh.mesh or not _looks_like_skin(mesh) or mesh.material_overlay != null:
+		return
+	var mat := ShaderMaterial.new()
+	mat.shader = SssShader
+	mat.set_shader_parameter("strength", 0.78 if quality == 0 else 1.0)
+	_bind_albedo(mesh, mat)
+	mesh.material_overlay = mat
+	_skinned[mesh.get_instance_id()] = weakref(mesh)
 
 func _bind_albedo(mesh: MeshInstance3D, mat: ShaderMaterial) -> void:
 	var source: Material = mesh.material_override
@@ -196,7 +229,7 @@ func _build_reflection(scene: Node) -> void:
 	_reflect_mat.shader = ReflectShader
 	_reflect_mat.set_shader_parameter("strength", 0.38 if quality == 0 else 0.62)
 	_reflect_mat.set_shader_parameter("use_planar", quality == 1)
-	_sheet = MeshInstance3D.new()
+	_sheet = SourceBoundEffect.new()
 	_sheet.name = "WetPlanarSheet"
 	var plane := PlaneMesh.new()
 	var size := Vector2(18, 16)
@@ -210,6 +243,7 @@ func _build_reflection(scene: Node) -> void:
 	_root.add_child(_sheet)
 	_sheet.global_transform = wet.global_transform
 	_sheet.global_position.y += 0.025
+	(_sheet as SourceBoundEffect).follow(wet)
 	var main_cam := get_viewport().get_camera_3d()
 	if main_cam:
 		main_cam.cull_mask |= _sheet.layers
@@ -259,7 +293,7 @@ func _build_caustics(scene: Node) -> void:
 			continue
 		if _has_caustic_for(holder, mesh):
 			continue
-		var overlay := MeshInstance3D.new()
+		var overlay := SourceBoundEffect.new()
 		overlay.name = "CausticOverlay"
 		overlay.mesh = mesh.mesh
 		var mat := ShaderMaterial.new()
@@ -271,6 +305,7 @@ func _build_caustics(scene: Node) -> void:
 		holder.add_child(overlay)
 		overlay.global_transform = mesh.global_transform
 		overlay.global_position.y += 0.05
+		overlay.follow(mesh)
 
 func _has_caustic_for(holder: Node3D, mesh: MeshInstance3D) -> bool:
 	var source_id := mesh.get_instance_id()
@@ -315,7 +350,7 @@ func _build_shafts(scene: Node) -> void:
 			continue
 		if light is DirectionalLight3D:
 			continue
-		var shaft := MeshInstance3D.new()
+		var shaft := SourceBoundEffect.new()
 		var cone := CylinderMesh.new()
 		cone.top_radius = 0.06
 		cone.bottom_radius = 0.95 if quality == 0 else 1.35
@@ -330,6 +365,7 @@ func _build_shafts(scene: Node) -> void:
 		shaft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		holder.add_child(shaft)
 		_place_shaft(shaft, light, cone.height)
+		shaft.follow(light)
 		made += 1
 
 func _place_shaft(shaft: MeshInstance3D, light: Light3D, height: float) -> void:

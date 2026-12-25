@@ -1123,3 +1123,12 @@ Parent HEAD was 037021f. main not touched. No new branch.
 - `levels/distrito_v3.gd` aplica a 71 superficies distrito Bob; perfiles Performance/Balanced/Quality via settings.cfg graphics/profile o --gfx=, default balanced. Performance: sin normal perturb, AO mitad, 1 octava.
 - Pruebas: visual12_materials_smoke PASS applied=71; distrito_v3_smoke rc0; round_director rc0; hud_layout 6/6 true (falla solo guardar PNG ruta); campaign_coop_smoke timeout VM 120s, no veredicto. Captura antes/despues misma escena gameplay real entregada a Angelo.
 - Galaxy 60 FPS NO medido. Main intacto 367b90e.
+
+### 2026-12-25 — Dot visual stability PRUEBA (6 Astra 6.2)
+Base compartida: c4e780f5dbb24830090ae98228364c6da82cc375. Main intacta; no cambios de modelo/animación importada, mapa, HUD aprobado, economía ni APK aparte.
+- Distrito: el LOD de mallas agrupadas por categoría incluye la extensión real de su AABB, evitando esconder ventanas cercanas por medir desde el centro; margen de salida de 6 m en interiores evita alternancia al caminar junto al límite. Regresión con joystick real de Title → Play: 6 transiciones → 1 inicial, mismos seis destinos y giro de cámara.
+- Walker: conserva pose y fase durante interrupciones de desplazamiento menores a 80 ms, sin patinar en reposo. Regresión 12 falsos Idle/24 muestras → 0; reposo real y ataque conservados.
+- Arcade: luces reutilizadas terminan su fade antes de saltar de fila; pico al reasignar de 0.365626 → 0.000059 en 12 cruces.
+- Atmósfera: reflejos, caústicas y haces de niebla heredan visibilidad y vida de su fuente; efecto SSS móvil aplicado al incorporar malla de actor, no con retraso periódico; referencias débiles y cleanup.
+- Elevador/Metro: margen de salida de 20 cm para estabilizar botón; 12 alternancias en 24 cruces de 5 cm → 0. Mantiene rutas de pisos y portal.
+- Pruebas nativas Godot 4.8 (headless), no prueba GPU/Android: distrito, temporal, walker, skin lifecycle, fuente FX, luz práctica, popup, atmósfera, perfil visual, co-op, operador y materiales. Verificar en Galaxy caminando y mirando especialmente alrededor del distrito, Arcade, ascensor y hordas; no afirmar FPS ni ausencia visual total hasta captura real. El PC de Angelo estuvo desconectado.

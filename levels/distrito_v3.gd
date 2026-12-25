@@ -65,11 +65,16 @@ func _apply_lod(model: Node) -> void:
 				mi.visibility_range_end_margin = 4.0
 			elif mi.name.contains("signo_") or mi.name.contains("neon_") or mi.name.contains("edificios_"):
 				mi.visibility_range_end = 130.0
+				mi.visibility_range_end_margin = 8.0
 			elif mi.name.contains("asfalto") or mi.name.contains("aceras"):
 				mi.visibility_range_end = 150.0
+				mi.visibility_range_end_margin = 8.0
 			else:
 				mi.visibility_range_end = 60.0
 				mi.visibility_range_end_margin = 6.0
+			# Distance culling uses the AABB center. A single mesh batches props
+			# across multiple streets; retain it until the nearest edge is distant.
+			mi.visibility_range_end += (mi.global_transform.basis * mi.get_aabb().size).length() * 0.5
 
 # Muse 01-04 materials PRUEBA. Profiles: Performance/Balanced/Quality
 # (settings.cfg graphics/profile, default balanced; --gfx=<name> override).
@@ -155,7 +160,9 @@ func _process(delta: float) -> void:
 	var near := true
 	if _host and "player" in _host and _host.player:
 		var p: Vector3 = _host.player.global_position
-		near = absf(p.x) < 26.0 and p.z > OFFSET.z - 26.0 and p.z < OFFSET.z + 30.0
+		# Stay loaded in a guard band instead of alternating at an edge.
+		var pad := 6.0 if interior_visible else 0.0
+		near = absf(p.x) < 26.0 + pad and p.z > OFFSET.z - 26.0 - pad and p.z < OFFSET.z + 30.0 + pad
 	if near != interior_visible:
 		interior_visible = near
 		for mi in _interior:

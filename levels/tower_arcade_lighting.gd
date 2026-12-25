@@ -42,7 +42,8 @@ func update_at(p:Vector3)->void:
 			var energy:=0.
 			if row>=0 and row<ROWS.size():
 				var head:=Vector3(COLUMNS[col],3.02,ROWS[row])
-				energy=ENERGY*(1.-smoothstep(1.7,5.5,absf(head.z-p.z)))*(1.-smoothstep(2.8,8.5,absf(head.x-p.x)))
+				# Slots change rows at 4 m. Fade fully before reassigning them.
+				energy=ENERGY*(1.-smoothstep(1.7,4.0,absf(head.z-p.z)))*(1.-smoothstep(2.8,8.5,absf(head.x-p.x)))
 				if energy>0.:
 					light.position=head
 					light.light_color=Color("#35ccda") if row%2==0 else Color("#fa5893")

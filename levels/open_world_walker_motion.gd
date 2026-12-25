@@ -33,7 +33,13 @@ static func tick(a:Node3D,dt:float)->void:
 		pose(a,&"RecieveHit",clampf(stagger/0.94,0.,1.))
 	else:
 		var moving:=distance>0.0001 and distance<maxf(0.25,dt*8.0)
-		var key:=&"Walk" if moving else &"Idle"
+		# A blocked update must not flash Idle between two valid steps.
+		# Hold the stance, never advance feet in place. Attacks/hits bypass this.
+		var still:=0. if moving else float(a.get_meta(&"walker_still_time",1.))+dt
+		a.set_meta(&"walker_still_time",still)
+		var previous:StringName=a.get_meta(&"walker_clip",&"")
+		var hold:=not moving and distance<=0.0001 and still<0.08 and previous in [&"Walk",&"Run"]
+		var key:=previous if hold else (&"Walk" if moving else &"Idle")
 		if muse and runner and moving: key=&"Run"
 		# Phase never resets on clip change: Idle->Walk keeps the alternating
 		# step instead of restarting on the same foot every time.
@@ -46,7 +52,7 @@ static func tick(a:Node3D,dt:float)->void:
 		# 1.35/1.68 strides ran the phase slow and skated the stance foot.
 		var stride:=1.65 if heavy else (1.68 if runner else 1.35)
 		if muse: stride=1.58 if heavy else (1.28 if runner else 1.14)
-		phase=fposmod(phase+(distance/stride if moving else dt/length),1.)
+		phase=fposmod(phase+(distance/stride if moving else (0. if hold else dt/length)),1.)
 		a.set_meta(&"walker_cycle",phase)
 		pose(a,key,phase)
 		if runner and moving and not muse:

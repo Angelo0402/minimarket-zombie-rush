@@ -21,6 +21,8 @@ const NAMES:=["","STREET","NEON ARCADE","FLOOR 3","FLOOR 4","ROOFTOP"]
 var floor:int=1
 var upstairs:bool:
 	get: return floor>1
+const PANEL_EXIT_MARGIN:=0.20
+var _panel_exit_margin:=0.0
 var selecting:=false
 var trip:=0
 var selector:=ColorRect.new()
@@ -70,10 +72,10 @@ func _portal_destination()->int:
 	if absf(p.y)>=1.2:return 0
 	var point:=Vector2(p.x,p.z)
 	if floor==1:
-		if YARD_PANEL.has_point(point):return BOILER_ID
-		if point.distance_squared_to(Vector2(METRO_STREET.x,METRO_STREET.z))<=1.15*1.15:return METRO_ID
-	elif floor==BOILER_ID and BOILER_PANEL.has_point(point):return 1
-	elif floor==METRO_ID and point.distance_squared_to(Vector2(METRO_ENTRY.x,METRO_ENTRY.z))<=1.15*1.15:return 1
+		if YARD_PANEL.grow(_panel_exit_margin).has_point(point):return BOILER_ID
+		if point.distance_squared_to(Vector2(METRO_STREET.x,METRO_STREET.z))<=pow(1.15+_panel_exit_margin,2):return METRO_ID
+	elif floor==BOILER_ID and BOILER_PANEL.grow(_panel_exit_margin).has_point(point):return 1
+	elif floor==METRO_ID and point.distance_squared_to(Vector2(METRO_ENTRY.x,METRO_ENTRY.z))<=pow(1.15+_panel_exit_margin,2):return 1
 	return 0
 
 func _at_portal()->bool:return _portal_destination()!=0
@@ -83,11 +85,15 @@ func _at_panel()->bool:
 	if floor>=BOILER_ID:return false
 	var p:Vector3=game.player.position
 	var panel:Rect2=ARCADE_PANEL if upstairs else STREET_PANEL
-	return absf(p.y)<1.2 and panel.has_point(Vector2(p.x,p.z))
+	return absf(p.y)<1.2 and panel.grow(_panel_exit_margin).has_point(Vector2(p.x,p.z))
 
 func _process(_dt:float)->void:
-	if selecting and not in_range(): cancel_selector()
-	var show_action:=in_range() and not selecting
+	var near_panel:=in_range()
+	# A visible prompt survives small movements back across its entry edge.
+	# Clear the latch on leaving or when interactions are unavailable.
+	_panel_exit_margin=PANEL_EXIT_MARGIN if near_panel else 0.0
+	if selecting and not near_panel: cancel_selector()
+	var show_action:=near_panel and not selecting
 	if show_action and not action.visible:
 		action.move_to_front()
 	action.visible=show_action

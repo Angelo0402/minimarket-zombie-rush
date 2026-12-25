@@ -72,6 +72,26 @@ func run()->void:
 		var rows:Array[float]=[-8.,-4.,0.,4.,8.]
 		var strip_lights:=f2.find_children("*","OmniLight3D",true,false)
 		check(strip_lights.size()==4,"F2 pool budget")
+		if id==2:
+			# When an Arcade slot is reassigned eight metres away neither side
+			# of the handoff may carry appreciable light. Check both directions.
+			var handoffs:=0
+			var peak:=0.
+			for direction:float in [-1.,1.]:
+				for boundary:float in [-4.,0.,4.]:
+					f2.update_at(Vector3(0,0,boundary-.01*direction))
+					var previous:Dictionary={}
+					for lamp:OmniLight3D in strip_lights:
+						previous[lamp]=Vector2(lamp.position.z,lamp.light_energy)
+					f2.update_at(Vector3(0,0,boundary+.01*direction))
+					for lamp:OmniLight3D in strip_lights:
+						var old:Vector2=previous[lamp]
+						if absf(lamp.position.z-old.x)>7.:
+							handoffs+=1
+							peak=maxf(peak,maxf(old.y,lamp.light_energy))
+			print("Arcade lamp handoffs=",handoffs," peak energy at reassignment=",peak)
+			check(handoffs>=6 and peak<.001,"F2 bright slot teleported between rows")
+			f2.update_at(f2.to_local(g.player.global_position))
 		for lamp:OmniLight3D in strip_lights:
 			check(not lamp.shadow_enabled,"F2 strip shadow")
 			if lamp.is_visible_in_tree():
