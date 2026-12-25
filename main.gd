@@ -176,6 +176,7 @@ var look_sensitivity := 1.0
 var invert_look_x:=false
 var invert_look_y:=false
 var camera_extension:=-1.0
+var loco_velocity:=Vector3.ZERO
 const CAMERA_CLEARANCE:=0.24
 const CAMERA_RESTORE_SPEED:=8.0
 const SHOULDER_BOOM:=Vector3(1.61,1.86,3.04)
@@ -1583,6 +1584,8 @@ func apply_camera_projection()->void:
 func move_camera(dt:float=-1.0) -> void:
 	camera.h_offset=0.0
 	camera.v_offset=0.0
+	if is_instance_valid(player) and player.has_meta("angelo_character"):
+		camera.v_offset = float(player.get_meta("angelo_character").get_meta("loco_bob", 0.0)) * 0.70
 	if dt>0 and arcade_frame_jolt>0.0:
 		arcade_frame_jolt=maxf(0.0,arcade_frame_jolt-dt)
 	var b:=Basis(Vector3.UP,yaw)
@@ -1698,6 +1701,10 @@ func _process(dt: float) -> void:
 	if not dashing:
 		var speed:=maxf(movement_speed(),5.0625) if auto_sprint_active else movement_speed()
 		player.position=constrain_move(player.position,player.position+movement_world(v)*speed*dt)
+		if dt>0.0:
+			loco_velocity=(player.position-before_move)/dt
+	else:
+		loco_velocity=Vector3.ZERO
 	if is_open_world_run() and (dashing or player.position.distance_squared_to(before_move)>0.0000001):
 		player.rotation.y=lerp_angle(player.rotation.y,yaw,1.0-exp(-16.0*dt))
 	if day_chapter_active and is_instance_valid(day_exteriors):
@@ -1740,10 +1747,12 @@ func _process(dt: float) -> void:
 			absf(v.x) > absf(v.y) and v.length() > 0.4, dashing,
 			shoot_mouse or shoot_touch >= 0 or gamepad.trigger,
 			float(player.get_meta("hero_reload_pose_left", 0.0)) > 0.0,
-			is_instance_valid(flinch_tween) and flinch_tween.is_running())
+			is_instance_valid(flinch_tween) and flinch_tween.is_running(),
+			v.x, dt)
 		if is_instance_valid(operator_grip):
 			operator_grip.pitch=pitch
 			operator_grip.step(dt,float(player.get_meta("hero_reload_pose_left",0.0)))
+			preload("res://characters/angelo/angelo_characters.gd").apply_step_bob(angelo_root)
 	move_camera(dt)
 	muzzle_sprite.tick(dt)
 	advance_shots(dt)

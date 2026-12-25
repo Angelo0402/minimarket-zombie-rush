@@ -123,6 +123,17 @@ func _segment(index:int,start:Vector3,finish:Vector3)->void:
 
 func step(dt:float,reload_left:float)->void:
  anim.advance(dt)
+ var host:=rig.get_parent()
+ while host!=null and not host.has_meta("character_id"):
+  host=host.get_parent()
+ if host!=null:
+  # Locomotion clip owns the legs; keep a little chest follow so the
+  # weapon hold is not a frozen mannequin while the feet move.
+  var chest:=int(bones.get("chest",-1))
+  if chest>=0:
+   var bob:=float(host.get_meta("loco_bob",0.0))
+   var pose:=rig.get_bone_pose_rotation(chest)
+   rig.set_bone_pose_rotation(chest,pose*Quaternion(Vector3.RIGHT,bob*5.2))
  kick+=dt
  phase=clampf(1.0-reload_left/.32,0,1) if kind=="pistol" and reload_left>0 else -1.0
  var t:=phase

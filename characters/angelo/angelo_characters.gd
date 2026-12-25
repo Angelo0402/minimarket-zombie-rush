@@ -124,40 +124,106 @@ static func _find_anim(root: Node) -> AnimationPlayer:
 			return found
 	return null
 
+## In-place Operator cycles measured from planted-foot travel:
+## walk 1.20 m/s, run 2.35 m/s, strafe 0.48 m/s. Gameplay move is 3.75 / 5.06.
+const OPERATOR_MPS := {
+	"walk_forward": 1.20,
+	"run_forward": 2.35,
+	"strafe_left": 0.48,
+	"strafe_right": 0.48,
+}
+
 static func play(root: Node, anim_name: String, blend := 0.12, speed_scale := 1.0) -> bool:
 	var anim := _find_anim(root)
 	if anim == null or not anim.has_animation(anim_name):
 		return false
 	if anim.current_animation != anim_name:
 		anim.play(anim_name, blend, speed_scale)
+	anim.speed_scale = speed_scale
 	return true
 
 ## Drive locomotion from gameplay state; legs keep moving while shooting.
 static func drive(root: Node, speed: float, strafing: bool, dashing: bool,
-		shooting: bool, reloading: bool, flinching: bool) -> String:
+		shooting: bool, reloading: bool, flinching: bool, strafe_axis := 0.0, dt := 0.016) -> String:
+	var loco := float(root.get_meta("loco_speed", speed))
+	loco = lerpf(loco, speed, 1.0 - exp(-11.0 * maxf(dt, 0.001)))
+	if speed < 0.05 and loco < 0.12:
+		loco = 0.0
+	root.set_meta("loco_speed", loco)
+	# Start clips from the real speed so a step begins immediately; keep the
+	# smoothed speed while slowing down so idle does not snap in.
+	var gait := speed if speed >= loco else loco
 	var want := "idle"
 	if flinching:
 		want = "flinch"
 	elif dashing:
 		want = "dash"
-	elif reloading and speed <= 0.4:
+	elif reloading and gait <= 0.4:
 		want = "reload"
-	elif shooting and speed <= 0.4:
+	elif shooting and gait <= 0.4:
 		want = "shoot"
-	elif strafing and speed > 0.4:
+	elif strafing and gait > 0.35:
 		want = "strafe"
-	elif speed > 3.2:
+	elif gait > 2.55:
 		want = "run"
-	elif speed > 0.4:
+	elif gait > 0.28:
 		want = "walk"
 	if is_operator(String(root.get_meta("character_id", ""))):
 		# Operator clip names; reload_pistol is 0.32 s, same as game pose.
 		# Flinch plays faster/stronger (Angelo QA: flinch was weak).
+		var strafe_clip := "strafe_left" if strafe_axis < -0.05 else "strafe_right"
 		var op := {"idle": "aim_idle", "flinch": "flinch_back", "dash": "run_forward",
 			"reload": "reload_pistol", "shoot": "shoot_pistol",
-			"strafe": "strafe_right", "run": "run_forward", "walk": "walk_forward"}
+			"strafe": strafe_clip, "run": "run_forward", "walk": "walk_forward"}
 		want = String(op[want])
-		play(root, want, 0.08, 1.45 if want == "flinch_back" else 1.0)
+		var scale := 1.45 if want == "flinch_back" else 1.0
+		if OPERATOR_MPS.has(want) and gait > 0.2:
+			var cap := 3.2 if want.begins_with("strafe") else 2.25
+			scale = clampf(gait / float(OPERATOR_MPS[want]), 0.72, cap)
+		play(root, want, 0.26, scale)
+		_advance_phase(root, want, gait, dt)
 		return want
-	play(root, want)
+	var legacy_scale := 1.0
+	if want == "walk" and gait > 0.2:
+		legacy_scale = clampf(gait / 1.8, 0.75, 2.0)
+	elif want == "run" and gait > 0.2:
+		legacy_scale = clampf(gait / 3.4, 0.75, 2.0)
+	play(root, want, 0.14, legacy_scale)
+	_advance_phase(root, want, gait, dt)
 	return want
+
+static func _advance_phase(root: Node, clip: String, loco: float, dt: float) -> void:
+	var phase := float(root.get_meta("loco_phase", 0.0))
+	var cycle := 0.64 if clip.contains("run") else (0.88 if clip.contains("strafe") else 1.0)
+	if loco > 0.2:
+		phase = fposmod(phase + dt / maxf(cycle, 0.2) * maxf(0.7, float(_find_anim(root).speed_scale) if _find_anim(root) else 1.0), 1.0)
+	root.set_meta("loco_phase", phase)
+	var bob := 0.0
+	if loco > 0.25:
+		# Clips already bob the pelvis (~18 mm walk, ~49 mm run). Add a little
+		# extra so the locked aim pose still reads as a step, without hopping.
+		bob = sin(phase * TAU) * lerpf(0.010, 0.018, clampf(loco / 3.75, 0.0, 1.0))
+	root.set_meta("loco_bob", bob)
+
+static func apply_step_bob(root: Node) -> void:
+	var skel := skeleton_of(root)
+	if skel == null:
+		return
+	var pelvis := skel.find_bone("pelvis")
+	if pelvis < 0:
+		return
+	var bob := float(root.get_meta("loco_bob", 0.0))
+	var pose := skel.get_bone_pose_position(pelvis)
+	skel.set_bone_pose_position(pelvis, pose + Vector3(0.0, bob, 0.0))
+	# Cheap ground snap: if a planted foot sinks, lift the pelvis a little.
+	var lift := 0.0
+	for foot_name in ["foot_l", "foot_r"]:
+		var foot := skel.find_bone(foot_name)
+		if foot < 0:
+			continue
+		var world_y := (skel.global_transform * skel.get_bone_global_pose(foot).origin).y
+		if world_y < -0.01:
+			lift = maxf(lift, -world_y)
+	if lift > 0.0:
+		pose = skel.get_bone_pose_position(pelvis)
+		skel.set_bone_pose_position(pelvis, pose + Vector3(0.0, minf(lift, 0.04), 0.0))

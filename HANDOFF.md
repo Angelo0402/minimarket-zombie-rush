@@ -1,3 +1,23 @@
+## 2026-12-25 — Grok: natural Operator / co-op / zombie walk
+Angelo said the walk animation felt fake. Work stayed on `dot/v930-visual-integration` after pull to `54000c0`. Muse and Dot commits were left intact. Main untouched. PR #2 stays closed. No APK. Renderer stays Mobile. Movement speed, auto-sprint, SWITCH, ammo, and co-op sync were not changed.
+
+### What looked fake
+- Operator walk/run/strafe clips are in-place. Measured planted-foot speeds: walk **1.20 m/s**, run **2.35 m/s**, strafe **0.48 m/s**. Gameplay move is **3.75 m/s** and auto-sprint **5.06 m/s**, but clips played at 1.0x, so the planted foot skated.
+- Idle/walk/run used a 0.08 s snap. Strafe always played `strafe_right`.
+- `OperatorGrip` locks both arms to the weapon, so the authored arm swing never shows. The aim pose stayed rigid, and the shoulder camera had no step bob.
+- Muse zombie Walk cycle measures **~1.32 m**, but the phase stride was **1.14 m**, so the stance foot shuffled. Stop-to-idle hold was 0.08 s.
+- Campaign co-op remotes only swapped `walk_forward` / `aim_idle`. Internet co-op remotes did not play locomotion clips.
+
+### What changed
+- `Chars.drive()` now speed-matches Operator playback (`speed_scale = gait / authored m/s`), blends 0.26 s, picks left/right strafe, and keeps a short gait settle on stop. Manual `AnimationPlayer.advance()` already honors `speed_scale` (verified on Godot 4.8).
+- Small pelvis step bob, chest follow after the grip pose, cheap foot sink snap, and a matching shoulder-camera `v_offset`. Arms stay in the weapon hold so aim/reload stay intact. No full foot IK: too heavy for the mobile budget and unnecessary while the clips already plant near y=0.
+- Campaign and internet co-op avatars drive from travel speed/strafe. Zombie Muse walk/run strides are 1.32 / 1.39 m, with a 0.14 s stance hold.
+- Honest leftover: strafe authored speed is far below 3.75 m/s, so a fast strafe still slides some even at the 3.2x cap. No turn-in-place clip exists on the Operator.
+
+### Proof
+`WALK_ANIM_SMOKE PASS` (live run scale 1.6, bob 0.018), `ATMOSPHERE_FX_SMOKE PASS`, `DOT_VISUAL_PASS_SMOKE PASS`, `SETTINGS_QA` failures=[], `DISTRITO_V3_SMOKE PASS`, `GAMEPLAY_SWITCH_AMMO_ASSIST PASS`, switch HUD smoke PASS, `internet_block1` PASS, `MAP_EXPAND_SMOKE PASS`, `VISUAL12_COMPLETE PASS`, `CAMPAIGN_COOP_SMOKE PASS`, `OPERATOR_CHARACTER_SMOKE PASS`, `DEATH_ANIM_SMOKE PASS`, auto-sprint smoke PASS, walker pop smoke PASS, `mobile_budget_smoke` PASS.
+Captures: `/opt/cursor/artifacts/walk_before.mp4`, `/opt/cursor/artifacts/walk_after.mp4`, `/opt/cursor/artifacts/walk_before_idle.png`, `/opt/cursor/artifacts/walk_before_walk.png`, `/opt/cursor/artifacts/walk_before_stop.png`, `/opt/cursor/artifacts/walk_before_strafe.png`, `/opt/cursor/artifacts/walk_after_idle.png`, `/opt/cursor/artifacts/walk_after_walk.png`, `/opt/cursor/artifacts/walk_after_stop.png`, `/opt/cursor/artifacts/walk_after_strafe.png`.
+
 ## 2026-12-25 — Grok: 2x night map + complete 12 graphics upgrades
 Angelo asked Grok on Dec 25 to finish the bigger night map and all 12 graphics upgrades on `dot/v930-visual-integration`. Pulled HEAD `a116cfb`. Muse 01–04 and Dot 05/09/11/12 commits were left intact and reused. Main untouched. PR #2 stays closed. No APK. Renderer stays Mobile. No ray tracing claim. Co-op, HUD, Operator, SWITCH, 60/∞ ammo, and aim-assist removal kept.
 

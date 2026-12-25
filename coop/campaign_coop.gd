@@ -276,9 +276,14 @@ func _update_avatar(peer: int, _delta: float) -> void:
 	if bool(p.down):
 		Chars.play(node, "downed_idle", 0.15)
 	elif before.distance_to(node.position) > 0.012:
-		Chars.play(node, "walk_forward", 0.12)
+		var travel := node.position - before
+		var spd := travel.length() / maxf(_delta, 0.001)
+		var local := Basis(Vector3.UP, -node.rotation.y) * travel
+		var strafing := absf(local.x) > absf(local.z) and spd > 0.35
+		Chars.drive(node, spd, strafing, false, false, false, false, signf(local.x), _delta)
+		Chars.apply_step_bob(node)
 	else:
-		Chars.play(node, "aim_idle", 0.15)
+		Chars.drive(node, 0.0, false, false, false, false, false, 0.0, _delta)
 
 func _host_revive(delta: float) -> void:
 	for peer in peers:

@@ -232,6 +232,7 @@ func _process(delta:float) -> void:
 			status="DISCONNECTED"; matched=false
 	_publish_revive_hold()
 	_move_local(delta)
+	_drive_remotes(delta)
 	if is_host and matched: _host_sim(delta)
 	_follow_camera()
 	send_t-=delta
@@ -274,10 +275,30 @@ func _move_local(delta:float) -> void:
 	if input.length()>0.1:
 		(me.node as Node3D).rotation.y=lerp_angle((me.node as Node3D).rotation.y,atan2(-input.x,-input.y),0.28)
 		me.yaw=(me.node as Node3D).rotation.y
-		Chars.play(me.node,"walk_forward")
-	else: Chars.play(me.node,"aim_idle" if fire_held else "idle")
+		Chars.drive(me.node, 3.4 * input.length(), absf(input.x) > absf(input.y), false, fire_held, false, false, input.x, delta)
+		Chars.apply_step_bob(me.node)
+	else:
+		Chars.drive(me.node, 0.0, false, false, fire_held, false, false, 0.0, delta)
 	if fire_held or (auto and matched and int(elapsed*2)%2==0):
 		if int(elapsed*8)!=int((elapsed-delta)*8): _fire()
+
+func _drive_remotes(delta: float) -> void:
+	for peer in players:
+		if int(peer) == _local_peer():
+			continue
+		var p: Dictionary = players[peer]
+		if not is_instance_valid(p.node):
+			continue
+		var node: Node3D = p.node
+		if bool(p.downed):
+			Chars.play(node, "downed_idle", 0.15)
+			continue
+		var spd := float(p.get("loco_spd", 0.0))
+		var axis := float(p.get("loco_axis", 0.0))
+		Chars.drive(node, spd, absf(axis) > 0.02 and spd > 0.35, false, false, false, false, axis, delta)
+		Chars.apply_step_bob(node)
+		p.loco_spd = maxf(0.0, spd - 8.0 * delta)
+		players[peer] = p
 
 func _follow_camera() -> void:
 	var me: Dictionary = players.get(_local_peer(), {})
@@ -449,9 +470,14 @@ func _on_msg(m:Dictionary) -> void:
 			if not players.has(peer):
 				_spawn_player(peer,String(m.get("look","operator_sand")),pos)
 				if is_host: authority.wallets[peer]=0
-			players[peer].pos=pos; (players[peer].node as Node3D).position=pos
+			var remote: Node3D = players[peer].node
+			var travel: Vector3 = pos - (players[peer].pos as Vector3)
+			players[peer].loco_spd = travel.length() / 0.08
+			var local := Basis(Vector3.UP, -remote.rotation.y) * travel
+			players[peer].loco_axis = local.x
+			players[peer].pos=pos; remote.position=pos
 			if m.has("yaw"):
-				players[peer].yaw=float(m.yaw); (players[peer].node as Node3D).rotation.y=float(m.yaw)
+				players[peer].yaw=float(m.yaw); remote.rotation.y=float(m.yaw)
 			if not is_host and m.has("hp"): players[peer].hp=int(m.hp)
 			if not is_host and m.has("downed"): players[peer].downed=bool(m.downed)
 			if m.has("revive_held"): players[peer].revive_held=bool(m.revive_held)

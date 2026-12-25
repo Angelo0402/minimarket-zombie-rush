@@ -38,7 +38,7 @@ static func tick(a:Node3D,dt:float)->void:
 		var still:=0. if moving else float(a.get_meta(&"walker_still_time",1.))+dt
 		a.set_meta(&"walker_still_time",still)
 		var previous:StringName=a.get_meta(&"walker_clip",&"")
-		var hold:=not moving and distance<=0.0001 and still<0.08 and previous in [&"Walk",&"Run"]
+		var hold:=not moving and distance<=0.0001 and still<0.14 and previous in [&"Walk",&"Run"]
 		var key:=previous if hold else (&"Walk" if moving else &"Idle")
 		if muse and runner and moving: key=&"Run"
 		# Phase never resets on clip change: Idle->Walk keeps the alternating
@@ -51,7 +51,9 @@ static func tick(a:Node3D,dt:float)->void:
 		# (x0.91 runner scale = 1.28), heavy x1.54x0.90 = 1.58. The old
 		# 1.35/1.68 strides ran the phase slow and skated the stance foot.
 		var stride:=1.65 if heavy else (1.68 if runner else 1.35)
-		if muse: stride=1.58 if heavy else (1.28 if runner else 1.14)
+		# Muse Walk cycle measures ~1.32 m and Run ~1.39 m. The old 1.14 m
+		# walk stride advanced the phase too fast and shuffled the stance foot.
+		if muse: stride=1.58 if heavy else (1.39 if runner else 1.32)
 		phase=fposmod(phase+(distance/stride if moving else (0. if hold else dt/length)),1.)
 		a.set_meta(&"walker_cycle",phase)
 		pose(a,key,phase)
