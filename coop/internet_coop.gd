@@ -303,19 +303,23 @@ func _host_fire(peer:int) -> void:
 	var p=players.get(peer,{}); if p.is_empty() or bool(p.downed): return
 	var yaw := float(p.get("yaw",(p.node as Node3D).rotation.y))
 	var facing := Vector3(-sin(yaw),0,-cos(yaw)).normalized()
-	var best=0; var best_score=-1.0
+	var origin: Vector3 = (p.pos as Vector3) + Vector3.UP * 1.2
+	var best=0
+	var best_t:=14.0
 	for id in zombies:
-		var to := (zombies[id].pos as Vector3) - (p.pos as Vector3)
-		to.y = 0.0
-		var dist := to.length()
-		if dist > 14.0 or dist < 0.2: continue
-		var dot := to.normalized().dot(facing)
-		if dot < 0.45 or not _los_clear(p.pos,zombies[id].pos): continue
-		var score := dot * 2.0 + (1.0 - dist/14.0)
-		if score > best_score:
-			best_score = score; best = id
-	if best==0: return # no 360 fallback: shots need facing + line of sight
-	aim_locks += 1
+		var chest: Vector3 = (zombies[id].pos as Vector3) + Vector3.UP * 1.1
+		var to := chest - origin
+		var t := to.dot(facing)
+		if t < 0.2 or t > best_t:
+			continue
+		var closest := origin + facing * t
+		if closest.distance_to(chest) > 0.55:
+			continue
+		if not _los_clear(p.pos, zombies[id].pos):
+			continue
+		best_t = t
+		best = id
+	if best==0: return # shot follows facing; no target snap or cone magnet
 	zombies[best].hp=int(zombies[best].hp)-34
 	_send({"t":"shot","peer":peer,"zombie":best})
 	if int(zombies[best].hp)<=0:

@@ -195,7 +195,8 @@ var pitch := 0.0
 const UpgradeKiosk=preload("res://levels/upgrade_kiosk.gd")
 var upgrade_kiosk:CanvasLayer
 const SHOP_COSTS := {"minigun":30,"flame":40,"rapid":25,"extended_mag":18,"quick_reload":22,"coin_magnet":16}
-const SPECIAL_CAPACITY := {"minigun":24,"flame":14}
+const SPECIAL_CAPACITY := {"minigun":60,"flame":60}
+const WEAPON_ROUNDS := 60
 const Arsenal=preload("res://arsenal_weapons.gd")
 const ArsenalModels=preload("res://levels/arsenal_models.gd")
 var burst_left:=0
@@ -213,8 +214,8 @@ var minigun_rotor: Node3D
 var shoot_touch:=-1
 var shoot_mouse:=false
 var switch_button: Button
-const PISTOL_CAPACITY := 12
-const RIFLE_CAPACITY := 9
+const PISTOL_CAPACITY := 60
+const RIFLE_CAPACITY := 60
 const MARKET_WALL_POSE=preload("res://levels/market_wall_pose.gd")
 const DOOR_Z := 9.03
 const DOOR_HALF_WIDTH := 1.40
@@ -239,7 +240,6 @@ var tick := 0.0
 var aim_desktop := false
 var fire_focus_left := 0.0
 var fire_focus_blend := 0.0
-var aim_assist_locks := 0
 var dry_click:AudioStreamPlayer
 var dry_click_count:=0
 var dry_click_next:=0.0
@@ -1267,9 +1267,9 @@ func build_ui() -> void:
 		var left_home:=Vector2(122,controls.size.y-126)
 		touch_art.movement(controls,touch_start if touch_id>=0 else left_home,stick*48.0 if touch_id>=0 else Vector2.ZERO,TOUCH_RADIUS)
 	)
-	controls.set_process(true)
+	controls.set_process(false)
 	ui.resized.connect(controls.queue_redraw)
-	get_tree().process_frame.connect(controls.queue_redraw)
+	controls.queue_redraw()
 	switch_button=Button.new()
 	switch_button.text="WEAPON"
 	switch_button.add_theme_font_size_override("font_size",21)
@@ -1305,7 +1305,7 @@ func refresh() -> void:
 	mobile_combat_hud.update_status(health,money)
 	var grade: String=str(call("active_weapon_rarity")) if has_method("active_weapon_rarity") else "Common"
 	mobile_combat_hud.update_hud(weapon_label,ammo,wave,wave_actors.size()+wave_queue.size(),grade,wave_mode)
-	var capacity:=special_capacity(special_weapon) if not special_weapon.is_empty() else rifle_capacity() if using_rifle else PISTOL_CAPACITY
+	var capacity:=0 if special_weapon.is_empty() and not using_rifle else special_capacity(special_weapon) if not special_weapon.is_empty() else rifle_capacity()
 	var countdown:=ceili(wave_delay) if wave_mode and wave_delay>0.0 and not wave_cleared and wave_actors.is_empty() and wave_queue.is_empty() else 0
 	var polish_visible:=not intro_playing and not changing_map and not resetting_run and health>0
 	mobile_combat_hud.update_combat_polish(health,capacity,countdown,tick<rifle_pickup_notice_until,polish_visible)
@@ -1469,6 +1469,8 @@ func _input(e: InputEvent) -> void:
 			touch_id=-1
 			stick=Vector2.ZERO
 			auto_sprint_active=false
+			if is_instance_valid(fire_controls):
+				fire_controls.queue_redraw()
 		if e.index==look_id:
 			look_id=-1
 			if e.canceled:
@@ -1504,6 +1506,10 @@ func _input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode==KEY_Q:
 		cycle_weapon()
 		return
+	if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		cycle_weapon()
+		get_viewport().set_input_as_handled()
+		return
 	if e is InputEventScreenTouch:
 		var v:=get_viewport().get_visible_rect()
 		if e.index==touch_id or e.index==look_id or e.index==shoot_touch:
@@ -1520,6 +1526,8 @@ func _input(e: InputEvent) -> void:
 				touch_id=e.index
 				touch_start=e.position
 				stick=Vector2.ZERO
+				if is_instance_valid(fire_controls):
+					fire_controls.queue_redraw()
 		elif look_id<0:
 			look_id=e.index
 	elif e is InputEventScreenDrag:
@@ -1527,6 +1535,8 @@ func _input(e: InputEvent) -> void:
 			var drift: Vector2=e.position-touch_start
 			var strength:=minf(1.0,drift.length()/TOUCH_RADIUS)
 			stick=drift.normalized()*maxf(0.0,(strength-TOUCH_DEAD_ZONE)/(1.0-TOUCH_DEAD_ZONE))
+			if is_instance_valid(fire_controls):
+				fire_controls.queue_redraw()
 		elif e.index==shoot_touch and look_id<0:
 			# The same right thumb can aim while holding Fire.
 			aim(e.relative)
@@ -1637,48 +1647,6 @@ func movement_world(v:Vector2)->Vector3:
 	var flat:=Vector3(v.x,0,v.y)
 	return Basis(Vector3.UP,yaw)*flat
 
-# Mobile aim assist while FIRE is held. Pulls shoulder aim onto a zombie already
-# in front of the camera. Does not turn through walls and does not touch mouse aim.
-func mobile_aim_assist(dt:float)->void:
-	if shoot_touch<0 and not gamepad.trigger:
-		return
-	if not is_instance_valid(player) or wave_actors.is_empty() or health<=0:
-		return
-	var forward:=Basis(Vector3.UP,yaw)*Vector3.FORWARD
-	var origin:=player.position+Vector3.UP*1.35
-	var best:Node3D=null
-	var best_dot:=0.72
-	for actor in wave_actors:
-		if not is_instance_valid(actor) or not tower_actor_active(actor) or actor.has_meta(GroundEmergence.ACTIVE):
-			continue
-		var chest:=actor.position+Vector3.UP*1.15
-		var to:=chest-origin
-		var dist:=to.length()
-		if dist<0.85 or dist>16.0:
-			continue
-		var dir:=to/dist
-		var dot:=dir.dot(forward)
-		if dot<best_dot:
-			continue
-		var wall:=nearest_contact(origin,chest,true)
-		if wall.kind!=0 and origin.distance_to(wall.point)<dist-0.35:
-			continue
-		best_dot=dot
-		best=actor
-	if best==null:
-		return
-	var flat:=best.position-player.position
-	flat.y=0.0
-	if flat.length_squared()<0.04:
-		return
-	var desired:=atan2(-flat.x,-flat.z)
-	var diff:=wrapf(desired-yaw,-PI,PI)
-	var step:=clampf(diff,-3.5*dt,3.5*dt) # eased pull, never a one-frame snap
-	if absf(step)<0.0001:
-		return
-	yaw=wrapf(yaw+step,-PI,PI)
-	aim_assist_locks+=1
-
 func _process(dt: float) -> void:
 	if is_instance_valid(tower_lift) and (tower_lift.riding or tower_lift.selecting):
 		return
@@ -1776,7 +1744,6 @@ func _process(dt: float) -> void:
 		if is_instance_valid(operator_grip):
 			operator_grip.pitch=pitch
 			operator_grip.step(dt,float(player.get_meta("hero_reload_pose_left",0.0)))
-	mobile_aim_assist(dt)
 	move_camera(dt)
 	muzzle_sprite.tick(dt)
 	advance_shots(dt)
@@ -1950,7 +1917,9 @@ func cycle_weapon() -> void:
 	refresh()
 
 func special_capacity(key:String)->int:
-	return int(Arsenal.profile(key).get("capacity",SPECIAL_CAPACITY.get(key,0)))
+	if Arsenal.CATALOG.has(key) or SPECIAL_CAPACITY.has(key):
+		return WEAPON_ROUNDS
+	return 0
 
 func special_keys()->Array:
 	return SPECIAL_CAPACITY.keys()+Arsenal.CATALOG.keys()
@@ -1975,7 +1944,7 @@ func buy_upgrade(key:String) -> bool:
 	return true
 
 func rifle_capacity()->int:
-	return RIFLE_CAPACITY+(3 if upgrades.has("extended_mag") else 0)
+	return WEAPON_ROUNDS
 
 func hold_fire_allowed() -> bool:
 	if Arsenal.CATALOG.has(special_weapon):
@@ -2175,15 +2144,8 @@ func emit_round(mode:String,rifle_shot:bool)->void:
 	elif rifle_shot:
 		rifle_ammo-=1
 	else:
-		if pistol_ammo<=0:
-			pistol_ammo=PISTOL_CAPACITY
-			if not upgrades.has("quick_reload"):
-				if player.has_meta(&"organic_hero_active") or player.has_meta("angelo_character"):
-					player.set_meta(&"hero_reload_pose_left", HERO_RELOAD_POSE_SECONDS)
-				equip(false)
-				refresh()
-				return
-		pistol_ammo-=1
+		# Handgun stays unlimited. Keep the stored count full for saves/HUD.
+		pistol_ammo=PISTOL_CAPACITY
 		if player.has_meta(&"organic_hero_active"):
 			HeroHandgunRecoil.accept(player)
 	if player.has_meta(&"hero_reload_pose_left"):
@@ -3655,7 +3617,7 @@ func refresh_night_ammo_labels()->void:
 
 func refill_owned_ammo()->bool:
 	var rifle_cap:int=int(call("rifle_capacity")) if has_method("rifle_capacity") else RIFLE_CAPACITY
-	var can_refill:=pistol_ammo<PISTOL_CAPACITY or (weapon_collected and rifle_ammo<rifle_cap)
+	var can_refill:=weapon_collected and rifle_ammo<rifle_cap
 	for key in special_keys():
 		can_refill=can_refill or (upgrades.has(key) and int(special_ammo.get(key,0))<special_capacity(key))
 	if not can_refill:

@@ -64,7 +64,7 @@ func ammo_warning()->String:
 	if not show_polish() or capacity<=0 or rounds<0:
 		return ""
 	if rounds==0:
-		return "RELOAD" if weapon=="PISTOL" else ""
+		return "" if weapon=="PISTOL" else ""
 	return "LOW AMMO" if rounds<=maxi(1,floori(float(capacity)*0.25)) else ""
 
 func update_status(hp:int,cash:int)->void:

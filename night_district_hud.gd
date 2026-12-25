@@ -94,7 +94,7 @@ func configure(g:Node3D,presentation_only:bool=false)->void:
 		g.switch_button.offset_right=-42
 		g.switch_button.offset_top=-297
 		g.switch_button.offset_bottom=-224
-	for spec in [["aim",-252,-210],["jump",-122,-285],["crouch",-285,-122],["reload",-235,-52]]:
+	for spec in [["aim",-252,-210],["jump",-122,-285],["crouch",-285,-122],["switch",-268,-42]]:
 		var b:=Button.new()
 		b.name="Hud_"+String(spec[0])
 		b.focus_mode=Control.FOCUS_NONE
@@ -102,8 +102,9 @@ func configure(g:Node3D,presentation_only:bool=false)->void:
 		b.tooltip_text=String(spec[0]).to_upper()
 		add_child(b)
 		b.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-		b.offset_left=int(spec[1])-32; b.offset_right=int(spec[1])+32
-		b.offset_top=int(spec[2])-32; b.offset_bottom=int(spec[2])+32
+		var radius:=36 if spec[0]=="switch" else 32
+		b.offset_left=int(spec[1])-radius; b.offset_right=int(spec[1])+radius
+		b.offset_top=int(spec[2])-radius; b.offset_bottom=int(spec[2])+radius
 		action_buttons[spec[0]]=b
 		b.pressed.connect(_action_press.bind(String(spec[0])))
 		b.button_down.connect(func(): if spec[0]=="aim": aim_held=true)
@@ -128,14 +129,9 @@ func _action_press(kind:String)->void:
 		"crouch":
 			crouched=not crouched
 			game.player.scale.y=0.78 if crouched else 1.0
-		"reload":
-			if game.special_weapon.is_empty() and not game.using_rifle and game.pistol_ammo<game.PISTOL_CAPACITY and reload_left<=0.0:
-				reload_left=0.9
-				game.fire_cd=maxf(game.fire_cd,0.9)
-				if game.player.has_meta(&"organic_hero_active") or game.player.has_meta("angelo_character"):
-					game.player.set_meta(&"hero_reload_pose_left",0.9)
-				game.pistol_ammo=game.PISTOL_CAPACITY
-				game.sync_weapon(); game.refresh()
+		"switch":
+			if game.has_method("cycle_weapon"):
+				game.cycle_weapon()
 		"melee":
 			if melee_cd>0.0: return
 			melee_cd=0.55
@@ -352,17 +348,17 @@ func _draw()->void:
 	elif open_pickup_notice:
 		word("RIFLE",center,top+52,15,POWER_COLOR,0.5)
 	# Bottom-center compact ammo only.
-	var ammo_text:=str(ammo_count)
+	var ammo_text:="∞" if weapon=="pistol" else str(ammo_count)
 	rect_border(Rect2(center-62,size.y-58,124,44))
 	gun(Vector2(center-48,size.y-44),weapon,0.9)
-	word(ammo_text,center+48,size.y-24,28,INK if ammo_count>0 else COMBO_COLOR,1.0)
+	word(ammo_text,center+48,size.y-24,28,INK if weapon=="pistol" or ammo_count>0 else COMBO_COLOR,1.0)
 	if not open_ammo_warning.is_empty():
 		word(open_ammo_warning,center,size.y-66,14,MONEY_COLOR,0.5)
-	# Essential touch buttons only: AIM / JUMP / CROUCH / RELOAD around FIRE.
-	var labels:={"aim":"AIM","jump":"JUMP","crouch":"CROUCH","reload":"RELOAD"}
+	# Essential touch buttons only: AIM / JUMP / CROUCH / SWITCH around FIRE.
+	var labels:={"aim":"AIM","jump":"JUMP","crouch":"CROUCH","switch":"SWITCH"}
 	for kind in action_buttons:
 		if not labels.has(kind):
 			continue
 		var b:Control=action_buttons[kind]
-		var active:bool=(kind=="aim" and aim_held) or (kind=="crouch" and crouched) or (kind=="reload" and reload_left>0.0)
-		circle_button(action_bounds(b).get_center(),30,labels[kind],INK,active)
+		var active:bool=(kind=="aim" and aim_held) or (kind=="crouch" and crouched)
+		circle_button(action_bounds(b).get_center(),34.0 if kind=="switch" else 30.0,labels[kind],INK,active)

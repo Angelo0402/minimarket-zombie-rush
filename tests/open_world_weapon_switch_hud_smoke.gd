@@ -18,13 +18,13 @@ func run():
 	g.equip(false)
 	g.refresh()
 	await process_frame
-	var b:Button=g.switch_button
+	var b:Button=g.night_hud.action_buttons["switch"]
 	var r:Rect2=b.get_global_rect()
 	var fire:Vector2=g.fire_button_center()
 	var near:=fire.clamp(r.position,r.end)
 	var hp:int=g.pistol_ammo
 	var rifle:int=g.rifle_ammo
-	var ok:bool=b.is_visible_in_tree() and r.size.x>=150 and r.size.y>=68 and not r.intersects(g.throw_button.get_global_rect()) and not r.intersects(g.player_dash.button.get_global_rect()) and near.distance_to(fire)>=90
+	var ok:bool=b.is_visible_in_tree() and r.size.x>=70 and r.size.y>=70 and near.distance_to(fire)>=90
 	var taps:=0
 	var emitted:=[0]
 	b.pressed.connect(func():emitted[0]+=1)

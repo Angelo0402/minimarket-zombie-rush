@@ -103,6 +103,8 @@ func add_joint(bone_label:String, parent_bone:int, driver:Node3D)->int:
 	return idx
 
 func _process(_dt:float)->void:
+	if not is_visible_in_tree():
+		return
 	var weight:=1.0
 	if market_guard!=null:
 		for i in controls.size():

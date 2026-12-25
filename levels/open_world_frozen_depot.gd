@@ -67,6 +67,12 @@ func block_sign(words:String,at:Vector3,tint:Color,pixel_scale:=.008)->void:
 
 func _process(_dt:float)->void:
 	if _capture or not is_instance_valid(_host.player):return
+	if _host.player.global_position.distance_squared_to(global_position)>70.0*70.0:
+		for lamp in _lamps:
+			if lamp.visible:
+				lamp.visible=false
+				lamp.light_energy=0.0
+		return
 	var p:=to_local(_host.player.global_position)
 	for i in _lamps.size():
 		var l:=_lamps[i]
