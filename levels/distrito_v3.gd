@@ -10,6 +10,7 @@ extends Node3D
 
 const MODEL := preload("res://art/props/distrito_minimarket_v3.glb")
 const Colliders := preload("res://levels/distrito_v3_colliders.gd")
+const MatShader := preload("res://levels/distrito_materials.gdshader")
 const Self := preload("res://levels/distrito_v3.gd")
 const OFFSET := Vector3(0, 0, 55)
 
@@ -48,6 +49,7 @@ static func spawn(parent: Node) -> Node3D:
 	model.name = "DistritoModel"
 	node.add_child(model)
 	node._apply_lod(model)
+	node._apply_materials(model)
 	node._register_colliders(parent)
 	node._stage_spots()
 	return node
@@ -68,6 +70,62 @@ func _apply_lod(model: Node) -> void:
 			else:
 				mi.visibility_range_end = 60.0
 				mi.visibility_range_end_margin = 6.0
+
+# Muse 01-04 materials PRUEBA. Profiles: Performance/Balanced/Quality
+# (settings.cfg graphics/profile, default balanced; --gfx=<name> override).
+# Skips emissive signo/neon (Dot 11 bloom lane). Approximations labeled in shader.
+static func gfx_profile() -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--gfx="):
+			return a.trim_prefix("--gfx=").to_lower()
+	var cfg := ConfigFile.new()
+	if cfg.load("user://settings.cfg") == OK:
+		return str(cfg.get_value("graphics", "profile", "balanced")).to_lower()
+	return "balanced"
+
+func _apply_materials(model: Node) -> void:
+	var profile := gfx_profile()
+	var quality := 0.0 if profile == "performance" else (2.0 if profile == "quality" else 1.0)
+	var applied := 0
+	for child in model.find_children("*", "MeshInstance3D", true, false):
+		if not (child is MeshInstance3D):
+			continue
+		var mi := child as MeshInstance3D
+		var n := mi.name.to_lower()
+		if n.contains("signo_") or n.contains("neon_") or n.contains("luz"):
+			continue
+		# category: [noise_scale, roughness, metallic, ao]
+		var cat := [1.4, 0.85, 0.0, 0.35]
+		if n.contains("asfalto"):
+			cat = [2.2, 0.62, 0.0, 0.30] # wet asphalt smoother patches
+		elif n.contains("aceras") or n.contains("concreto"):
+			cat = [1.8, 0.92, 0.0, 0.38]
+		elif n.contains("vidrio") or n.contains("cristal"):
+			cat = [0.6, 0.18, 0.1, 0.10]
+		elif n.contains("metal") or n.contains("poste") or n.contains("reja"):
+			cat = [1.0, 0.42, 0.65, 0.28]
+		elif n.begins_with("int__"):
+			cat = [1.1, 0.80, 0.0, 0.30]
+		for s in mi.mesh.get_surface_count():
+			var src := mi.mesh.surface_get_material(s)
+			var mat := ShaderMaterial.new()
+			mat.shader = MatShader
+			var base := Color(0.5, 0.5, 0.5)
+			if src is StandardMaterial3D:
+				base = (src as StandardMaterial3D).albedo_color
+			mat.set_shader_parameter("base_color", base)
+			mat.set_shader_parameter("noise_scale", cat[0])
+			mat.set_shader_parameter("roughness_base", cat[1])
+			mat.set_shader_parameter("metallic_base", cat[2])
+			mat.set_shader_parameter("ao_strength", cat[3] if quality > 0.0 else cat[3] * 0.5)
+			mat.set_shader_parameter("normal_strength", 0.0 if quality == 0.0 else 0.35)
+			mat.set_shader_parameter("quality", quality)
+			if src is StandardMaterial3D and (src as StandardMaterial3D).emission_enabled:
+				mat.set_shader_parameter("emission_color", (src as StandardMaterial3D).emission)
+				mat.set_shader_parameter("emission_energy", (src as StandardMaterial3D).emission_energy_multiplier)
+			mi.set_surface_override_material(s, mat)
+			applied += 1
+	print("VISUAL12 materials applied=", applied, " profile=", profile)
 
 func _register_colliders(parent: Node) -> void:
 	if not ("map_boxes" in parent):

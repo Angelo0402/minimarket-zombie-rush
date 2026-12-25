@@ -1115,3 +1115,11 @@ Parent HEAD was 037021f. main not touched. No new branch.
 - Parches Grok 716bec6+86eb571 sobre 037021f, correcciones Muse: yaw/atan2, yaw guest sync, revive cancela teclado/disconnect, disparo LOS sin fallback 360, revive LOS, spawn >=4m, HP host, cap restaura 16.9ms, pose-skip dt x3, aim eased.
 - Smokes internet_block1 PASS, mobile_budget PASS. Captura 2 players wave1 aim_locks3.
 - Pendiente: zombie arena primitivo, dos telefonos, Galaxy 60fps, mapa grande co-op.
+
+## Muse 2026-12-24 night ET — Visual12 materiales 01-04 PRUEBA
+- Dot master prompt, correccion Angelo: Muse solo 01-04 (noise/normal/roughness/AO), Grok 06/07/08/10, Dot 05/09/11/12. No 07/08 Muse.
+- 6 agentes auditoria reales. Renderer Mobile, sin perfiles graficos previos.
+- Nuevo `levels/distrito_materials.gdshader`: noise procedural triplanar-lite, normal perturb aprox (sin textura), roughness por categoria (asfalto humedo 0.62, concreto 0.92, vidrio 0.18, metal 0.42/metallic .65), AO aprox grieta+suelo. Etiquetado aprox movil, no RT. Emision original preservada; signo/neon/luz intactos (Dot bloom).
+- `levels/distrito_v3.gd` aplica a 71 superficies distrito Bob; perfiles Performance/Balanced/Quality via settings.cfg graphics/profile o --gfx=, default balanced. Performance: sin normal perturb, AO mitad, 1 octava.
+- Pruebas: visual12_materials_smoke PASS applied=71; distrito_v3_smoke rc0; round_director rc0; hud_layout 6/6 true (falla solo guardar PNG ruta); campaign_coop_smoke timeout VM 120s, no veredicto. Captura antes/despues misma escena gameplay real entregada a Angelo.
+- Galaxy 60 FPS NO medido. Main intacto 367b90e.
