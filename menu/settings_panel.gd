@@ -15,6 +15,7 @@ var save_error:Label
 var back_button:Button
 var tabs:TabContainer
 var resolution:OptionButton
+var visual_profile:OptionButton
 
 func _ready()->void:
 	add_theme_constant_override("separation",10)
@@ -54,6 +55,16 @@ func _ready()->void:
 	resolution.add_theme_font_size_override("font_size", 24)
 	graphics.add_child(resolution)
 	resolution.item_selected.connect(update_render_scale)
+	add_label("Visual Quality",24,Color("#fafff1"),graphics)
+	visual_profile = OptionButton.new()
+	visual_profile.name = "VisualProfile"
+	visual_profile.add_item("Performance")
+	visual_profile.add_item("Balanced")
+	visual_profile.add_item("Quality")
+	visual_profile.custom_minimum_size.y = 54
+	visual_profile.add_theme_font_size_override("font_size", 24)
+	graphics.add_child(visual_profile)
+	visual_profile.item_selected.connect(update_visual_profile)
 	save_error=add_label("Could not save settings.",20,Color("#ffa5a0"))
 	save_error.hide()
 	back_button=make_button(self,"BACK",24)
@@ -117,6 +128,7 @@ func sync_from_disk()->void:
 	invert_horizontal.set_pressed_no_signal(Settings.read_invert(file,"invert_look_x"))
 	invert_vertical.set_pressed_no_signal(Settings.read_invert(file,"invert_look_y"))
 	resolution.select(1 if is_equal_approx(Settings.read_render_scale(file),0.75) else 0)
+	visual_profile.select(Settings.VISUAL_PROFILES.find(Settings.read_visual_profile(file)))
 
 func update_sensitivity(value:float)->void:
 	if Settings.save_value("look_sensitivity",value)!=OK:
@@ -157,3 +169,18 @@ func update_render_scale(index: int) -> void:
 		return
 	save_error.hide()
 	get_viewport().scaling_3d_scale = scale3d
+
+
+func update_visual_profile(index: int) -> void:
+	if index < 0 or index >= Settings.VISUAL_PROFILES.size():
+		return
+	var value: String = Settings.VISUAL_PROFILES[index]
+	if Settings.save_visual_profile(value) != OK:
+		sync_from_disk()
+		save_error.show()
+		return
+	save_error.hide()
+	if is_instance_valid(game):
+		var visual_pass := game.get_node_or_null("DotVisualPass")
+		if is_instance_valid(visual_pass) and visual_pass.has_method("apply_profile"):
+			visual_pass.call("apply_profile", value)

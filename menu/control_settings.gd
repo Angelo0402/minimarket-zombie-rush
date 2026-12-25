@@ -35,3 +35,21 @@ static func read_render_scale(file: ConfigFile) -> float:
 	if (value is float or value is int) and is_equal_approx(float(value), 0.75):
 		return 0.75
 	return 1.0
+
+
+const VISUAL_PROFILES := ["performance", "balanced", "quality"]
+
+static func normalize_visual_profile(value: Variant) -> String:
+	if value is String and VISUAL_PROFILES.has(value):
+		return value
+	return "balanced"
+
+static func read_visual_profile(file: ConfigFile) -> String:
+	return normalize_visual_profile(file.get_value("graphics", "visual_profile", "balanced"))
+
+static func save_visual_profile(value: String) -> Error:
+	if not VISUAL_PROFILES.has(value):
+		return ERR_INVALID_PARAMETER
+	var file := read()
+	file.set_value("graphics", "visual_profile", value)
+	return file.save(SETTINGS_PATH)
