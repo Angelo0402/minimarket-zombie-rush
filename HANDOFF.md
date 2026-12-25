@@ -1,3 +1,20 @@
+## 2026-12-25 — Muse: restore the good Pack3 cars (PRUEBA)
+Angelo: "los carros están malos, pon los que estaban antes." The Pack3 cars
+(a5eeae5, Comrade1280 CC-BY) were still in the repo; Grok's visual12 pass
+(`54000c0`) whitened them: `visual12_apply.gd` replaced textured materials
+with `distrito_materials` shader, which has no albedo texture input, so only
+white `albedo_color` survived. Expansion cars were also raw GLB instances.
+
+Fix: `visual12_apply.gd` skips textured materials and `ExpandCar` nodes;
+`open_world_expand.gd` spawns expansion cars through the same
+`blender_street_assets.spawn_car` path as the alarm cars (pack paint + optics).
+No new models, no main change, no APK, Mobile renderer kept.
+
+Proof: `CARS_RESTORE PASS alarm=4 expand=12 bodies=16 textured=16 optics=16`,
+pack3 cars/facades PASS, `VISUAL12_COMPLETE PASS distrito=73 expand=24`,
+`MAP_EXPAND_SMOKE PASS`. Real gameplay capture Title->Play, Operator walking
+past restored yellow Pack3 car, 40/40 unique frames. Galaxy 60 FPS unproven.
+
 ## 2026-12-25 — Grok: Operator strafe, backpedal, and turn-in-place
 Angelo asked for the leftover locomotion clips from the walk fix (`deab917`). Work stayed on `dot/v930-visual-integration` after pull. Muse and Dot commits were left intact. Main untouched. PR #2 stays closed. No APK. Renderer stays Mobile. Movement speed, auto-sprint, SWITCH, ammo, and co-op sync were not changed.
 

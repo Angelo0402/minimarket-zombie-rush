@@ -21,6 +21,11 @@ static func apply(root: Node) -> int:
 			if not (src is StandardMaterial3D):
 				continue
 			var base := src as StandardMaterial3D
+			# distrito_materials has no albedo texture input. Replacing a
+			# textured material (Pack3 cars a5eeae5) kept only white
+			# albedo_color and turned the good cars into white ghosts.
+			if base.albedo_texture != null:
+				continue
 			var mat := ShaderMaterial.new()
 			mat.shader = MatShader
 			mat.set_shader_parameter("base_color", base.albedo_color)
@@ -40,7 +45,7 @@ static func _skip(mesh: MeshInstance3D) -> bool:
 	var cursor: Node = mesh
 	while cursor:
 		var label := String(cursor.name)
-		if label.contains("Operator") or label.contains("Walker") or label.contains("Character") or label.contains("AtmosphereFx") or label.contains("Hud"):
+		if label.contains("Operator") or label.contains("Walker") or label.contains("Character") or label.contains("AtmosphereFx") or label.contains("Hud") or label.begins_with("ExpandCar"):
 			return true
 		cursor = cursor.get_parent()
 	var n := String(mesh.name).to_lower()

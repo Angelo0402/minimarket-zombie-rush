@@ -209,11 +209,13 @@ func _props(dense: bool) -> void:
 	_flush(posts, Color("#3a332c"), 0.7, 34.0)
 
 func _car(at: Vector3, index: int) -> void:
-	var model: Node3D = CAR_SCENES[index % CAR_SCENES.size()].instantiate()
+	# Restore the pre-Grok good cars: same Pack3 spawn path as the alarm
+	# cars (a5eeae5), with pack paint + optics, not a raw GLB instance.
+	# load() not preload: blender_street_assets loads this file lazily.
+	var assets = load("res://levels/blender_street_assets.gd")
+	var pickup := index % CAR_SCENES.size() == 3
+	var model: Node3D = assets.spawn_car(self, at, Color.WHITE, index % 2 == 0, pickup)
 	model.name = "ExpandCar%d" % index
-	model.position = at
-	model.rotation.y = PI if index % 2 == 0 else 0.0
-	add_child(model)
 	_set_range(model, 62.0)
 
 func _canal() -> void:
