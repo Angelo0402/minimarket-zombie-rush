@@ -275,7 +275,7 @@ func _move_local(delta:float) -> void:
 	if input.length()>0.1:
 		(me.node as Node3D).rotation.y=lerp_angle((me.node as Node3D).rotation.y,atan2(-input.x,-input.y),0.28)
 		me.yaw=(me.node as Node3D).rotation.y
-		Chars.drive(me.node, 3.4 * input.length(), absf(input.x) > absf(input.y), false, fire_held, false, false, input.x, delta)
+		Chars.drive(me.node, 3.4 * input.length(), absf(input.x) > absf(input.y), false, fire_held, false, false, input.x, delta, input.y)
 		Chars.apply_step_bob(me.node)
 	else:
 		Chars.drive(me.node, 0.0, false, false, fire_held, false, false, 0.0, delta)
@@ -295,9 +295,12 @@ func _drive_remotes(delta: float) -> void:
 			continue
 		var spd := float(p.get("loco_spd", 0.0))
 		var axis := float(p.get("loco_axis", 0.0))
-		Chars.drive(node, spd, absf(axis) > 0.02 and spd > 0.35, false, false, false, false, axis, delta)
+		var forward := float(p.get("loco_forward", 1.0))
+		var turn_axis := float(p.get("loco_turn", 0.0))
+		Chars.drive(node, spd, absf(axis) > 0.02 and spd > 0.35, false, false, false, false, axis, delta, forward, turn_axis if spd < 0.18 else 0.0)
 		Chars.apply_step_bob(node)
 		p.loco_spd = maxf(0.0, spd - 8.0 * delta)
+		p.loco_turn = 0.0
 		players[peer] = p
 
 func _follow_camera() -> void:
@@ -475,9 +478,13 @@ func _on_msg(m:Dictionary) -> void:
 			players[peer].loco_spd = travel.length() / 0.08
 			var local := Basis(Vector3.UP, -remote.rotation.y) * travel
 			players[peer].loco_axis = local.x
+			players[peer].loco_forward = local.z
+			var yaw_before := remote.rotation.y
 			players[peer].pos=pos; remote.position=pos
 			if m.has("yaw"):
 				players[peer].yaw=float(m.yaw); remote.rotation.y=float(m.yaw)
+				var yaw_delta := wrapf(remote.rotation.y - yaw_before, -PI, PI)
+				players[peer].loco_turn = signf(yaw_delta) if absf(yaw_delta) > 0.08 and travel.length() < 0.02 else 0.0
 			if not is_host and m.has("hp"): players[peer].hp=int(m.hp)
 			if not is_host and m.has("downed"): players[peer].downed=bool(m.downed)
 			if m.has("revive_held"): players[peer].revive_held=bool(m.revive_held)

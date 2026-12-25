@@ -272,7 +272,9 @@ func _update_avatar(peer: int, _delta: float) -> void:
 	var node: Node3D = p.node
 	var before: Vector3 = node.position
 	node.position = node.position.lerp(p.pos, 0.35) if before.distance_to(p.pos) < 6.0 else p.pos
+	var yaw_before := node.rotation.y
 	node.rotation.y = lerp_angle(node.rotation.y, float(p.yaw), 0.35)
+	var yaw_delta := wrapf(node.rotation.y - yaw_before, -PI, PI)
 	if bool(p.down):
 		Chars.play(node, "downed_idle", 0.15)
 	elif before.distance_to(node.position) > 0.012:
@@ -280,10 +282,11 @@ func _update_avatar(peer: int, _delta: float) -> void:
 		var spd := travel.length() / maxf(_delta, 0.001)
 		var local := Basis(Vector3.UP, -node.rotation.y) * travel
 		var strafing := absf(local.x) > absf(local.z) and spd > 0.35
-		Chars.drive(node, spd, strafing, false, false, false, false, signf(local.x), _delta)
+		Chars.drive(node, spd, strafing, false, false, false, false, signf(local.x), _delta, signf(local.z) if absf(local.z) > 0.02 else 1.0)
 		Chars.apply_step_bob(node)
 	else:
-		Chars.drive(node, 0.0, false, false, false, false, false, 0.0, _delta)
+		var turn_axis := signf(yaw_delta) if absf(yaw_delta) > 0.04 else 0.0
+		Chars.drive(node, 0.0, false, false, false, false, false, 0.0, _delta, 1.0, turn_axis)
 
 func _host_revive(delta: float) -> void:
 	for peer in peers:

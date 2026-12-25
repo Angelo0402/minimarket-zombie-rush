@@ -27,7 +27,12 @@ const NATIVE_HEIGHTS := {"tactical": 1.685, "rescue": 1.655, "police": 1.685,
 	"operator_street": 1.63}
 const ANIMS: Array[String] = ["idle", "walk", "run", "strafe", "dash", "shoot", "reload", "flinch"]
 const OPERATOR_LOOPS: Array[String] = ["idle", "lobby_idle", "aim_idle",
-	"walk_forward", "run_forward", "strafe_left", "strafe_right", "downed_idle"]
+	"walk_forward", "run_forward", "strafe_left", "strafe_right", "downed_idle",
+	"walk_strafe_left", "walk_strafe_right", "run_strafe_left", "run_strafe_right",
+	"strafe_run_left", "strafe_run_right", "strafe_sprint_left", "strafe_sprint_right",
+	"walk_backward", "run_backward", "backpedal_run"]
+const LOCO_LIBRARY := "res://characters/operator/operator_loco_clips.res"
+const TURN_THRESHOLD := 0.52
 
 static func is_operator(id: String) -> bool:
 	return OPERATOR_IDS.has(id)
@@ -101,10 +106,25 @@ static func spawn(id: String) -> Node3D:
 				part.material_override = palette
 	var anim := _find_anim(root)
 	if anim != null:
+		if is_operator(id):
+			_merge_loco_clips(anim)
 		for a in anim.get_animation_list():
 			anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR if a in ["idle", "walk", "run", "strafe"] or OPERATOR_LOOPS.has(a) else Animation.LOOP_NONE
 		play(root, "idle")
 	return root
+
+static func _merge_loco_clips(anim: AnimationPlayer) -> void:
+	var lib := load(LOCO_LIBRARY) as AnimationLibrary
+	if lib == null:
+		return
+	var dest := anim.get_animation_library("")
+	if dest == null:
+		dest = AnimationLibrary.new()
+		anim.add_animation_library("", dest)
+	for clip_name in lib.get_animation_list():
+		if dest.has_animation(clip_name):
+			continue
+		dest.add_animation(clip_name, lib.get_animation(clip_name).duplicate(true))
 
 static func skeleton_of(root: Node) -> Skeleton3D:
 	if root is Skeleton3D:
@@ -124,13 +144,24 @@ static func _find_anim(root: Node) -> AnimationPlayer:
 			return found
 	return null
 
-## In-place Operator cycles measured from planted-foot travel:
-## walk 1.20 m/s, run 2.35 m/s, strafe 0.48 m/s. Gameplay move is 3.75 / 5.06.
+## In-place Operator cycles measured from planted-foot travel.
+## Gameplay move is 3.75 m/s, auto-sprint 5.06, speed boost 5.25.
 const OPERATOR_MPS := {
 	"walk_forward": 1.20,
 	"run_forward": 2.35,
 	"strafe_left": 0.48,
 	"strafe_right": 0.48,
+	"walk_strafe_left": 0.40,
+	"walk_strafe_right": 0.40,
+	"run_strafe_left": 1.46,
+	"run_strafe_right": 1.46,
+	"strafe_run_left": 3.67,
+	"strafe_run_right": 3.67,
+	"strafe_sprint_left": 4.96,
+	"strafe_sprint_right": 4.96,
+	"walk_backward": 1.03,
+	"run_backward": 2.55,
+	"backpedal_run": 3.68,
 }
 
 static func play(root: Node, anim_name: String, blend := 0.12, speed_scale := 1.0) -> bool:
@@ -144,7 +175,8 @@ static func play(root: Node, anim_name: String, blend := 0.12, speed_scale := 1.
 
 ## Drive locomotion from gameplay state; legs keep moving while shooting.
 static func drive(root: Node, speed: float, strafing: bool, dashing: bool,
-		shooting: bool, reloading: bool, flinching: bool, strafe_axis := 0.0, dt := 0.016) -> String:
+		shooting: bool, reloading: bool, flinching: bool, strafe_axis := 0.0, dt := 0.016,
+		forward_axis := 1.0, turn_axis := 0.0) -> String:
 	var loco := float(root.get_meta("loco_speed", speed))
 	loco = lerpf(loco, speed, 1.0 - exp(-11.0 * maxf(dt, 0.001)))
 	if speed < 0.05 and loco < 0.12:
@@ -171,16 +203,32 @@ static func drive(root: Node, speed: float, strafing: bool, dashing: bool,
 	if is_operator(String(root.get_meta("character_id", ""))):
 		# Operator clip names; reload_pistol is 0.32 s, same as game pose.
 		# Flinch plays faster/stronger (Angelo QA: flinch was weak).
-		var strafe_clip := "strafe_left" if strafe_axis < -0.05 else "strafe_right"
+		var anim := _find_anim(root)
+		var pick := speed if speed > 0.18 else gait
+		var turning := absf(turn_axis) > 0.01 and speed < 0.22 and not dashing
+		if turning:
+			want = "turn_left" if turn_axis > 0.0 else "turn_right"
+		elif strafing and pick > 0.35:
+			want = _strafe_clip(strafe_axis, pick)
+		elif forward_axis < -0.28 and pick > 0.28:
+			want = "backpedal_run" if pick > 3.05 else ("run_backward" if pick > 1.85 else "walk_backward")
 		var op := {"idle": "aim_idle", "flinch": "flinch_back", "dash": "run_forward",
 			"reload": "reload_pistol", "shoot": "shoot_pistol",
-			"strafe": strafe_clip, "run": "run_forward", "walk": "walk_forward"}
-		want = String(op[want])
+			"strafe": _strafe_clip(strafe_axis, gait), "run": "run_forward", "walk": "walk_forward"}
+		if op.has(want):
+			want = String(op[want])
 		var scale := 1.45 if want == "flinch_back" else 1.0
 		if OPERATOR_MPS.has(want) and gait > 0.2:
-			var cap := 3.2 if want.begins_with("strafe") else 2.25
+			var cap := 1.35 if want.begins_with("strafe_run") or want.begins_with("strafe_sprint") or want == "backpedal_run" else (3.2 if want.contains("strafe") else 2.25)
 			scale = clampf(gait / float(OPERATOR_MPS[want]), 0.72, cap)
-		play(root, want, 0.26, scale)
+		if want.begins_with("turn_"):
+			scale = 1.0
+			if anim != null and anim.current_animation == want and not anim.is_playing():
+				anim.play(want, 0.12, 1.0)
+			else:
+				play(root, want, 0.16, 1.0)
+		else:
+			play(root, want, 0.26, scale)
 		_advance_phase(root, want, gait, dt)
 		return want
 	var legacy_scale := 1.0
@@ -192,9 +240,19 @@ static func drive(root: Node, speed: float, strafing: bool, dashing: bool,
 	_advance_phase(root, want, gait, dt)
 	return want
 
+static func _strafe_clip(strafe_axis: float, gait: float) -> String:
+	var side := "left" if strafe_axis < -0.05 else "right"
+	if gait > 4.35:
+		return "strafe_sprint_%s" % side
+	if gait > 2.15:
+		return "strafe_run_%s" % side
+	if gait > 1.15:
+		return "walk_strafe_%s" % side
+	return "strafe_%s" % side
+
 static func _advance_phase(root: Node, clip: String, loco: float, dt: float) -> void:
 	var phase := float(root.get_meta("loco_phase", 0.0))
-	var cycle := 0.64 if clip.contains("run") else (0.88 if clip.contains("strafe") else 1.0)
+	var cycle := 0.34 if clip.begins_with("strafe_run") else (0.28 if clip.begins_with("strafe_sprint") else (0.40 if clip == "backpedal_run" else (0.64 if clip.contains("run") else (0.88 if clip.contains("strafe") else 1.0))))
 	if loco > 0.2:
 		phase = fposmod(phase + dt / maxf(cycle, 0.2) * maxf(0.7, float(_find_anim(root).speed_scale) if _find_anim(root) else 1.0), 1.0)
 	root.set_meta("loco_phase", phase)

@@ -1,3 +1,31 @@
+## 2026-12-25 — Grok: Operator strafe, backpedal, and turn-in-place
+Angelo asked for the leftover locomotion clips from the walk fix (`deab917`). Work stayed on `dot/v930-visual-integration` after pull. Muse and Dot commits were left intact. Main untouched. PR #2 stays closed. No APK. Renderer stays Mobile. Movement speed, auto-sprint, SWITCH, ammo, and co-op sync were not changed.
+
+### Gaps
+- Fast strafe at **3.75 m/s** still played the **0.48 m/s** `strafe_left` / `strafe_right` clips, even at the 3.2x cap. Measured live planted-foot slide: **1.89 m/s** average.
+- Standing look rotation did not turn the open-world body, and there was no turn-in-place clip, so the Operator stayed in idle.
+- Backpedal used the forward walk/run clips.
+
+### Clips and how they were made
+Blender was not available on this machine, so the clips were authored in Godot on the existing 42-bone Operator rig (`characters/operator/bake_loco_clips.gd`).
+- Copied from the existing Operator motion library, same art and weapon hold: `walk_strafe_left/right`, `run_strafe_left/right`, `walk_backward`, `run_backward`.
+- New keyed clips: `strafe_run_left/right` planted at **3.67 m/s**, `strafe_sprint_left/right` at **4.96 m/s**, `backpedal_run` at **3.68 m/s**, `turn_left` / `turn_right` (~0.50 s stepping turns). Upper body is copied from the authored run-strafe / aim-idle poses. Legs are two-bone IK keys so the planted foot travels at gameplay speed. No CC0 retarget.
+- Packed into `characters/operator/operator_loco_clips.res` and merged at Operator spawn. The five look GLBs were not rewritten.
+
+### What changed
+- `Chars.drive()` picks walk/run/sprint strafe by speed, backpedal clips when moving backward, and turn clips when standing yaw exceeds **0.52 rad**.
+- Open-world standing look now rotates the body after that threshold so the turn clip can step the feet.
+- Campaign and internet co-op remotes use the same strafe, backpedal, and turn drive.
+- Muse zombies keep their own 23-bone rig. Operator clips were not retargeted onto them.
+
+### Measured slide
+- Before, live fast strafe: **1.89 m/s** average planted-foot slide (`strafe_right` at 3.2x).
+- After, live fast strafe: **0.53 m/s** average (`strafe_run_right`). Smoke limit **0.70 m/s**. Turn-in-place triggered `turn_left` and rotated the body **1.17 rad**.
+
+### Proof
+`STRAFE_TURN_SMOKE PASS`, `WALK_ANIM_SMOKE PASS`, `ATMOSPHERE_FX_SMOKE PASS`, `DOT_VISUAL_PASS_SMOKE PASS`, `SETTINGS_QA` failures=[], `DISTRITO_V3_SMOKE PASS`, `GAMEPLAY_SWITCH_AMMO_ASSIST PASS`, switch HUD smoke PASS, `internet_block1` PASS, `MAP_EXPAND_SMOKE PASS`, `VISUAL12_COMPLETE PASS`, `CAMPAIGN_COOP_SMOKE PASS`, `OPERATOR_CHARACTER_SMOKE PASS`, auto-sprint smoke PASS, `mobile_budget_smoke` PASS.
+Captures: `/opt/cursor/artifacts/strafe_turn_before.mp4`, `/opt/cursor/artifacts/strafe_turn_after.mp4`, `/opt/cursor/artifacts/strafe_turn_before_idle.png`, `/opt/cursor/artifacts/strafe_turn_before_strafe.png`, `/opt/cursor/artifacts/strafe_turn_before_turn.png`, `/opt/cursor/artifacts/strafe_turn_after_idle.png`, `/opt/cursor/artifacts/strafe_turn_after_strafe.png`, `/opt/cursor/artifacts/strafe_turn_after_turn_start.png`, `/opt/cursor/artifacts/strafe_turn_after_turn.png`.
+
 ## 2026-12-25 — Grok: natural Operator / co-op / zombie walk
 Angelo said the walk animation felt fake. Work stayed on `dot/v930-visual-integration` after pull to `54000c0`. Muse and Dot commits were left intact. Main untouched. PR #2 stays closed. No APK. Renderer stays Mobile. Movement speed, auto-sprint, SWITCH, ammo, and co-op sync were not changed.
 

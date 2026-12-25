@@ -33,15 +33,28 @@ func run() -> void:
 		failures.append("run speed_scale %.2f" % anim.speed_scale)
 
 	var left := Chars.drive(root_node, 1.6, true, false, false, false, false, -1.0, 0.05)
-	if left != "strafe_left":
+	if left != "walk_strafe_left":
 		failures.append("left strafe %s" % left)
 	var right := Chars.drive(root_node, 1.6, true, false, false, false, false, 1.0, 0.05)
-	if right != "strafe_right":
+	if right != "walk_strafe_right":
 		failures.append("right strafe %s" % right)
 	for i in 6:
 		Chars.drive(root_node, 0.7, true, false, false, false, false, 1.0, 0.05)
 	if anim.current_animation != "strafe_right" or anim.speed_scale < 1.20:
 		failures.append("strafe speed_scale %.2f clip %s" % [anim.speed_scale, anim.current_animation])
+	var fast := ""
+	for i in 6:
+		fast = Chars.drive(root_node, 3.75, true, false, false, false, false, 1.0, 0.05)
+	if fast != "strafe_run_right":
+		failures.append("fast strafe %s" % fast)
+	var back := Chars.drive(root_node, 3.75, false, false, false, false, false, 0.0, 0.05, -1.0)
+	if back != "backpedal_run":
+		failures.append("backpedal %s" % back)
+	for i in 8:
+		Chars.drive(root_node, 0.0, false, false, false, false, false, 0.0, 0.05)
+	var turn := Chars.drive(root_node, 0.0, false, false, false, false, false, 0.0, 0.05, 1.0, 1.0)
+	if turn != "turn_left":
+		failures.append("turn clip %s" % turn)
 
 	for i in 10:
 		Chars.drive(root_node, 0.0, false, false, false, false, false, 0.0, 0.05)

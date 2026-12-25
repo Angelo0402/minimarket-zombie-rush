@@ -1707,6 +1707,15 @@ func _process(dt: float) -> void:
 		loco_velocity=Vector3.ZERO
 	if is_open_world_run() and (dashing or player.position.distance_squared_to(before_move)>0.0000001):
 		player.rotation.y=lerp_angle(player.rotation.y,yaw,1.0-exp(-16.0*dt))
+	elif player.position.distance_squared_to(before_move)<=0.0000001:
+		# Standing look: rotate the body once the yaw gap passes the turn
+		# threshold so the Operator can step instead of spinning in idle.
+		var stand_dyaw:=wrapf(yaw-player.rotation.y,-PI,PI)
+		if absf(stand_dyaw)>preload("res://characters/angelo/angelo_characters.gd").TURN_THRESHOLD or bool(player.get_meta("loco_turning",false)):
+			player.rotation.y=lerp_angle(player.rotation.y,yaw,1.0-exp(-8.0*dt))
+			player.set_meta("loco_turning",absf(wrapf(yaw-player.rotation.y,-PI,PI))>0.08)
+		else:
+			player.set_meta("loco_turning",false)
 	if day_chapter_active and is_instance_valid(day_exteriors):
 		day_exteriors.refresh_zone(player.position.z)
 	if is_instance_valid(chapter_button):
@@ -1743,12 +1752,17 @@ func _process(dt: float) -> void:
 	if player.has_meta("angelo_character"):
 		var angelo_root: Node = player.get_meta("angelo_character")
 		var spd := (player.position - before_move).length() / maxf(dt, 0.001)
+		var turn_axis := 0.0
+		if spd < 0.18:
+			var face_dyaw := wrapf(yaw - player.rotation.y, -PI, PI)
+			if absf(face_dyaw) > 0.08 or bool(player.get_meta("loco_turning", false)):
+				turn_axis = signf(face_dyaw if absf(face_dyaw) > 0.001 else 1.0)
 		preload("res://characters/angelo/angelo_characters.gd").drive(angelo_root, spd,
 			absf(v.x) > absf(v.y) and v.length() > 0.4, dashing,
 			shoot_mouse or shoot_touch >= 0 or gamepad.trigger,
 			float(player.get_meta("hero_reload_pose_left", 0.0)) > 0.0,
 			is_instance_valid(flinch_tween) and flinch_tween.is_running(),
-			v.x, dt)
+			v.x, dt, v.y, turn_axis)
 		if is_instance_valid(operator_grip):
 			operator_grip.pitch=pitch
 			operator_grip.step(dt,float(player.get_meta("hero_reload_pose_left",0.0)))
