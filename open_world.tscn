@@ -1,4 +1,4 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="PackedScene" path="res://main.tscn" id="1"]
 
@@ -7,6 +7,8 @@
 [ext_resource type="AudioStream" path="res://audio/music/haunted_floor_3_loop.ogg" id="3"]
 
 [ext_resource type="Script" path="res://lighting/dot_visual_runtime.gd" id="4"]
+
+[ext_resource type="Script" path="res://levels/visual12_runtime.gd" id="5"]
 
 [node name="Minimarket" instance=ExtResource("1")]
 script = ExtResource("2")
@@ -21,3 +23,6 @@ bus = &"Master"
 
 [node name="DotVisualPass" type="Node" parent="."]
 script = ExtResource("4")
+
+[node name="Visual12Runtime" type="Node" parent="."]
+script = ExtResource("5")

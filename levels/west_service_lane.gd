@@ -38,7 +38,9 @@ static func build(g:Node3D)->void:
 		sign.modulate=Color("#a5fce0")
 		g.add_child(sign)
 		sign.position=Vector3(DIVIDER_X,3.21,gate_z)
-	g.box(g,Vector3(-23.55,1.58,21.31),Vector3(0.47,3.16,22.15),brick)
+	# Gap at z 22.2-26.0 opens the west service lane into the expanded district.
+	g.box(g,Vector3(-23.55,1.58,16.2),Vector3(0.47,3.16,12.0),brick)
+	g.box(g,Vector3(-23.55,1.58,29.2),Vector3(0.47,3.16,6.4),brick)
 	for z in [10.52,32.02]:
 		g.box(g,Vector3(-19.38,1.18,z),Vector3(8.41,2.36,0.43),brick)
 	for i in range(5):
@@ -47,7 +49,7 @@ static func build(g:Node3D)->void:
 		g.box(g,Vector3(-23.18,1.83,z),Vector3(0.07,0.65,1.90),steel)
 		g.box(g,Vector3(-23.09,2.18,z),Vector3(0.20,0.13,1.41),amber)
 		g.box(g,Vector3(-19.15,0.013,z),Vector3(0.085,0.015,1.61),amber)
-	for z in [16.9,22.0,25.0]:
+	for z in [16.9,29.4]:
 		g.box(g,Vector3(-22.66,0.49,z),Vector3(1.27,0.97,1.38),crate)
 		g.box(g,Vector3(-22.66,0.94,z),Vector3(1.34,0.14,1.45),trim)
 	g.lamp(Vector3(-21.5,2.63,20.75),Color("#ffbf78"),3.7,9.0)
@@ -55,10 +57,13 @@ static func build(g:Node3D)->void:
 
 static func placement(old:Vector3,target:Vector3)->Vector3:
 	var p:=target
-	p.x=maxf(WEST_LIMIT,p.x)
+	# Night open world continues west into the expanded district.
+	p.x=maxf(-55.0,p.x)
 	if p.x<DIVIDER_X and old.x>=DIVIDER_X and (p.z<10.99 or p.z>31.53):
 		p.x=old.x
-	if p.x<DIVIDER_X:
+	# Keep the old service-lane clamp only inside that lane. The expanded
+	# west district continues past x=-23.2 and along the full night street.
+	if p.x<DIVIDER_X and p.x>=-23.2:
 		p.z=clampf(p.z,10.99,31.53)
 	if blocked(old,p):
 		var slide_z:=Vector3(old.x,p.y,p.z)
@@ -79,7 +84,7 @@ static func blocked(a:Vector3,b:Vector3)->bool:
 		var wall:=AABB(Vector3(DIVIDER_X-0.23,0,seg.x),Vector3(0.46,2.64,seg.y-seg.x)).grow(RADIUS)
 		if wall.intersects_segment(aa,bb)!=null:
 			return true
-	for z in [16.9,22.0,25.0]:
+	for z in [16.9,29.4]:
 		var crate:=AABB(Vector3(-23.33,0,z-0.73),Vector3(1.34,0.96,1.46)).grow(RADIUS)
 		if crate.intersects_segment(aa,bb)!=null:
 			return true

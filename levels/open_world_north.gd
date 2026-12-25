@@ -116,6 +116,8 @@ static func _free(p:Vector3)->bool:
 		if p.z>198.0 or absf(p.y)>1.75:return false
 		var outer:=5.65 if p.z<169.70 else 7.45
 		if absf(p.x)>outer:return false
+	elif preload("res://levels/open_world_expand.gd").contains(p):
+		pass
 	elif not yard and absf(p.x)>(2.45 if p.z<64.5 else 15.65): return false
 	for v in _solids():
 		if v.position.y>p.y+1.75 or v.end.y<p.y: continue

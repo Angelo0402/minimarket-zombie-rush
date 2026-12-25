@@ -1,3 +1,26 @@
+## 2026-12-25 — Grok: 2x night map + complete 12 graphics upgrades
+Angelo asked Grok on Dec 25 to finish the bigger night map and all 12 graphics upgrades on `dot/v930-visual-integration`. Pulled HEAD `a116cfb`. Muse 01–04 and Dot 05/09/11/12 commits were left intact and reused. Main untouched. PR #2 stays closed. No APK. Renderer stays Mobile. No ray tracing claim. Co-op, HUD, Operator, SWITCH, 60/∞ ammo, and aim-assist removal kept.
+
+### Map
+- Old playable night area: **6,600 m²**. New west canal + east market districts add **8,408.7 m²**. Total **15,008.7 m²** (~2.27x).
+- New streets, sidewalks, varied blocks, storefronts, awnings, windows, signs, Pack3 cars, streetlights, trees, debris, canal water, and wet sheets. MultiMesh batches, visibility ranges, distance-faded lamps, quality gating (Performance fewer rows/props/lights).
+- Walk openings at the west service lane (z 22.2–26.0) and east plaza (z ~49). `constrain_move`, north free-check, horde spawn sites, and co-op scene load cover the new area.
+- Smoke: player walked west to x=-44, north to z=52, east to x=34. Spawn site `(-40.5, 0, 48)`.
+
+### 12 effects
+- **01 noise, 02 normals, 03 roughness, 04 AO:** built on Muse `levels/distrito_materials.gdshader` / `distrito_v3.gd`. Applied to expansion MultiMeshes and remaining StandardMaterial world meshes via `visual12_apply.gd`. `gfx_profile()` now also reads Settings `graphics/visual_profile`. Performance keeps cheaper noise and disables normal perturb.
+- **05 soft directional shadows, 09 Fresnel rim, 11 emissive bloom, 12 ACES:** built on Dot `lighting/dot_*.gd` and `DotVisualPass`. `Visual12Runtime` re-applies them on the live map, including the new districts. Performance keeps ACES and turns shadows/rim/bloom off.
+- **06 SSS, 07 planar/wet reflection, 08 caustics, 10 fog shafts:** built on Grok `fx/atmosphere_fx.gd` from `53b0747`. Extended to extra wet streets, canal water (`caustic_meshes=2` with riverfront), and new expansion lamps. Atmosphere quality 0/1 plus per-effect toggles remain.
+- Honest limits: Mobile approximations only. No Forward+ SSS/SSR/volumetrics, no real ray tracing. Galaxy FPS untested.
+
+### Perf (llvmpipe, Mobile, west canal camera, not a phone FPS)
+- Performance: avg 132.87 ms, 729 draws, 866 objects, 2972 nodes.
+- Quality: avg 142.92 ms, 732 draws, 869 objects, 3114 nodes.
+
+### Proof
+`MAP_EXPAND_SMOKE PASS`, `VISUAL12_COMPLETE PASS`, `ATMOSPHERE_FX_SMOKE PASS`, `DOT_VISUAL_PASS_SMOKE PASS`, `SETTINGS_QA` failures=[], `DISTRITO_V3_SMOKE PASS`, `GAMEPLAY_SWITCH_AMMO_ASSIST PASS`, switch HUD smoke PASS, `internet_block1` PASS, `CAMPAIGN_COOP_SMOKE PASS`.
+Captures: `/opt/cursor/artifacts/map_before_street.png`, `map_after_street.png`, `map_after_wide.png`, `map_after_west_close.png`, `fx_materials_0104.png`, `fx_dot_05091112.png`, `fx_atmosphere_0610.png`.
+
 ## 2026-12-25 — Grok gameplay: no aim assist, SWITCH, 60 rounds, Mobile profile
 Work on `dot/v930-visual-integration` after pull to `ab8b2fb`. Muse distrito materials/LOD and Dot visual pass left intact. Main untouched. PR #2 stays closed. No APK. Co-op campaign, HUD, Operator, city, and 06/07/08/10 FX kept.
 - Aim assist removed: `main.gd` no longer yaws toward zombies while FIRE/trigger is held. Campaign co-op already fired along the camera ray. Legacy internet arena `_host_fire` now hits the first zombie on the facing ray instead of scoring a front cone. No aim-assist setting existed.

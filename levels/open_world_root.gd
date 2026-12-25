@@ -111,6 +111,10 @@ func _input(e:InputEvent)->void:
 	super._input(e)
 
 func constrain_move(old:Vector3,target:Vector3)->Vector3:
+	var expand:=get_node_or_null("OpenWorldExpand")
+	if expand and (expand.contains(old) or expand.contains(target)):
+		var opened:=super.constrain_move(old,target)
+		return expand.constrain(old,opened)
 	if not is_instance_valid(service_gate) or minf(old.x,target.x)>-7.9 or minf(old.z,target.z)>92.0 or maxf(old.z,target.z)<88.5:
 		return super.constrain_move(old,target)
 	# Sweep each axis in small steps so a long dash cannot tunnel through the locked panel.
@@ -228,6 +232,16 @@ func spawn_wave_actor(kind:String,where:Vector3,i:int,is_roof_boss:=false,force_
 		WalkerMotion.tick(actor,0.0)
 
 func update_horde(dt:float)->void:
+	var expand:=get_node_or_null("OpenWorldExpand")
+	if expand and is_open_world_run() and expand.contains(player.position) and not wave_queue.is_empty() and wave_actors.size()<HORDE_CAP:
+		horde_delay=maxf(0.0,horde_delay-dt)
+		if horde_delay<=0.0:
+			var site:Vector3=expand.spawn_site(player.position,horde_spawned)
+			if site.is_finite():
+				spawn_wave_actor(wave_queue[0],site,horde_spawned%3,false,false)
+				wave_queue.pop_front()
+				horde_delay=HORDE_PACKET_DELAY
+				return
 	if is_open_world_run() and wave==11 and not wave_queue.is_empty() and wave_queue[0] in ["street_boss","street_custodian"]:
 		# Both street bosses are too tall for the landing; reserve each safely.
 		if at_tower_landing():

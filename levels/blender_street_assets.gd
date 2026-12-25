@@ -73,6 +73,8 @@ static func spawn_streetlight(parent: Node, at: Vector3, yaw: float, light: Omni
 	spawn_city(parent)
 	MuseFacades.spawn(parent)
 	DistritoV3.spawn(parent)
+	if parent.has_method("is_open_world_run") and parent.is_open_world_run():
+		preload("res://levels/open_world_expand.gd").build(parent)
 	return node
 
 ## Apocalyptic City backdrop (PRUEBA): cherry-picked building pieces from the

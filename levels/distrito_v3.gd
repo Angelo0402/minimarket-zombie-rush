@@ -85,6 +85,10 @@ static func gfx_profile() -> String:
 			return a.trim_prefix("--gfx=").to_lower()
 	var cfg := ConfigFile.new()
 	if cfg.load("user://settings.cfg") == OK:
+		# Settings menu writes graphics/visual_profile. Keep the older
+		# graphics/profile key as a fallback so 01-04 follow the same tier.
+		if cfg.has_section_key("graphics", "visual_profile"):
+			return str(cfg.get_value("graphics", "visual_profile", "balanced")).to_lower()
 		return str(cfg.get_value("graphics", "profile", "balanced")).to_lower()
 	return "balanced"
 

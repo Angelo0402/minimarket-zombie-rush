@@ -1979,8 +1979,12 @@ func constrain_move(old: Vector3, target: Vector3) -> Vector3:
 			out.z=maxf(out.z,64.35)
 			return day_exteriors.constrain(old,out)
 		out.z=minf(out.z,DayExteriors.START_Z)
-	out.x=clampf(out.x,WestServiceLane.WEST_LIMIT if wide else -7.3,14.9 if wide else 7.3)
-	out.z=clampf(out.z,8.63 if district==2 else -7.3,MarketBlock.END_Z if wide else 19.4)
+	if is_open_world_run() and wide:
+		out.x=clampf(out.x,-55.0,46.0)
+		out.z=clampf(out.z,-7.3,158.0)
+	else:
+		out.x=clampf(out.x,WestServiceLane.WEST_LIMIT if wide else -7.3,14.9 if wide else 7.3)
+		out.z=clampf(out.z,8.63 if district==2 else -7.3,MarketBlock.END_Z if wide else 19.4)
 	if district==1 and minf(old.z,out.z)<=DOOR_Z+0.30 and maxf(old.z,out.z)>=DOOR_Z-0.30:
 		if absf(out.x)>DOOR_HALF_WIDTH-0.24:
 			out.z=DOOR_Z+0.31 if old.z>DOOR_Z else DOOR_Z-0.31
@@ -1988,6 +1992,9 @@ func constrain_move(old: Vector3, target: Vector3) -> Vector3:
 		out.x=clampf(out.x,-4.5,4.25)
 	if wide:
 		out=MarketBlock.extents(old,WestServiceLane.placement(old,out))
+		if is_open_world_run() and (target.x>14.9 or target.x<-14.86):
+			out.x=clampf(target.x,-55.0,46.0)
+			out.z=target.z
 		var rail:=ROUTE_DIVIDER.grow(0.28)
 		if rail.has_point(Vector2(out.x,out.z)):
 			if not rail.has_point(Vector2(old.x,out.z)):

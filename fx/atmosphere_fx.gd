@@ -93,8 +93,10 @@ func _process(dt: float) -> void:
 		_scan = 0.6
 		if caustics_on:
 			_build_caustics(scene)
-		if fog_on and _root and _root.get_node_or_null("FogShafts") == null:
+		if fog_on:
 			_build_shafts(scene)
+		if reflect_on:
+			_build_extra_wet(scene)
 	_update_mirror()
 
 func _rebuild() -> void:
@@ -334,14 +336,44 @@ func _looks_like_water(mesh: MeshInstance3D) -> bool:
 		return wide and (teal or under_river)
 	return under_river and mesh.mesh is PlaneMesh
 
-func _build_shafts(scene: Node) -> void:
-	if _root == null or _root.get_node_or_null("FogShafts") != null:
+func _build_extra_wet(scene: Node) -> void:
+	if _root == null or _reflect_mat == null:
 		return
-	var holder := Node3D.new()
-	holder.name = "FogShafts"
-	_root.add_child(holder)
+	for node in scene.find_children("*Wet*", "MeshInstance3D", true, false):
+		var wet := node as MeshInstance3D
+		if wet == null or wet == _sheet or String(wet.name).contains("Planar") or _is_under_named(wet, ["AtmosphereFx"]):
+			continue
+		var already := false
+		for child in _root.get_children():
+			if str(child.get_meta("wet_source", "")) == str(wet.get_path()):
+				already = true
+				break
+		if already:
+			continue
+		var sheet := SourceBoundEffect.new()
+		sheet.name = "WetPlanarSheetExtra"
+		var plane := PlaneMesh.new()
+		plane.size = (wet.mesh as PlaneMesh).size if wet.mesh is PlaneMesh else Vector2(8, 16)
+		sheet.mesh = plane
+		sheet.material_override = _reflect_mat
+		sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sheet.layers = 1 << (REFLECT_LAYER - 1)
+		sheet.set_meta("wet_source", str(wet.get_path()))
+		_root.add_child(sheet)
+		sheet.global_transform = wet.global_transform
+		sheet.global_position.y += 0.025
+		sheet.follow(wet)
+
+func _build_shafts(scene: Node) -> void:
+	if _root == null:
+		return
+	var holder := _root.get_node_or_null("FogShafts") as Node3D
+	if holder == null:
+		holder = Node3D.new()
+		holder.name = "FogShafts"
+		_root.add_child(holder)
 	var limit := 6 if quality == 0 else 12
-	var made := 0
+	var made := holder.get_child_count()
 	for node in scene.find_children("*", "Light3D", true, false):
 		if made >= limit:
 			break
@@ -350,7 +382,15 @@ func _build_shafts(scene: Node) -> void:
 			continue
 		if light is DirectionalLight3D:
 			continue
+		var already := false
+		for child in holder.get_children():
+			if int(child.get_meta("light_id", 0)) == light.get_instance_id():
+				already = true
+				break
+		if already:
+			continue
 		var shaft := SourceBoundEffect.new()
+		shaft.set_meta("light_id", light.get_instance_id())
 		var cone := CylinderMesh.new()
 		cone.top_radius = 0.06
 		cone.bottom_radius = 0.95 if quality == 0 else 1.35
@@ -384,6 +424,8 @@ func _find_wet(scene: Node) -> MeshInstance3D:
 		if node is MeshInstance3D:
 			return node
 	for node in scene.find_children("*Wet*", "MeshInstance3D", true, false):
+		if _is_under_named(node, ["AtmosphereFx"]) or String(node.name).contains("Planar"):
+			continue
 		return node as MeshInstance3D
 	return null
 

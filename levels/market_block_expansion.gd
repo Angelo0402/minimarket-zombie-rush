@@ -17,11 +17,12 @@ const COVER:=[
 	Vector4(7.45,57.0,2.50,2.32), # service bay
 	Vector4(0.35,55.10,3.35,2.18), # raised plaza planter
 	Vector4(-15.18,48.55,0.50,31.62),
-	Vector4(15.15,48.55,0.50,31.62),
+	Vector4(15.15,40.4,0.50,15.3),
+	Vector4(15.15,57.4,0.50,13.9),
 	Vector4(-8.9,63.12,12.2,0.72),
 	Vector4(8.9,63.12,12.2,0.72)
 ]
-const HEIGHT:=[4.2,1.35,1.33,1.12,2.47,1.45,0.76,2.65,2.65,5.40,5.40]
+const HEIGHT:=[4.2,1.35,1.33,1.12,2.47,1.45,0.76,2.65,2.65,2.65,5.40,5.40]
 const WAYPOINTS:=[
 	Vector2(-10.45,30.85),Vector2(10.45,30.85),
 	Vector2(-10.45,35.45),Vector2(10.45,35.45),
@@ -317,7 +318,12 @@ static func build(g:Node3D)->void:
 	for sn in [-1,1]:
 		var s:=float(sn)
 		put(b,"cement",Vector3(13.83*s,-0.036,48.03),Vector3(2.18,0.067,29.6))
-		put(b,"stone",Vector3(15.18*s,1.32,48.55),Vector3(0.50,2.64,31.62))
+		if g.has_method("is_open_world_run") and g.is_open_world_run() and sn>0:
+			# Gap lets the night open world enter the east expansion street.
+			put(b,"stone",Vector3(15.18*s,1.32,40.4),Vector3(0.50,2.64,15.3))
+			put(b,"stone",Vector3(15.18*s,1.32,57.4),Vector3(0.50,2.64,13.9))
+		else:
+			put(b,"stone",Vector3(15.18*s,1.32,48.55),Vector3(0.50,2.64,31.62))
 		put(b,"steel",Vector3(14.905*s,1.87,48.55),Vector3(0.062,0.103,31.41))
 		for i in range(15):
 			put(b,"cement",Vector3(14.90*s,1.16,33.25+2.15*float(i)),Vector3(0.075,2.31,0.12))
