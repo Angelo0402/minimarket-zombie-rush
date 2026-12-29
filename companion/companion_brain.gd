@@ -104,7 +104,7 @@ func pick_attack_target(from_position: Vector3, candidates: Array) -> Variant:
 	var best: Variant = null
 	var best_distance: float = INF
 	for candidate in candidates:
-		var pos := _candidate_position(candidate)
+		var pos: Variant = _candidate_position(candidate)
 		if pos == null:
 			continue
 		var offset: Vector3 = pos - from_position
