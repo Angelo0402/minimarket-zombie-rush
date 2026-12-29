@@ -17,6 +17,9 @@ pointing/emulate_mouse_from_touch=true
 
 [autoload]
 AtmosphereFx="*res://fx/atmosphere_fx.gd"
+LaurenFeedback="*res://tools/lauren7/feedback/feedback_capture.gd"
+LaurenScenarioJump="*res://tools/lauren7/scenarios/scenario_jump.gd"
+LaurenTelemetry="*res://tools/lauren7/telemetry/telemetry.gd"
 
 [rendering]
 renderer/rendering_method="mobile"
