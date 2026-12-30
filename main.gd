@@ -143,6 +143,8 @@ var banner: Label
 var banner_left:=0.0
 
 const PausePanel=preload("res://pause_panel.gd")
+const RunEndCard=preload("res://run_end_card.gd")
+var run_end_card: CanvasLayer
 var pause_panel: CanvasLayer
 var player: Node3D
 var camera: Camera3D
@@ -1658,6 +1660,8 @@ func _process(dt: float) -> void:
 		return
 	if changing_map or intro_playing or resetting_run:
 		return
+	if is_instance_valid(run_end_card) and run_end_card.shown:
+		move_camera(dt); return
 	if death_left>0.0:
 		# Solo avanza el clip de muerte (sin drive ni IK de agarre,
 		# que pondrían el cuerpo de pie otra vez) y luego restart.
@@ -1666,7 +1670,15 @@ func _process(dt: float) -> void:
 			operator_grip.anim.advance(dt)
 		move_camera(dt)
 		if death_left<=0.0:
-			restart_run()
+			death_left=0.0
+			if RunEndCard.enabled() and not coop_active():
+				if not is_instance_valid(run_end_card):
+					run_end_card=RunEndCard.new(); add_child(run_end_card)
+					run_end_card.retry_requested.connect(restart_run)
+					run_end_card.menu_requested.connect(func()->void: get_tree().change_scene_to_file("res://menu/title.tscn"))
+				run_end_card.show_run(wave,enemies_downed)
+			else:
+				restart_run()
 		return
 	tick+=dt
 	if is_instance_valid(night_combat):
