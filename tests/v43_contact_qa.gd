@@ -41,7 +41,7 @@ func fixture(kind:String,hz:int,shielded:bool)->Dictionary:
 			break
 	if shielded:
 		g.map_boxes.erase(obstacle)
-	var spec:Dictionary={"walker":[0.487,12],"runner":[0.341,8],"brute":[0.744,23]}
+	var spec:Dictionary={"walker":[0.617,12],"runner":[0.341,8],"brute":[0.744,23]}
 	var timing:Array=spec[kind]
 	var good_contact:bool=(contacts==0 and hp==100) if shielded else (contacts==1 and hp==100-timing[1] and first_pose=="active" and hit_t>=timing[0]-0.00001 and hit_t<=timing[0]+dt+0.00001)
 	return {"pass":pose0=="windup" and states.has("active") and states.has("recovery") and good_contact,"states":states,"contact_count":contacts,"t":hit_t,"health":hp}

@@ -11,7 +11,7 @@ const STAGGER:="stagger"
 const DEAD:="dead"
 # (windup, active, recovery, contact offset inside active)
 const TIMING: Dictionary={
-	"walker":Vector4i(370,180,380,117),
+	"walker":Vector4i(500,180,380,117),
 	"runner":Vector4i(250,140,310,91),
 	"brute":Vector4i(640,160,510,104)
 }

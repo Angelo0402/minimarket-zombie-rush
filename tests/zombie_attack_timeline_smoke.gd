@@ -23,10 +23,10 @@ func run()->void:
 	game.process_wave(0.01)
 	var initial:int=game.health
 	results["begin_is_windup"]=walker.get_meta("combat_pose")==T.WINDUP
-	game.process_wave(0.486)
+	game.process_wave(0.616)
 	results["no_early_contact_positive_active_pose"]=game.health==initial and walker.get_meta("combat_pose")==T.ACTIVE and walker.get_node("Body/ArmR").rotation.x<-0.5
 	game.process_wave(0.001)
-	results["contact_at_tick_487"]=game.health==initial-12
+	results["contact_at_tick_617"]=game.health==initial-12
 	game.process_wave(0.10)
 	results["only_one_contact_recovery_pose"]=game.health==initial-12 and walker.get_meta("combat_pose")==T.RECOVERY
 	game.process_wave(0.40)
